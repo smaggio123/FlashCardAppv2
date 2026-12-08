@@ -87,8 +87,8 @@ npm run test:e2e
 | `npm run lint`         | ESLint                              |
 | `npm run format`       | Format all files with Prettier      |
 | `npm run format:check` | Report files that are not formatted |
-| `npm test`             | Unit tests (Vitest), run once       |
-| `npm run test:watch`   | Unit tests in watch mode            |
+| `npm test`             | Unit + database tests (Vitest)      |
+| `npm run test:watch`   | Same, in watch mode                 |
 | `npm run test:e2e`     | Browser tests (Playwright)          |
 | `npm run db:migrate`   | Apply/create Prisma migrations      |
 | `npm run db:generate`  | Regenerate the Prisma client        |
@@ -109,12 +109,31 @@ If port 5432 is already in use, set `POSTGRES_PORT` (for example
 `POSTGRES_PORT=5433`) before `docker compose up`, and change the port in
 `DATABASE_URL` in `.env` to match.
 
+### Test database
+
+`npm test` includes tests for the data-access layer in `src/lib/db/`. They
+need Postgres running (`docker compose up -d`) and use a separate database,
+`flashcards_test`, which is created, migrated and emptied automatically on
+each run. Your dev data is never touched. To use a different database, set
+`TEST_DATABASE_URL`. To run only one group: `npx vitest run --project unit`
+or `--project db`.
+
+## Data access
+
+Server code reads and writes data only through `src/lib/db/` (folders, sets,
+pairs). Every function takes the signed-in user's `userId` and only sees that
+user's records; another user's record behaves exactly like a missing one
+(`null` from reads, `NotFoundError` from writes). These modules are marked
+`server-only`, so importing them into a client component fails the build.
+
 ## Project layout
 
 ```
 src/app/            Routes (Next.js App Router)
 src/components/ui/  shadcn/ui components
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
+src/lib/db/         Data-access layer (the only code that queries Prisma)
+src/test/           Vitest setup helpers
 src/generated/      Generated Prisma client (not committed)
 prisma/             Prisma schema and migrations
 e2e/                Playwright tests
