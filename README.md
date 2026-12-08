@@ -1,4 +1,4 @@
-# Flashcards
+﻿# Flashcards
 
 A flashcard study app: folders, sets of term/definition pairs, and several
 study modes (flashcards, learn, written, copy area, matching, test).
@@ -40,7 +40,17 @@ and PostgreSQL. The roadmap is in [plan.md](plan.md).
    docker compose up -d
    ```
 
-4. Start the dev server and open <http://localhost:3000>:
+4. Create the database tables:
+
+   ```sh
+   npm run db:migrate
+   ```
+
+   `npm ci` already generated the Prisma client (into `src/generated/prisma`,
+   which is not committed). After changing `prisma/schema.prisma`, run
+   `npm run db:migrate` again to create a migration and regenerate it.
+
+5. Start the dev server and open <http://localhost:3000>:
 
    ```sh
    npm run dev
@@ -70,6 +80,8 @@ npm run test:e2e
 | `npm test`             | Unit tests (Vitest), run once       |
 | `npm run test:watch`   | Unit tests in watch mode            |
 | `npm run test:e2e`     | Browser tests (Playwright)          |
+| `npm run db:migrate`   | Apply/create Prisma migrations      |
+| `npm run db:generate`  | Regenerate the Prisma client        |
 
 ## Database
 
@@ -92,5 +104,7 @@ If port 5432 is already in use, set `POSTGRES_PORT` (for example
 src/app/            Routes (Next.js App Router)
 src/components/ui/  shadcn/ui components
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
+src/generated/      Generated Prisma client (not committed)
+prisma/             Prisma schema and migrations
 e2e/                Playwright tests
 ```

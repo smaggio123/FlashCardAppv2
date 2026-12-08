@@ -35,7 +35,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
 
 ## Phase 1: Data model
 
-- [ ] **1.1 Prisma schema.** Models: `User`, `Folder`, `Set`, `Pair`.
+- [x] **1.1 Prisma schema.** Models: `User`, `Folder`, `Set`, `Pair`.
   - `Folder` belongs to `User`. `Set` belongs to `Folder`. `Pair` belongs to `Set` only (no duplicated `userId` or `folderId`).
   - Text fields use `String` with no short length limits. Folder names are capped in Zod, not the database.
   - _Done when:_ `prisma migrate dev` creates the tables.

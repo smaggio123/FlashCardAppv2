@@ -1,0 +1,76 @@
+// Data model for the flashcard app (plan step 1.1).
+//
+// Ownership chain: User -> Folder -> Set -> Pair. Only Folder stores a userId;
+// a set's or pair's owner is found by walking up the chain, so there is no
+// duplicated userId or folderId to drift out of sync. Deleting a parent
+// deletes its children.
+//
+// Text fields are unbounded (Postgres `text`). Length limits, such as the
+// folder-name cap, are enforced with Zod in the app, not here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  folders Folder[]
+
+  @@map("users")
+}
+
+model Folder {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets Set[]
+
+  @@index([userId])
+  @@map("folders")
+}
+
+model Set {
+  id        String   @id @default(cuid())
+  title     String
+  folderId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  folder Folder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  pairs  Pair[]
+
+  @@index([folderId])
+  @@map("sets")
+}
+
+model Pair {
+  id         String   @id @default(cuid())
+  term       String
+  definition String
+  // Display order within the set, starting at 0. Used by the editor's
+  // reorder controls (plan 4.2).
+  position   Int
+  setId      String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  set Set @relation(fields: [setId], references: [id], onDelete: Cascade)
+
+  @@index([setId, position])
+  @@map("pairs")
+}

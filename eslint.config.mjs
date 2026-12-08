@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated Prisma client
+    "src/generated/**",
     // Playwright output
     "test-results/**",
     "playwright-report/**",
