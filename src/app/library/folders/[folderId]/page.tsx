@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { SetList, SetListSkeleton } from "@/components/library/set-list";
+import { requireUser } from "@/lib/auth/session";
+import { getFolder } from "@/lib/db/folders";
+
+export const metadata: Metadata = { title: "Library · Flashcards" };
+
+type Params = Promise<{ folderId: string }>;
+
+export default function FolderPage({ params }: { params: Params }) {
+  return (
+    <Suspense
+      fallback={
+        <>
+          <div className="mb-4 h-8 w-48 animate-pulse rounded-md bg-muted" />
+          <SetListSkeleton />
+        </>
+      }
+    >
+      <FolderSets params={params} />
+    </Suspense>
+  );
+}
+
+async function FolderSets({ params }: { params: Params }) {
+  const { folderId } = await params;
+  const user = await requireUser(`/library/folders/${folderId}`);
+  // Another user's folder looks exactly like a missing one.
+  const folder = await getFolder(user.id, folderId);
+  if (!folder) notFound();
+
+  return (
+    <>
+      <h1 className="mb-4 text-2xl font-semibold">{folder.name}</h1>
+      <SetList
+        sets={folder.sets.map((set) => ({
+          id: set.id,
+          title: set.title,
+          pairCount: set._count.pairs,
+        }))}
+        emptyMessage="This folder has no sets yet."
+      />
+    </>
+  );
+}

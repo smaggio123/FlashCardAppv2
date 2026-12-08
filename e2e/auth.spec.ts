@@ -1,38 +1,12 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-
-type User = { name: string; email: string; password: string };
-
-// Next keeps recently visited pages mounted but hidden, so the login and
-// sign-up forms can both be in the DOM. getByRole skips hidden elements on
-// its own; label and text lookups need to be told to.
-const field = (page: Page, label: string) =>
-  page.getByLabel(label, { exact: true }).filter({ visible: true });
-const text = (page: Page, value: string) =>
-  page.getByText(value, { exact: true }).filter({ visible: true });
-
-async function signUp(page: Page, user: User, confirm = user.password) {
-  await page.goto("/signup");
-  await field(page, "Name (optional)").fill(user.name);
-  await field(page, "Email").fill(user.email);
-  await field(page, "Password").fill(user.password);
-  await field(page, "Confirm password").fill(confirm);
-  await page.getByRole("button", { name: "Create account" }).click();
-}
-
-async function logIn(page: Page, email: string, password: string) {
-  await field(page, "Email").fill(email);
-  await field(page, "Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
-}
-
-async function expectSignedInAs(page: Page, name: string) {
-  await expect(page).toHaveURL("/library");
-  await expect(
-    page.getByRole("heading", { name: "Your library" }),
-  ).toBeVisible();
-  await expect(text(page, `Signed in as ${name}`)).toBeVisible();
-}
+import {
+  expectSignedInAs,
+  expectUserInSidebar,
+  field,
+  logIn,
+  signUp,
+  text,
+} from "./helpers";
 
 const WRONG_LOGIN = "Wrong email or password.";
 
@@ -68,7 +42,7 @@ test("logged-out visitors are sent to login and brought back afterwards", async 
 
   await logIn(page, user.email, user.password);
   await expect(page).toHaveURL("/library?tab=recent");
-  await expect(text(page, `Signed in as ${user.name}`)).toBeVisible();
+  await expectUserInSidebar(page, user.name);
 });
 
 test("a wrong password is rejected", async ({ page, context, newUser }) => {

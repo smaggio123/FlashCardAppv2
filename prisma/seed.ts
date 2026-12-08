@@ -1,4 +1,4 @@
-// Seeds a demo user with one folder, one set and a few pairs.
+// Seeds a demo user with two folders of flashcard sets.
 // Safe to run repeatedly: the demo user is upserted and their folders
 // (and, by cascade, sets and pairs) are replaced on every run.
 import "dotenv/config";
@@ -9,12 +9,49 @@ import { hashPassword } from "../src/lib/auth/password";
 const DEMO_EMAIL = "demo@example.com";
 const DEMO_PASSWORD = "demo-password";
 
-const DEMO_PAIRS = [
-  { term: "Bonjour", definition: "Hello" },
-  { term: "Merci", definition: "Thank you" },
-  { term: "Au revoir", definition: "Goodbye" },
-  { term: "S'il vous plaît", definition: "Please" },
-  { term: "Oui", definition: "Yes" },
+type SeedSet = { title: string; pairs: [term: string, definition: string][] };
+
+const DEMO_FOLDERS: { name: string; sets: SeedSet[] }[] = [
+  {
+    name: "Languages",
+    sets: [
+      {
+        title: "French basics",
+        pairs: [
+          ["Bonjour", "Hello"],
+          ["Merci", "Thank you"],
+          ["Au revoir", "Goodbye"],
+          ["S'il vous plaît", "Please"],
+          ["Oui", "Yes"],
+        ],
+      },
+      {
+        title: "Spanish numbers",
+        pairs: [
+          ["Uno", "One"],
+          ["Dos", "Two"],
+          ["Tres", "Three"],
+          ["Cuatro", "Four"],
+        ],
+      },
+    ],
+  },
+  {
+    name: "Science",
+    sets: [
+      {
+        title: "Chemical elements",
+        pairs: [
+          ["H", "Hydrogen"],
+          ["He", "Helium"],
+          ["O", "Oxygen"],
+          ["Fe", "Iron"],
+          ["Au", "Gold"],
+          ["Na", "Sodium"],
+        ],
+      },
+    ],
+  },
 ];
 
 const prisma = new PrismaClient({
@@ -33,27 +70,32 @@ async function main() {
 
     await tx.folder.deleteMany({ where: { userId: user.id } });
 
-    await tx.folder.create({
-      data: {
-        name: "Languages",
-        userId: user.id,
-        sets: {
-          create: {
-            title: "French basics",
-            pairs: {
-              create: DEMO_PAIRS.map((pair, position) => ({
-                ...pair,
-                position,
-              })),
-            },
+    for (const folder of DEMO_FOLDERS) {
+      await tx.folder.create({
+        data: {
+          name: folder.name,
+          userId: user.id,
+          sets: {
+            create: folder.sets.map((set) => ({
+              title: set.title,
+              pairs: {
+                create: set.pairs.map(([term, definition], position) => ({
+                  term,
+                  definition,
+                  position,
+                })),
+              },
+            })),
           },
         },
-      },
-    });
+      });
+    }
   });
 
+  const sets = DEMO_FOLDERS.flatMap((folder) => folder.sets);
+  const pairs = sets.reduce((total, set) => total + set.pairs.length, 0);
   console.log(
-    `Seeded ${DEMO_EMAIL} with 1 folder, 1 set, ${DEMO_PAIRS.length} pairs.`,
+    `Seeded ${DEMO_EMAIL} with ${DEMO_FOLDERS.length} folders, ${sets.length} sets, ${pairs} pairs.`,
   );
 }
 

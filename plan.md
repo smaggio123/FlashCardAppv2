@@ -57,7 +57,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
 
 ## Phase 3: Library and folders
 
-- [ ] **3.1 Library page layout.** Left sidebar with folder list, top bar with search, main area with set list. Matches the wireframe.
+- [x] **3.1 Library page layout.** Left sidebar with folder list, top bar with search, main area with set list. Matches the wireframe.
   - _Done when:_ the page renders for a logged-in user with seeded data.
 - [ ] **3.2 Folder CRUD.** Create, rename, delete. Delete asks for confirmation.
   - _Done when:_ Playwright test creates, renames, and deletes a folder.

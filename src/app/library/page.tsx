@@ -1,31 +1,37 @@
-// Placeholder until the real library page (plan step 3.1). It shows who is
-// signed in and has the log-out button.
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { LogoutButton } from "@/components/auth/logout-button";
+import { SetList, SetListSkeleton } from "@/components/library/set-list";
 import { requireUser } from "@/lib/auth/session";
+import { listSets } from "@/lib/db/sets";
 
 export const metadata: Metadata = { title: "Library · Flashcards" };
 
 export default function LibraryPage() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">Your library</h1>
-      <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-        <SignedInAs />
+    <>
+      <h1 className="mb-4 text-2xl font-semibold">All sets</h1>
+      <Suspense fallback={<SetListSkeleton />}>
+        <AllSets />
       </Suspense>
-      <LogoutButton />
-    </main>
+    </>
   );
 }
 
-async function SignedInAs() {
+async function AllSets() {
   // src/proxy.ts already redirects visitors with no session cookie. This
   // catches the rest: cookies for expired, signed-out or made-up sessions.
   const user = await requireUser("/library");
+  const sets = await listSets(user.id);
+
   return (
-    <p className="text-muted-foreground">
-      Signed in as {user.name ?? user.email}
-    </p>
+    <SetList
+      sets={sets.map((set) => ({
+        id: set.id,
+        title: set.title,
+        pairCount: set._count.pairs,
+        folderName: set.folder.name,
+      }))}
+      emptyMessage="No sets yet."
+    />
   );
 }

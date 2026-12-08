@@ -57,8 +57,9 @@ and PostgreSQL. The roadmap is in [plan.md](plan.md).
    npm run db:seed
    ```
 
-   This creates `demo@example.com` with password `demo-password`, a
-   "Languages" folder and a "French basics" set.
+   This creates `demo@example.com` with password `demo-password`, and two
+   folders ("Languages" and "Science") holding three sets. Log in and open
+   <http://localhost:3000/library> to see them.
 
 5. Start the dev server and open <http://localhost:3000>:
 
@@ -186,6 +187,8 @@ user's records; another user's record behaves exactly like a missing one
 src/app/            Routes (Next.js App Router)
 src/components/ui/  shadcn/ui components
 src/components/auth/ Sign-up, login and logout UI
+src/components/library/ Library sidebar folder list and set list
+src/app/library/    Library: layout (sidebar, top bar), All sets, folder pages
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
 src/lib/db/         Data-access layer (the only code that queries Prisma)
 src/lib/auth/       Auth server actions, form schemas, password hashing, session helpers

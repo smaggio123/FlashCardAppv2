@@ -12,8 +12,8 @@ export function listSets(userId: string) {
     select: {
       id: true,
       title: true,
-      folderId: true,
       updatedAt: true,
+      folder: { select: { id: true, name: true } },
       _count: { select: { pairs: true } },
     },
   });
