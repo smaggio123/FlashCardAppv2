@@ -25,9 +25,28 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  folders Folder[]
+  folders  Folder[]
+  sessions Session[]
 
   @@map("users")
+}
+
+// Auth.js database sessions (plan step 2.1). The session cookie holds only
+// the random sessionToken; signing out or deleting the row ends the session.
+// Only the Session table is needed for email + password sign-in. OAuth
+// providers would also need Auth.js's Account table.
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
 }
 
 model Folder {

@@ -46,7 +46,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
 
 ## Phase 2: Authentication
 
-- [ ] **2.1 Auth.js setup.** Credentials provider, database sessions, Prisma adapter.
+- [x] **2.1 Auth.js setup.** Credentials provider, database sessions, Prisma adapter.
   - _Done when:_ an Auth.js session is created on sign-in.
 - [ ] **2.2 Sign-up and login pages.** Passwords hashed with argon2 or bcrypt. Zod validation on both forms.
   - _Done when:_ a new user can sign up, log out, and log back in. Wrong passwords are rejected.

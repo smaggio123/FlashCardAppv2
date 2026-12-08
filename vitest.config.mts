@@ -11,7 +11,8 @@ if (!process.env.TEST_DATABASE_URL && process.env.DATABASE_URL) {
   process.env.TEST_DATABASE_URL = url.toString();
 }
 
-const dbTests = "src/lib/db/**/*.test.ts";
+// Tests that need Postgres are named *.db.test.ts.
+const dbTests = "src/**/*.db.test.ts";
 
 export default defineConfig({
   plugins: [react()],
@@ -44,9 +45,16 @@ export default defineConfig({
           environment: "node",
           include: [dbTests],
           globalSetup: ["src/test/db-global-setup.ts"],
-          env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? "" },
+          env: {
+            DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
+            AUTH_SECRET: "test-secret-not-used-outside-tests",
+            AUTH_URL: "http://localhost:3000",
+          },
           // Files share one database, so run them one at a time.
           fileParallelism: false,
+          // next-auth imports "next/server" without an extension, which
+          // Node's ESM loader can't resolve; let Vite process it instead.
+          server: { deps: { inline: ["next-auth"] } },
         },
       },
     ],

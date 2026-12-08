@@ -111,12 +111,32 @@ If port 5432 is already in use, set `POSTGRES_PORT` (for example
 
 ### Test database
 
-`npm test` includes tests for the data-access layer in `src/lib/db/`. They
-need Postgres running (`docker compose up -d`) and use a separate database,
+`npm test` includes database tests (files named `*.db.test.ts`, covering the
+data-access layer and sign-in). They need Postgres running (`docker compose up -d`) and use a separate database,
 `flashcards_test`, which is created, migrated and emptied automatically on
 each run. Your dev data is never touched. To use a different database, set
 `TEST_DATABASE_URL`. To run only one group: `npx vitest run --project unit`
 or `--project db`.
+
+## Authentication
+
+Auth.js (`next-auth` v5) with email + password sign-in, configured in
+`src/auth.ts` and mounted at `/api/auth/*`. Sessions live in the `sessions`
+table: the cookie holds only a random token, and signing out deletes the row.
+Passwords are hashed with bcrypt (`src/lib/auth/password.ts`).
+
+`AUTH_SECRET` must be set in `.env`. Generate one with:
+
+```sh
+npx auth secret
+```
+
+(or any random string of 32+ characters). Until the app's own login page
+exists, you can sign in at <http://localhost:3000/api/auth/signin> with the
+seeded demo account and check <http://localhost:3000/api/auth/session>.
+
+Auth.js normally allows only JWT sessions with email + password sign-in.
+`src/auth.ts` explains how it's set up to use database sessions instead.
 
 ## Data access
 
@@ -133,6 +153,8 @@ src/app/            Routes (Next.js App Router)
 src/components/ui/  shadcn/ui components
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
 src/lib/db/         Data-access layer (the only code that queries Prisma)
+src/lib/auth/       Password hashing and sign-in tests
+src/auth.ts         Auth.js configuration
 src/test/           Vitest setup helpers
 src/generated/      Generated Prisma client (not committed)
 prisma/             Prisma schema and migrations
