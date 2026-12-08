@@ -30,7 +30,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
   - _Done when:_ `npm test` and `npm run test:e2e` each run and pass on a placeholder test.
 - [x] **0.4 Local Postgres with Docker Compose.** Matches the Coolify Postgres setup.
   - _Done when:_ `docker compose up -d` starts a database the app can reach.
-- [ ] **0.5 Git repo and first commit.** Add `.gitignore`, README with setup steps.
+- [x] **0.5 Git repo and first commit.** Add `.gitignore`, README with setup steps.
   - _Done when:_ a clean clone can run the app by following the README.
 
 ## Phase 1: Data model
