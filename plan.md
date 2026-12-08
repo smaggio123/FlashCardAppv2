@@ -39,7 +39,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
   - `Folder` belongs to `User`. `Set` belongs to `Folder`. `Pair` belongs to `Set` only (no duplicated `userId` or `folderId`).
   - Text fields use `String` with no short length limits. Folder names are capped in Zod, not the database.
   - _Done when:_ `prisma migrate dev` creates the tables.
-- [ ] **1.2 Seed script.** Creates a demo user, folder, set, and pairs.
+- [x] **1.2 Seed script.** Creates a demo user, folder, set, and pairs.
   - _Done when:_ `npm run db:seed` runs cleanly and can run twice.
 - [ ] **1.3 Data-access layer.** Functions in `src/lib/db/` for folders, sets, and pairs. Each one takes a `userId` and checks ownership.
   - _Done when:_ unit tests show a user cannot read or change another user's folder or set.

@@ -50,6 +50,16 @@ and PostgreSQL. The roadmap is in [plan.md](plan.md).
    which is not committed). After changing `prisma/schema.prisma`, run
    `npm run db:migrate` again to create a migration and regenerate it.
 
+   Optionally load demo data (safe to run again; it resets the demo user's
+   folders):
+
+   ```sh
+   npm run db:seed
+   ```
+
+   This creates `demo@example.com` with password `demo-password`, a
+   "Languages" folder and a "French basics" set.
+
 5. Start the dev server and open <http://localhost:3000>:
 
    ```sh
@@ -82,6 +92,7 @@ npm run test:e2e
 | `npm run test:e2e`     | Browser tests (Playwright)          |
 | `npm run db:migrate`   | Apply/create Prisma migrations      |
 | `npm run db:generate`  | Regenerate the Prisma client        |
+| `npm run db:seed`      | Load demo user and flashcards       |
 
 ## Database
 
