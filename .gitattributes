@@ -1,0 +1,7 @@
+# Keep LF line endings in the repo and in every checkout, so Prettier
+# (which expects LF) passes on Windows clones and Docker builds match.
+* text=auto eol=lf
+
+*.ico binary
+*.png binary
+*.jpg binary
