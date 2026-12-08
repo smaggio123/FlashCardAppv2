@@ -3,17 +3,12 @@ import { randomBytes } from "node:crypto";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { z } from "zod";
 import { verifyPassword } from "@/lib/auth/password";
+import { loginSchema } from "@/lib/auth/schemas";
 import { db } from "@/lib/db/client";
 import { findUserForSignIn } from "@/lib/db/users";
 
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 days, in seconds
-
-const credentialsSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
-  password: z.string().min(1),
-});
 
 const adapter = PrismaAdapter(
   db as unknown as Parameters<typeof PrismaAdapter>[0],
@@ -43,7 +38,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(raw) {
-        const parsed = credentialsSchema.safeParse(raw);
+        const parsed = loginSchema.safeParse(raw);
         if (!parsed.success) return null;
 
         const user = await findUserForSignIn(parsed.data.email);

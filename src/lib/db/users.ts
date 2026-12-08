@@ -1,5 +1,13 @@
 import "server-only";
+import { Prisma } from "@/generated/prisma/client";
 import { db } from "./client";
+
+export class EmailTakenError extends Error {
+  constructor() {
+    super("An account with that email already exists");
+    this.name = "EmailTakenError";
+  }
+}
 
 /** Emails are stored and compared trimmed and lowercased. */
 export function normalizeEmail(email: string) {
@@ -16,4 +24,30 @@ export function findUserForSignIn(email: string) {
     where: { email: normalizeEmail(email) },
     select: { id: true, email: true, name: true, passwordHash: true },
   });
+}
+
+/**
+ * Creates a user from an already-hashed password. Throws EmailTakenError if
+ * the email is in use. The unique index decides, so two sign-ups racing for
+ * the same email can't both succeed.
+ */
+export async function createUser(data: {
+  email: string;
+  name: string | null;
+  passwordHash: string;
+}) {
+  try {
+    return await db.user.create({
+      data: { ...data, email: normalizeEmail(data.email) },
+      select: { id: true, email: true, name: true },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new EmailTakenError();
+    }
+    throw error;
+  }
 }

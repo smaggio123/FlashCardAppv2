@@ -131,9 +131,20 @@ Passwords are hashed with bcrypt (`src/lib/auth/password.ts`).
 npx auth secret
 ```
 
-(or any random string of 32+ characters). Until the app's own login page
-exists, you can sign in at <http://localhost:3000/api/auth/signin> with the
-seeded demo account and check <http://localhost:3000/api/auth/session>.
+(or any random string of 32+ characters).
+
+Pages: `/signup` creates an account and signs it in, `/login` signs in (and
+honours a `?callbackUrl=/some/path` on this site), and the Log out button
+ends the session. Both forms are validated with Zod
+(`src/lib/auth/schemas.ts`): passwords need at least 8 characters and at most
+72 bytes, which is bcrypt's limit. Emails are trimmed and lowercased. A wrong
+password and an unknown email get the same "Wrong email or password." message.
+To check the raw session, open <http://localhost:3000/api/auth/session>.
+
+Pages that depend on the signed-in user read it inside `<Suspense>` (via
+`getCurrentUser()` in `src/lib/auth/session.ts`). The project has Next's
+Cache Components turned on, and with it, reading cookies outside a Suspense
+boundary breaks prerendering.
 
 Auth.js normally allows only JWT sessions with email + password sign-in.
 `src/auth.ts` explains how it's set up to use database sessions instead.
@@ -151,9 +162,10 @@ user's records; another user's record behaves exactly like a missing one
 ```
 src/app/            Routes (Next.js App Router)
 src/components/ui/  shadcn/ui components
+src/components/auth/ Sign-up, login and logout UI
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
 src/lib/db/         Data-access layer (the only code that queries Prisma)
-src/lib/auth/       Password hashing and sign-in tests
+src/lib/auth/       Auth server actions, form schemas, password hashing, session helpers
 src/auth.ts         Auth.js configuration
 src/test/           Vitest setup helpers
 src/generated/      Generated Prisma client (not committed)
