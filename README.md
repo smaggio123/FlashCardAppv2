@@ -149,6 +149,19 @@ boundary breaks prerendering.
 Auth.js normally allows only JWT sessions with email + password sign-in.
 `src/auth.ts` explains how it's set up to use database sessions instead.
 
+### Route protection
+
+`src/proxy.ts` (Next 16's name for middleware) runs before every request.
+Anyone without a session cookie is sent to `/login?callbackUrl=<where they
+were going>`. Logged-out calls to API routes get a 401 instead. The public
+paths are `/`, `/login`, `/signup` and `/api/auth/*`. They're listed in
+`src/lib/auth/route-access.ts`, so add new public routes there.
+
+The proxy only checks that the cookie exists, without querying the database
+(Next recommends this because the proxy also runs on prefetches). Pages and
+server actions still check the session for real, so a stale or made-up
+cookie gets no further than the proxy.
+
 ## Data access
 
 Server code reads and writes data only through `src/lib/db/` (folders, sets,
@@ -167,6 +180,7 @@ src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
 src/lib/db/         Data-access layer (the only code that queries Prisma)
 src/lib/auth/       Auth server actions, form schemas, password hashing, session helpers
 src/auth.ts         Auth.js configuration
+src/proxy.ts        Redirects logged-out visitors to /login
 src/test/           Vitest setup helpers
 src/generated/      Generated Prisma client (not committed)
 prisma/             Prisma schema and migrations

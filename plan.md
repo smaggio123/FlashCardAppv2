@@ -50,7 +50,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
   - _Done when:_ an Auth.js session is created on sign-in.
 - [x] **2.2 Sign-up and login pages.** Passwords hashed with argon2 or bcrypt. Zod validation on both forms.
   - _Done when:_ a new user can sign up, log out, and log back in. Wrong passwords are rejected.
-- [ ] **2.3 Route protection.** Middleware sends logged-out users to login for everything except auth pages.
+- [x] **2.3 Route protection.** Middleware sends logged-out users to login for everything except auth pages.
   - _Done when:_ visiting `/library` while logged out redirects to login.
 - [ ] **2.4 Auth tests.** Playwright test covers sign-up, login, logout, and redirect.
   - _Done when:_ the test passes in CI or locally.

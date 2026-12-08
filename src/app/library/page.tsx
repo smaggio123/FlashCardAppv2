@@ -20,8 +20,8 @@ export default function LibraryPage() {
 }
 
 async function SignedInAs() {
-  // Step 2.3 adds a proxy that redirects logged-out users on every
-  // protected route; this check stays as a second line of defence.
+  // src/proxy.ts already redirects visitors with no session cookie. This
+  // catches the rest: cookies for expired, signed-out or made-up sessions.
   const user = await requireUser("/library");
   return (
     <p className="text-muted-foreground">
