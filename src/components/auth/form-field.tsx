@@ -1,3 +1,6 @@
+"use client";
+
+import { useId } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -14,7 +17,10 @@ export function FormField({
   error?: string;
   hint?: string;
 } & Omit<React.ComponentProps<"input">, "name">) {
-  const id = `field-${name}`;
+  // Unique per instance, not derived from `name`: Next keeps recently visited
+  // pages mounted (hidden), so the login and sign-up forms can both be in the
+  // document at once, and a shared id would point labels at the wrong input.
+  const id = useId();
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
   return (

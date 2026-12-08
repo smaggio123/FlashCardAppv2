@@ -14,9 +14,21 @@ import {
 import { loginAction } from "@/lib/auth/actions";
 import { FormField } from "./form-field";
 
-export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
+export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, undefined);
   const errors = state?.errors ?? {};
+
+  // Read ?callbackUrl= when the form is submitted rather than at render, so
+  // the form can be part of the prerendered page and never has to be swapped
+  // out for a version that knows the URL (which could lose typed input).
+  // The server only accepts same-site paths (safeCallbackUrl).
+  function submit(formData: FormData) {
+    const callbackUrl = new URLSearchParams(window.location.search).get(
+      "callbackUrl",
+    );
+    if (callbackUrl) formData.set("callbackUrl", callbackUrl);
+    formAction(formData);
+  }
 
   return (
     <Card className="w-full max-w-sm">
@@ -26,15 +38,12 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
         </CardTitle>
         <CardDescription>Welcome back to Flashcards.</CardDescription>
       </CardHeader>
-      <form action={formAction} noValidate>
+      <form action={submit} noValidate>
         <CardContent className="grid gap-4">
           {errors.form ? (
             <p role="alert" className="text-sm text-destructive">
               {errors.form}
             </p>
-          ) : null}
-          {callbackUrl ? (
-            <input type="hidden" name="callbackUrl" value={callbackUrl} />
           ) : null}
           <FormField
             name="email"

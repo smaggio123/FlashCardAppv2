@@ -5,6 +5,9 @@ const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // Delete accounts left by earlier runs, and the ones this run creates.
+  globalSetup: "./e2e/cleanup.ts",
+  globalTeardown: "./e2e/cleanup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

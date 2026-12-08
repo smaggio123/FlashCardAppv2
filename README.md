@@ -76,6 +76,16 @@ npm run test:e2e
 ```
 
 `test:e2e` starts the dev server on port 3000 if one is not already running.
+It needs Postgres running (`docker compose up -d`) because the tests sign up
+real accounts in the dev database. Those accounts all use `@e2e.test`
+emails, and `e2e/cleanup.ts` deletes them (with their sessions and data)
+before and after each run. Other accounts are never touched.
+
+Tests import `test` and `expect` from `e2e/fixtures.ts`, not straight from
+Playwright. The fixture fails any test whose page logs a console error,
+because in dev that's how Next reports render problems such as prerender
+errors. The few known-harmless messages are listed in `IGNORED_ERRORS`
+there.
 
 ## Scripts
 

@@ -8,9 +8,8 @@ export const metadata: Metadata = { title: "Log in · Flashcards" };
 
 type SearchParams = Promise<{ callbackUrl?: string | string[] }>;
 
-// The form is prerendered without a callback URL. Once the request arrives,
-// the version below swaps in with the callbackUrl from the query string (and
-// signed-in users are redirected).
+// The form is static and prerendered; it reads ?callbackUrl= itself when
+// submitted. Only the signed-in check waits for the request.
 export default function LoginPage({
   searchParams,
 }: {
@@ -18,23 +17,19 @@ export default function LoginPage({
 }) {
   return (
     <main className="flex flex-1 items-center justify-center p-6">
-      <Suspense fallback={<LoginForm />}>
-        <LoginWithCallback searchParams={searchParams} />
+      <Suspense fallback={null}>
+        <SendSignedInUsersOn searchParams={searchParams} />
       </Suspense>
+      <LoginForm />
     </main>
   );
 }
 
-async function LoginWithCallback({
+async function SendSignedInUsersOn({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
   const target = safeCallbackUrl((await searchParams).callbackUrl);
-  return (
-    <>
-      <RedirectIfSignedIn to={target} />
-      <LoginForm callbackUrl={target} />
-    </>
-  );
+  return <RedirectIfSignedIn to={target} />;
 }

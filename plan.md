@@ -52,7 +52,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
   - _Done when:_ a new user can sign up, log out, and log back in. Wrong passwords are rejected.
 - [x] **2.3 Route protection.** Middleware sends logged-out users to login for everything except auth pages.
   - _Done when:_ visiting `/library` while logged out redirects to login.
-- [ ] **2.4 Auth tests.** Playwright test covers sign-up, login, logout, and redirect.
+- [x] **2.4 Auth tests.** Playwright test covers sign-up, login, logout, and redirect.
   - _Done when:_ the test passes in CI or locally.
 
 ## Phase 3: Library and folders
