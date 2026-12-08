@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 
@@ -9,6 +10,12 @@ export type CurrentUser = { id: string; email: string; name: string | null };
  * Components any component that calls this must sit inside <Suspense>.
  */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
+  // Keep the session read out of every prerender. With Partial Prefetching,
+  // Next prerenders pages ahead of navigation with the real cookies, and
+  // Auth.js calls crypto.getRandomValues() (to make a CSRF token) on every
+  // call, which Next forbids in a prerender. The read also hits the database,
+  // so it belongs at request time anyway.
+  await io();
   const session = await auth();
   const user = session?.user;
   if (!user?.id || !user.email) return null;
