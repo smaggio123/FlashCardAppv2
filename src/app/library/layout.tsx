@@ -1,6 +1,7 @@
-import { FolderPlus, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Suspense } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { NewFolderButton } from "@/components/library/folder-dialogs";
 import { FolderNav } from "@/components/library/folder-nav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,10 +72,7 @@ async function Sidebar() {
           </p>
         ) : null}
       </div>
-      {/* Creating folders arrives in step 3.2. */}
-      <Button variant="outline" size="sm" disabled>
-        <FolderPlus aria-hidden /> New folder
-      </Button>
+      <NewFolderButton />
       <div className="flex items-center gap-2 border-t pt-3">
         <p className="min-w-0 flex-1 px-2 text-sm">
           <span className="block text-xs text-muted-foreground">

@@ -181,13 +181,21 @@ user's records; another user's record behaves exactly like a missing one
 (`null` from reads, `NotFoundError` from writes). These modules are marked
 `server-only`, so importing them into a client component fails the build.
 
+Forms change data through server actions in `src/lib/library/` (folder
+create, rename and delete so far). Each action checks the session itself,
+since server actions can be called directly, validates input with the zod
+schemas next to it, and then refreshes the `/library` layout so the sidebar
+counts stay current. Deleting a folder also deletes its sets and their pairs
+(the database cascades), so the app asks for confirmation first.
+
 ## Project layout
 
 ```
 src/app/            Routes (Next.js App Router)
 src/components/ui/  shadcn/ui components
 src/components/auth/ Sign-up, login and logout UI
-src/components/library/ Library sidebar folder list and set list
+src/components/library/ Library sidebar folder list, set list, folder dialogs
+src/lib/library/    Library server actions and form schemas
 src/app/library/    Library: layout (sidebar, top bar), All sets, folder pages
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
 src/lib/db/         Data-access layer (the only code that queries Prisma)

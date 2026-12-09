@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FolderActions } from "@/components/library/folder-dialogs";
 import { SetList, SetListSkeleton } from "@/components/library/set-list";
 import { requireUser } from "@/lib/auth/session";
 import { getFolder } from "@/lib/db/folders";
@@ -33,7 +34,18 @@ async function FolderSets({ params }: { params: Params }) {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{folder.name}</h1>
+      <div className="mb-4 flex items-center gap-2">
+        <h1 className="min-w-0 truncate text-2xl font-semibold">
+          {folder.name}
+        </h1>
+        <FolderActions
+          folder={{
+            id: folder.id,
+            name: folder.name,
+            setCount: folder.sets.length,
+          }}
+        />
+      </div>
       <SetList
         sets={folder.sets.map((set) => ({
           id: set.id,

@@ -1,0 +1,14 @@
+import { z } from "zod";
+
+// The database has no length limit on names (plan step 1.1); the cap lives
+// here so it can change without a migration.
+export const FOLDER_NAME_MAX_LENGTH = 100;
+
+export const folderNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter a folder name.")
+  .max(
+    FOLDER_NAME_MAX_LENGTH,
+    `Keep folder names to ${FOLDER_NAME_MAX_LENGTH} characters or fewer.`,
+  );
