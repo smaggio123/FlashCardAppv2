@@ -359,6 +359,29 @@ its box. `e2e/responsive.spec.ts` visits every page and mode (and a whole test)
 with very long titles and terms on the phone project and fails if anything
 is wider than the screen, listing the elements that stick out.
 
+## Empty and error states
+
+- **Not found.** `src/app/not-found.tsx` covers unknown addresses and
+  `src/app/library/not-found.tsx` a missing folder inside the library (the
+  sidebar stays). A missing set, or someone else's, is the same page: "This
+  page could not be found." with a link back to the library.
+- **Something broke.** `src/app/error.tsx` (and `library/error.tsx`, which
+  keeps the sidebar) catches a page that fails to load or render, with
+  **Try again**; `global-error.tsx` covers the root layout itself. This
+  Next version passes the boundary a `retry` function.
+- **Failed saves.** Server actions turn an unexpected failure (the database
+  is down, say) into "Something went wrong. Please try again." where the user
+  was, with typed text kept, instead of an error page. The details go to the
+  server log (`src/lib/failure.ts`). A record that no longer exists keeps
+  its own message. Unit-tested in `src/lib/library/action-failures.test.ts`.
+- **Empty.** A new library, an empty folder, a set with no terms, a search
+  with no matches and the sidebar with no folders each say what's missing
+  and what to do (the first two have a **Create your first set** button).
+
+`e2e/states.spec.ts` visits each state, including a failing server (a
+request that returns 500). A test that expects the browser to log errors on
+purpose says so with the `allowConsoleErrors` fixture.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current

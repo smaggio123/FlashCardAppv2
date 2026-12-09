@@ -10,6 +10,7 @@ import {
   renameSet,
   updateSet,
 } from "@/lib/db/sets";
+import { TRY_AGAIN, logFailure } from "@/lib/failure";
 import { formText, type ActionResult, type NameFormState } from "./form-state";
 import { refreshLibrary } from "./refresh";
 import { setTitleSchema } from "./schemas";
@@ -52,7 +53,8 @@ export async function createSetAction(
     if (error instanceof NotFoundError) {
       return { errors: { folderId: "That folder no longer exists." } };
     }
-    throw error;
+    logFailure("createSet", error);
+    return { errors: { form: TRY_AGAIN } };
   }
   refreshLibrary();
   redirect(`/sets/${setId}`);
@@ -82,7 +84,8 @@ export async function updateSetAction(
             : { form: "This set no longer exists. It may have been deleted." },
       };
     }
-    throw error;
+    logFailure("updateSet", error);
+    return { errors: { form: TRY_AGAIN } };
   }
   refreshLibrary();
   redirect(`/sets/${setId}`);
@@ -104,7 +107,8 @@ export async function renameSetAction(
     await renameSet(user.id, setId, parsed.data);
   } catch (error) {
     if (error instanceof NotFoundError) return { ok: false, error: GONE, name };
-    throw error;
+    logFailure("renameSet", error);
+    return { ok: false, error: TRY_AGAIN, name };
   }
   refreshLibrary();
   return { ok: true, id: setId };
@@ -124,7 +128,8 @@ export async function moveSetAction(
     await moveSet(user.id, setId, folderId);
   } catch (error) {
     if (error instanceof NotFoundError) return { error: GONE };
-    throw error;
+    logFailure("moveSet", error);
+    return { error: TRY_AGAIN };
   }
   refreshLibrary();
 }
@@ -144,7 +149,8 @@ export async function deleteSetAction(
     ({ folderId } = await deleteSet(user.id, setId));
   } catch (error) {
     if (error instanceof NotFoundError) return { error: GONE };
-    throw error;
+    logFailure("deleteSet", error);
+    return { error: TRY_AGAIN };
   }
   refreshLibrary();
   if (options.thenOpenFolder) redirect(`/library/folders/${folderId}`);

@@ -58,6 +58,8 @@ async function FolderSets({ params }: { params: Params }) {
         }))}
         folders={folders.map(({ id, name }) => ({ id, name }))}
         emptyMessage="This folder has no sets yet."
+        emptyHint="Add a set here, or move one in from another folder."
+        createHref={`/sets/new?${new URLSearchParams({ folder: folder.id })}`}
       />
     </>
   );

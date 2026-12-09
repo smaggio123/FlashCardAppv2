@@ -4,6 +4,7 @@ import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
 import { createUser, EmailTakenError } from "@/lib/db/users";
+import { TRY_AGAIN, logFailure } from "@/lib/failure";
 import { hashPassword } from "./password";
 import {
   fieldErrors,
@@ -56,7 +57,8 @@ export async function signUpAction(
         values,
       };
     }
-    throw error;
+    logFailure("createUser", error);
+    return { errors: { form: TRY_AGAIN }, values };
   }
 
   // Sign the new user straight in. This goes through the same Auth.js
@@ -83,7 +85,8 @@ export async function loginAction(
       // Same message for unknown email and wrong password, on purpose.
       return { errors: { form: "Wrong email or password." }, values };
     }
-    throw error;
+    logFailure("signIn", error);
+    return { errors: { form: TRY_AGAIN }, values };
   }
 
   // redirect() works by throwing, so it stays outside the try block.

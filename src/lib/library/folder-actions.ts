@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/db/errors";
 import { createFolder, deleteFolder, renameFolder } from "@/lib/db/folders";
+import { TRY_AGAIN, logFailure } from "@/lib/failure";
 import { formText, type ActionResult, type NameFormState } from "./form-state";
 import { refreshLibrary } from "./refresh";
 import { folderNameSchema } from "./schemas";
@@ -23,7 +24,13 @@ export async function createFolderAction(
     return { ok: false, error: parsed.error.issues[0].message, name };
   }
 
-  const folder = await createFolder(user.id, { name: parsed.data });
+  let folder: Awaited<ReturnType<typeof createFolder>>;
+  try {
+    folder = await createFolder(user.id, { name: parsed.data });
+  } catch (error) {
+    logFailure("createFolder", error);
+    return { ok: false, error: TRY_AGAIN, name };
+  }
   refreshLibrary();
   return { ok: true, id: folder.id };
 }
@@ -44,7 +51,8 @@ export async function renameFolderAction(
     await renameFolder(user.id, folderId, parsed.data);
   } catch (error) {
     if (error instanceof NotFoundError) return { ok: false, error: GONE, name };
-    throw error;
+    logFailure("renameFolder", error);
+    return { ok: false, error: TRY_AGAIN, name };
   }
   refreshLibrary();
   return { ok: true, id: folderId };
@@ -59,7 +67,8 @@ export async function deleteFolderAction(
     await deleteFolder(user.id, folderId);
   } catch (error) {
     if (error instanceof NotFoundError) return { error: GONE };
-    throw error;
+    logFailure("deleteFolder", error);
+    return { error: TRY_AGAIN };
   }
   refreshLibrary();
   redirect("/library");

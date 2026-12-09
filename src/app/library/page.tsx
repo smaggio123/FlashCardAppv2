@@ -38,6 +38,7 @@ async function AllSets() {
       }))}
       folders={folders.map(({ id, name }) => ({ id, name }))}
       emptyMessage="No sets yet."
+      emptyHint="A set is a list of terms and their definitions. Make one, then study it in six ways."
     />
   );
 }

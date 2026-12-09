@@ -109,7 +109,7 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
 
 - [x] **7.1 Responsive layout.** Sidebar collapses to a drawer on small screens. Study modes work on a phone.
   - _Done when:_ Playwright runs on a mobile viewport and passes.
-- [ ] **7.2 Empty and error states.** Empty folders, empty sets, failed saves, and not-found pages all have a clear message.
+- [x] **7.2 Empty and error states.** Empty folders, empty sets, failed saves, and not-found pages all have a clear message.
   - _Done when:_ each state is visible in a manual check.
 - [ ] **7.3 Accessibility pass.** Keyboard navigation for all modes, labels on inputs, color contrast on the green and fade states.
   - _Done when:_ an axe check in Playwright reports no serious issues on the main pages.

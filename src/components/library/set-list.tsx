@@ -1,6 +1,8 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { filterSets } from "@/lib/library/filter-sets";
 import { useLibrarySearch } from "./library-search";
 import { type FolderOption, SetActions } from "./set-actions";
@@ -19,17 +21,35 @@ export function SetList({
   sets,
   folders,
   emptyMessage,
+  emptyHint,
+  createHref = "/sets/new",
 }: {
   sets: SetListItem[];
   /** The user's folders, for "Move to folder". */
   folders: FolderOption[];
   emptyMessage: string;
+  /** A sentence under the message saying what to do about it. */
+  emptyHint?: string;
+  /** Where "Create your first set" goes. */
+  createHref?: string;
 }) {
   const query = useLibrarySearch();
   const searching = query.trim() !== "";
   const shown = filterSets(sets, query);
 
-  if (sets.length === 0) return <EmptyMessage>{emptyMessage}</EmptyMessage>;
+  if (sets.length === 0) {
+    return (
+      <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-8 text-center">
+        <p className="font-medium">{emptyMessage}</p>
+        {emptyHint ? (
+          <p className="text-sm text-muted-foreground">{emptyHint}</p>
+        ) : null}
+        <Link href={createHref} className={buttonVariants()}>
+          <Plus aria-hidden /> Create your first set
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <>

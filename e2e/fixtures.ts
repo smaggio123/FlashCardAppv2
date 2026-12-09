@@ -22,14 +22,28 @@ const IGNORED_ERRORS = [
   /^Failed to execute 'measure' on 'Performance': '​.*' cannot have a negative time stamp\.$/,
 ];
 
+/** Patterns the running test has allowed (one test runs per worker at a time). */
+const allowed: RegExp[] = [];
+
 export const test = base.extend<{
   consoleErrors: string[];
+  /**
+   * For a test that causes errors on purpose (a missing page, a failing
+   * server): console errors matching these are expected in that test only.
+   */
+  allowConsoleErrors: (...patterns: RegExp[]) => void;
   newUser: () => { name: string; email: string; password: string };
 }>({
+  allowConsoleErrors: async ({}, provide) => {
+    // Filled in by the test; read by consoleErrors below.
+    await provide((...patterns) => allowed.push(...patterns));
+    allowed.length = 0;
+  },
   consoleErrors: [
     // Playwright calls this argument `use` in its docs; it's renamed here
     // because React's hooks lint rule mistakes `use(...)` for React's hook.
-    async ({ page }, provide) => {
+    async ({ page, allowConsoleErrors }, provide) => {
+      void allowConsoleErrors;
       const errors: string[] = [];
       const record = (text: string) => {
         if (!IGNORED_ERRORS.some((pattern) => pattern.test(text))) {
@@ -41,7 +55,10 @@ export const test = base.extend<{
       });
       page.on("pageerror", (error) => record(error.message));
       await provide(errors);
-      expect(errors, "console errors during the test").toEqual([]);
+      const unexpected = errors.filter(
+        (text) => !allowed.some((pattern) => pattern.test(text)),
+      );
+      expect(unexpected, "console errors during the test").toEqual([]);
     },
     { auto: true },
   ],

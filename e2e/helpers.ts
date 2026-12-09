@@ -36,13 +36,16 @@ const sidebarToggle = (page: Page) =>
  */
 export async function openSidebar(page: Page) {
   const toggle = sidebarToggle(page);
-  if (
-    (await toggle.isVisible()) &&
-    (await toggle.getAttribute("aria-expanded")) === "false"
-  ) {
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  }
+  // A tap before the page has hydrated does nothing, and the button can be
+  // replaced while the page settles, so look again each time until it takes.
+  await expect(async () => {
+    if (!(await toggle.isVisible())) return;
+    const state = { timeout: 1000 };
+    if ((await toggle.getAttribute("aria-expanded", state)) === "false") {
+      await toggle.click({ timeout: 2000 });
+    }
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", state);
+  }).toPass();
   await expect(page.getByRole("complementary")).toBeVisible();
 }
 
