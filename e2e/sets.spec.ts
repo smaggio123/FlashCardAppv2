@@ -1,10 +1,15 @@
 import type { Page } from "@playwright/test";
 import { addLibrary } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, field, signUp, text } from "./helpers";
+import {
+  expectFolders,
+  expectSignedInAs,
+  field,
+  openSidebar,
+  signUp,
+  text,
+} from "./helpers";
 
-const sidebarLinks = (page: Page) =>
-  page.getByRole("navigation", { name: "Folders" }).getByRole("link");
 const setRows = (page: Page) =>
   page.getByRole("list", { name: "Sets" }).getByRole("listitem");
 const row = (page: Page, title: string) =>
@@ -65,16 +70,14 @@ test("moving a set updates the list without a page reload", async ({
 
   await expect(dialog).toBeHidden();
   await expect(row(page, "French basics")).toContainText("3 terms · Science");
-  await expect(sidebarLinks(page)).toHaveText([
-    "All3",
-    "Languages1",
-    "Science2",
-  ]);
+  await expectFolders(page, ["All3", "Languages1", "Science2"]);
   await expectSameDocument(page);
 
   // In the folder views, the set is now listed under Science only.
+  await openSidebar(page);
   await page.getByRole("link", { name: /^Languages/ }).click();
   await expect(setRows(page)).toHaveText([/Spanish numbers/]);
+  await openSidebar(page);
   await page.getByRole("link", { name: /^Science/ }).click();
   await expect(setRows(page)).toHaveCount(2);
   await expect(row(page, "French basics")).toBeVisible();
@@ -83,6 +86,7 @@ test("moving a set updates the list without a page reload", async ({
 test("moving a set out of the open folder removes it from the list", async ({
   page,
 }) => {
+  await openSidebar(page);
   await page.getByRole("link", { name: /^Languages/ }).click();
   await expect(setRows(page)).toHaveCount(2);
   await markDocument(page);
@@ -125,15 +129,12 @@ test("delete a set after confirming", async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(setRows(page)).toHaveCount(2);
   await expect(row(page, "French basics")).toHaveCount(0);
-  await expect(sidebarLinks(page)).toHaveText([
-    "All2",
-    "Languages1",
-    "Science1",
-  ]);
+  await expectFolders(page, ["All2", "Languages1", "Science1"]);
 });
 
 test("moving needs another folder", async ({ page }) => {
   // Delete Science so Languages is the only folder left.
+  await openSidebar(page);
   await page.getByRole("link", { name: /^Science/ }).click();
   await page
     .getByRole("button", { name: "Actions for folder Science" })

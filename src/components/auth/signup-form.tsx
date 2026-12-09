@@ -28,7 +28,7 @@ export function SignUpForm() {
         <CardDescription>Create an account to save your sets.</CardDescription>
       </CardHeader>
       <form action={formAction} noValidate>
-        <CardContent className="grid gap-4">
+        <CardContent className="grid grid-cols-1 gap-4">
           <FormField
             name="name"
             label="Name (optional)"

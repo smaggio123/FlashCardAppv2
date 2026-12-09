@@ -26,11 +26,53 @@ export async function logIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Log in" }).click();
 }
 
+const sidebarToggle = (page: Page) =>
+  page.getByRole("button", { name: "Folders", exact: true });
+
+/**
+ * Show the library sidebar. On a phone it's a drawer behind a button (the
+ * rest of the page is unusable while it's open, so close it again with
+ * closeSidebar); on a wide screen it's always there and this does nothing.
+ */
+export async function openSidebar(page: Page) {
+  const toggle = sidebarToggle(page);
+  if (
+    (await toggle.isVisible()) &&
+    (await toggle.getAttribute("aria-expanded")) === "false"
+  ) {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  }
+  await expect(page.getByRole("complementary")).toBeVisible();
+}
+
+export async function closeSidebar(page: Page) {
+  const toggle = sidebarToggle(page);
+  if (
+    (await toggle.isVisible()) &&
+    (await toggle.getAttribute("aria-expanded")) === "true"
+  ) {
+    await page.getByRole("button", { name: "Close folders" }).click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  }
+}
+
+/** The sidebar's folder links read like this (name then set count). */
+export async function expectFolders(page: Page, texts: string[]) {
+  await openSidebar(page);
+  await expect(
+    page.getByRole("navigation", { name: "Folders" }).getByRole("link"),
+  ).toHaveText(texts);
+  await closeSidebar(page);
+}
+
 /** The library sidebar shows this user as signed in. */
 export async function expectUserInSidebar(page: Page, name: string) {
+  await openSidebar(page);
   const sidebar = page.getByRole("complementary");
   await expect(sidebar.getByText("Signed in as")).toBeVisible();
   await expect(sidebar.getByText(name, { exact: true })).toBeVisible();
+  await closeSidebar(page);
 }
 
 /** Landed on the "All sets" library page, signed in as this user. */

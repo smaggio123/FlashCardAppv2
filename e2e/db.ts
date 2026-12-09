@@ -8,7 +8,12 @@ import pg from "pg";
 
 export type LibrarySpec = {
   name: string;
-  sets: { title: string; pairs: number }[];
+  sets: {
+    title: string;
+    pairs: number;
+    /** Text for each pair; the default is "Term N" / "Definition N". */
+    pairText?: (n: number) => { term: string; definition: string };
+  }[];
 }[];
 
 async function withClient<T>(run: (client: pg.Client) => Promise<T>) {
@@ -23,7 +28,7 @@ async function withClient<T>(run: (client: pg.Client) => Promise<T>) {
 
 /**
  * Gives an existing user these folders and sets (each set gets `pairs`
- * placeholder pairs). Returns the folder IDs by name.
+ * placeholder pairs, unless it says what to put in them). Returns the folder IDs by name.
  */
 export function addLibrary(email: string, folders: LibrarySpec) {
   return withClient(async (client) => {
@@ -49,16 +54,15 @@ export function addLibrary(email: string, folders: LibrarySpec) {
           [setId, set.title, folderId],
         );
         for (let position = 0; position < set.pairs; position++) {
+          const n = position + 1;
+          const { term, definition } = set.pairText?.(n) ?? {
+            term: `Term ${n}`,
+            definition: `Definition ${n}`,
+          };
           await client.query(
             `INSERT INTO pairs (id, term, definition, position, "setId", "updatedAt")
              VALUES ($1, $2, $3, $4, $5, now())`,
-            [
-              randomUUID(),
-              `Term ${position + 1}`,
-              `Definition ${position + 1}`,
-              position,
-              setId,
-            ],
+            [randomUUID(), term, definition, position, setId],
           );
         }
       }

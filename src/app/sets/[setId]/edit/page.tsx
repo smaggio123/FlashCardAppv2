@@ -46,9 +46,10 @@ async function EditSet({ params }: { params: Params }) {
     <>
       <Link
         href={folderHref}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft aria-hidden className="size-4" /> {set.folder.name}
+        <ArrowLeft aria-hidden className="size-4 shrink-0" />
+        <span className="min-w-0 truncate">{set.folder.name}</span>
       </Link>
       <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Edit set</h1>

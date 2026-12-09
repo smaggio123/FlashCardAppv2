@@ -1,10 +1,15 @@
 import type { Page } from "@playwright/test";
 import { addLibrary } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, field, signUp, text } from "./helpers";
+import {
+  expectFolders,
+  expectSignedInAs,
+  field,
+  openSidebar,
+  signUp,
+  text,
+} from "./helpers";
 
-const sidebarLinks = (page: Page) =>
-  page.getByRole("navigation", { name: "Folders" }).getByRole("link");
 const folderMenu = (page: Page, name: string) =>
   page.getByRole("button", { name: `Actions for folder ${name}` });
 
@@ -14,6 +19,7 @@ test("create, rename and delete a folder", async ({ page, newUser }) => {
   await expectSignedInAs(page, user.name);
 
   // Create: a blank name is rejected, then the new folder opens.
+  await openSidebar(page);
   await page.getByRole("button", { name: "New folder" }).click();
   const dialog = page.getByRole("dialog", { name: "New folder" });
   await dialog.getByRole("button", { name: "Create folder" }).click();
@@ -24,7 +30,7 @@ test("create, rename and delete a folder", async ({ page, newUser }) => {
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/library\/folders\/[^/]+$/);
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
-  await expect(sidebarLinks(page)).toHaveText(["All0", "History0"]);
+  await expectFolders(page, ["All0", "History0"]);
 
   // Rename: the heading and sidebar both update.
   await folderMenu(page, "History").click();
@@ -38,7 +44,7 @@ test("create, rename and delete a folder", async ({ page, newUser }) => {
   await expect(
     page.getByRole("heading", { name: "World history" }),
   ).toBeVisible();
-  await expect(sidebarLinks(page)).toHaveText(["All0", "World history0"]);
+  await expectFolders(page, ["All0", "World history0"]);
 
   // Delete: back to All sets with the folder gone.
   await folderMenu(page, "World history").click();
@@ -50,7 +56,8 @@ test("create, rename and delete a folder", async ({ page, newUser }) => {
   await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
 
   await expect(page).toHaveURL("/library");
-  await expect(sidebarLinks(page)).toHaveText(["All0"]);
+  await expectFolders(page, ["All0"]);
+  await openSidebar(page);
   await expect(text(page, "No folders yet.")).toBeVisible();
 });
 
@@ -84,11 +91,7 @@ test("deleting a folder also deletes its sets, after confirming", async ({
   );
   await deleteDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(deleteDialog).toBeHidden();
-  await expect(sidebarLinks(page)).toHaveText([
-    "All3",
-    "Languages2",
-    "Science1",
-  ]);
+  await expectFolders(page, ["All3", "Languages2", "Science1"]);
 
   // Confirming removes the folder and its sets; the other folder stays.
   await folderMenu(page, "Languages").click();
@@ -96,7 +99,7 @@ test("deleting a folder also deletes its sets, after confirming", async ({
   await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
 
   await expect(page).toHaveURL("/library");
-  await expect(sidebarLinks(page)).toHaveText(["All1", "Science1"]);
+  await expectFolders(page, ["All1", "Science1"]);
   await expect(
     page.getByRole("list", { name: "Sets" }).getByRole("listitem"),
   ).toHaveText([/Chemical elements/]);

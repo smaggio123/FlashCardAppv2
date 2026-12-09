@@ -61,7 +61,7 @@ export function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
   const side = state.flipped ? "Definition" : "Term";
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
           Card {state.index + 1} of {cards.length}
@@ -168,7 +168,7 @@ function CardFace({
       </span>
       {/* Long text scrolls; short text sits in the middle. */}
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
-        <p className="flex min-h-full items-center justify-center text-center text-2xl leading-snug break-words whitespace-pre-line sm:text-3xl">
+        <p className="flex min-h-full items-center justify-center text-center text-2xl leading-snug wrap-anywhere whitespace-pre-line sm:text-3xl">
           {text}
         </p>
       </div>

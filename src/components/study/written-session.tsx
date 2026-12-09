@@ -39,7 +39,7 @@ export function WrittenSession({ cards }: { cards: Flashcard[] }) {
   const [side, setSide] = useState<AnswerSide>("term");
   const name = useId();
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <fieldset className="flex flex-wrap items-center gap-2 text-sm">
         <legend className="sr-only">Answer with</legend>
         <span aria-hidden className="text-muted-foreground">
@@ -118,7 +118,7 @@ function WrittenRound({
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <RoundProgress state={state} />
 
       <section
@@ -128,12 +128,12 @@ function WrittenRound({
         <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           {SIDE_NAMES[prompt]}
         </span>
-        <p className="m-auto py-4 text-center text-xl break-words whitespace-pre-line sm:text-2xl">
+        <p className="m-auto py-4 text-center text-xl wrap-anywhere whitespace-pre-line sm:text-2xl">
           {card[prompt]}
         </p>
       </section>
 
-      <form onSubmit={check} className="grid gap-2">
+      <form onSubmit={check} className="grid grid-cols-1 gap-2">
         <label htmlFor={inputId} className="text-sm font-medium">
           Type the {side}
         </label>

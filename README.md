@@ -88,6 +88,13 @@ because in dev that's how Next reports render problems such as prerender
 errors. The few known-harmless messages are listed in `IGNORED_ERRORS`
 there.
 
+Every test runs twice, in two Playwright projects: `chromium` (a desktop
+browser) and `mobile` (an iPhone SE: 320 px wide, touch). Run one with
+`npx playwright test --project=mobile`. On the phone the library sidebar is
+a drawer, so tests that use it go through `openSidebar`, `closeSidebar`
+and `expectFolders` in `e2e/helpers.ts`, which do nothing extra on
+desktop. `e2e/responsive.spec.ts` runs on the phone only.
+
 ## Scripts
 
 | Command                | What it does                        |
@@ -333,6 +340,24 @@ three other definitions from the same set, none reading the same as the
 answer or each other, so the right answer is never listed twice. A false
 true/false statement pairs the term with another card's definition.
 Matching questions group up to 4 pairs. Written questions ask for the term.
+
+## Responsive layout
+
+Below Tailwind's `md` breakpoint (768 px) the library's folder sidebar is a
+drawer: a **Folders** button in the top bar opens it over the page
+(`src/components/library/library-shell.tsx`). While it's open the page behind
+it is `inert` (no taps, no tabbing, hidden from screen readers), focus moves
+to its close button, and Escape, the close button, tapping the dimmed strip,
+choosing a folder or widening the window all close it, with focus returning
+to the **Folders** button. From `md` up it's the plain sidebar.
+
+Study modes and the set pages fit down to 320 px. Long text can't push the
+page sideways: grids use a single `grid-cols-1` column (the default
+`auto` column grows to the longest unbroken word) and card text uses
+`wrap-anywhere`, which, unlike `break-words`, also lets a long word shrink
+its box. `e2e/responsive.spec.ts` visits every page and mode (and a whole test)
+with very long titles and terms on the phone project and fails if anything
+is wider than the screen, listing the elements that stick out.
 
 ## Library search
 

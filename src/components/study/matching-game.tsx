@@ -108,9 +108,9 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
     const { mistakes } = state;
     const pairs = state.done.length;
     return (
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {settings}
-        <div className="grid gap-4 rounded-xl border bg-card p-6">
+        <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-6">
           <h2 className="text-xl font-semibold">All matched</h2>
           <p role="status">
             You matched all {pairs} {pairs === 1 ? "pair" : "pairs"}{" "}
@@ -144,7 +144,7 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
       : "";
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {settings}
       <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground">
         <span>
@@ -198,7 +198,7 @@ function Settings({
   const included = includedCount(state);
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <Button
         type="button"
         variant="outline"
@@ -214,7 +214,7 @@ function Settings({
         <section
           id={panelId}
           aria-label="Matching settings"
-          className="grid gap-4 rounded-xl border bg-card p-4"
+          className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-4"
         >
           <p className="text-sm text-muted-foreground">
             Changes apply from the next round, or restart to use them now.{" "}
@@ -247,7 +247,7 @@ function Settings({
             </select>
           </div>
 
-          <fieldset className="grid gap-2">
+          <fieldset className="grid grid-cols-1 gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <legend className="text-sm font-medium">
                 Pairs to include{" "}
@@ -282,10 +282,10 @@ function Settings({
                         className="mt-0.5 size-4 shrink-0 accent-foreground"
                       />
                       <span className="grid min-w-0 gap-0.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-3">
-                        <span className="font-medium break-words">
+                        <span className="font-medium wrap-anywhere">
                           {card.term}
                         </span>
-                        <span className="break-words text-muted-foreground">
+                        <span className="wrap-anywhere text-muted-foreground">
                           {card.definition}
                         </span>
                       </span>

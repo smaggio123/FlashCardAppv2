@@ -70,7 +70,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
 
   if (isDone(state) || !card) {
     return (
-      <div className="grid gap-4 rounded-xl border bg-card p-6">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-6">
         <h2 className="text-xl font-semibold">All done</h2>
         <p role="status">
           You copied all {cards.length}{" "}
@@ -102,7 +102,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
 
   const seconds = secondsLeft(state, now);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex items-center justify-between gap-4">
         <Countdown
           secondsLeft={seconds}
@@ -139,14 +139,14 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
         <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Term
         </span>
-        <p className="m-auto py-2 text-center text-2xl break-words whitespace-pre-line">
+        <p className="m-auto py-2 text-center text-2xl wrap-anywhere whitespace-pre-line">
           {card.term}
         </p>
       </section>
 
       <section
         aria-label="Definition"
-        className="grid gap-2 rounded-xl border border-dashed p-4"
+        className="grid grid-cols-1 gap-2 rounded-xl border border-dashed p-4"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -169,7 +169,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
           {/* Hidden with visibility, so the box keeps its size. */}
           <p
             className={cn(
-              "text-center text-lg break-words whitespace-pre-line",
+              "text-center text-lg wrap-anywhere whitespace-pre-line",
               !shown && "invisible",
             )}
           >
@@ -183,7 +183,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
         </div>
       </section>
 
-      <form onSubmit={submit} className="grid gap-3">
+      <form onSubmit={submit} className="grid grid-cols-1 gap-3">
         <label htmlFor={inputId} className="text-sm font-medium">
           Type the definition
         </label>

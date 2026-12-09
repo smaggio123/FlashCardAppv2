@@ -122,7 +122,7 @@ export function AnswerFeedback({
         ) : missed ? (
           <p className="flex items-start gap-2 font-medium">
             <X aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <span className="break-words whitespace-pre-line">
+            <span className="wrap-anywhere whitespace-pre-line">
               {status === "incorrect" ? "Not quite. " : ""}
               The answer is: {answer}
             </span>
@@ -135,7 +135,7 @@ export function AnswerFeedback({
         </Button>
       )}
       {missed && (
-        <form onSubmit={submitCopy} className="grid gap-2">
+        <form onSubmit={submitCopy} className="grid grid-cols-1 gap-2">
           <label htmlFor={copyId} className="text-sm">
             Type the answer to continue
           </label>
@@ -192,7 +192,7 @@ export function RoundResults({
   const roundSize = state.round.length;
   const isPractice = roundSize < state.total;
   return (
-    <div className="grid gap-4 rounded-xl border bg-card p-6">
+    <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-6">
       <h2 className="text-xl font-semibold">
         {isPractice ? "Practice round done" : "Round done"}
       </h2>
@@ -200,16 +200,21 @@ export function RoundResults({
         You got {correctCount(state)} of {roundSize} right.
       </p>
       {state.missed.length > 0 && (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <h3 className="text-sm font-medium text-muted-foreground">Missed</h3>
-          <ul aria-label="Missed terms" className="grid gap-1 text-sm">
+          <ul
+            aria-label="Missed terms"
+            className="grid grid-cols-1 gap-1 text-sm"
+          >
             {state.missed.map((i) => (
               <li
                 key={cards[i].id}
-                className="grid gap-1 rounded-md bg-muted px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4"
+                className="grid grid-cols-1 gap-1 rounded-md bg-muted px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4"
               >
-                <span className="font-medium break-words">{cards[i].term}</span>
-                <span className="break-words whitespace-pre-line text-muted-foreground">
+                <span className="font-medium wrap-anywhere">
+                  {cards[i].term}
+                </span>
+                <span className="wrap-anywhere whitespace-pre-line text-muted-foreground">
                   {cards[i].definition}
                 </span>
               </li>

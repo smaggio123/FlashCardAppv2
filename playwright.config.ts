@@ -16,7 +16,14 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // A phone: the same tests, on a small touch screen (iPhone SE, 320 px wide).
+    {
+      name: "mobile",
+      use: { ...devices["iPhone SE"], browserName: "chromium" },
+    },
+  ],
   webServer: {
     command: "npm run dev",
     url: baseURL,

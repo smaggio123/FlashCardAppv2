@@ -4,39 +4,42 @@ import { CreateSetLink } from "@/components/library/create-set-link";
 import { NewFolderButton } from "@/components/library/folder-dialogs";
 import { FolderNav } from "@/components/library/folder-nav";
 import {
+  LibraryShell,
+  SidebarToggle,
+} from "@/components/library/library-shell";
+import {
   LibrarySearchInput,
   LibrarySearchProvider,
 } from "@/components/library/library-search";
 import { requireUser } from "@/lib/auth/session";
 import { listFolders } from "@/lib/db/folders";
 
-// Library shell from the wireframe: folder sidebar on the left, search and
-// "Create" in a top bar, and the page's set list in the main area. The frame
-// is static; only the parts that need the signed-in user stream in.
+// Library shell from the wireframe: folder sidebar on the left (a drawer on
+// small screens), search and "Create" in a top bar, and the page's set list
+// in the main area. The frame is static; only the parts that need the
+// signed-in user stream in.
 export default function LibraryLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-1">
-      <aside className="flex w-60 shrink-0 flex-col gap-4 border-r bg-muted/30 p-3">
-        <p className="px-2 pt-1 text-lg font-semibold">Flashcards</p>
+    <LibraryShell
+      sidebar={
         <Suspense fallback={<SidebarSkeleton />}>
           <Sidebar />
         </Suspense>
-      </aside>
-
+      }
+    >
       <LibrarySearchProvider>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center gap-3 border-b px-6 py-3">
-            <LibrarySearchInput />
-            <CreateSetLink className="ml-auto" />
-          </header>
-          <main className="flex-1 p-6">{children}</main>
-        </div>
+        <header className="flex items-center gap-2 border-b px-4 py-3 sm:gap-3 sm:px-6">
+          <SidebarToggle />
+          <LibrarySearchInput />
+          <CreateSetLink className="ml-auto shrink-0" />
+        </header>
+        <main className="flex-1 p-4 sm:p-6">{children}</main>
       </LibrarySearchProvider>
-    </div>
+    </LibraryShell>
   );
 }
 

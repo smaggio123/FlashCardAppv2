@@ -77,7 +77,7 @@ export function MatchingBoard({
         aria-pressed={selected}
         onClick={() => dispatch({ type: "select", side, card })}
         className={cn(
-          "min-h-14 cursor-pointer rounded-lg border bg-card p-3 text-left break-words whitespace-pre-line shadow-xs outline-none",
+          "min-h-14 cursor-pointer rounded-lg border bg-card p-3 text-left wrap-anywhere whitespace-pre-line shadow-xs outline-none",
           "transition-[opacity,visibility,background-color,border-color] duration-300 motion-reduce:transition-none",
           "hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50",
           side === "term" ? "font-medium" : "text-sm",

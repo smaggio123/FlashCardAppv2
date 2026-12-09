@@ -211,7 +211,12 @@ function SetEditorForm({
   const hasErrors = errors !== undefined;
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="grid gap-6">
+    <form
+      ref={formRef}
+      action={formAction}
+      noValidate
+      className="grid grid-cols-1 gap-6"
+    >
       {hasErrors ? (
         <p
           role="alert"
@@ -223,7 +228,7 @@ function SetEditorForm({
         </p>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_14rem]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_14rem]">
         <FormField
           name="title"
           label="Title"
@@ -262,7 +267,7 @@ function SetEditorForm({
         </div>
       </div>
 
-      <ol aria-label="Terms" className="grid gap-3">
+      <ol aria-label="Terms" className="grid grid-cols-1 gap-3">
         {rows.map((row, index) => {
           const number = index + 1;
           const rowError = rowErrors(row.key);
@@ -310,7 +315,7 @@ function SetEditorForm({
                   </Button>
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="grid content-start gap-1">
                   <input
                     id={termId}

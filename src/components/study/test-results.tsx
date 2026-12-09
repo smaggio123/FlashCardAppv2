@@ -24,8 +24,8 @@ export function TestResults({
 }) {
   const { correct, total, percent } = score;
   return (
-    <div className="grid gap-6">
-      <div className="grid gap-4 rounded-xl border bg-card p-6">
+    <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-6">
         <h2 className="text-xl font-semibold">Test finished</h2>
         <p className="text-4xl font-semibold tabular-nums">{percent}%</p>
         <p role="status">
@@ -42,11 +42,14 @@ export function TestResults({
         </div>
       </div>
 
-      <section aria-labelledby="review-heading" className="grid gap-3">
+      <section
+        aria-labelledby="review-heading"
+        className="grid grid-cols-1 gap-3"
+      >
         <h2 id="review-heading" className="text-lg font-semibold">
           Review
         </h2>
-        <ol className="grid gap-3">
+        <ol className="grid grid-cols-1 gap-3">
           {score.results.map((result, i) => (
             <li key={i}>
               <ReviewItem number={i + 1} result={result} cards={cards} />
@@ -186,11 +189,14 @@ function ReviewItem({
           {correct ? "Correct" : "Incorrect"}
         </span>
       </header>
-      <dl className="grid gap-1 text-sm">
+      <dl className="grid grid-cols-1 gap-1 text-sm">
         {lines.map(({ label, text }) => (
-          <div key={label} className="grid gap-0.5 sm:grid-cols-[9rem_1fr]">
+          <div
+            key={label}
+            className="grid grid-cols-1 gap-0.5 sm:grid-cols-[9rem_1fr]"
+          >
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="break-words whitespace-pre-line">{text}</dd>
+            <dd className="wrap-anywhere whitespace-pre-line">{text}</dd>
           </div>
         ))}
       </dl>

@@ -61,9 +61,10 @@ async function StudyMode({ params }: { params: Params }) {
     <>
       <Link
         href={`/sets/${set.id}`}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft aria-hidden className="size-4" /> {set.title}
+        <ArrowLeft aria-hidden className="size-4 shrink-0" />
+        <span className="min-w-0 truncate">{set.title}</span>
       </Link>
       <h1 className="mb-4 text-2xl font-semibold">{mode.name}</h1>
       {set.pairs.length === 0 ? (

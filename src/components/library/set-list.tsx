@@ -42,7 +42,7 @@ export function SetList({
       {shown.length === 0 ? (
         <EmptyMessage>No sets match “{query.trim()}”.</EmptyMessage>
       ) : (
-        <ul aria-label="Sets" className="grid gap-2">
+        <ul aria-label="Sets" className="grid grid-cols-1 gap-2">
           {shown.map((set) => (
             <li
               key={set.id}
@@ -84,7 +84,7 @@ function EmptyMessage({ children }: { children: React.ReactNode }) {
 /** Placeholder rows while the sets stream in. */
 export function SetListSkeleton() {
   return (
-    <div className="grid gap-2" aria-hidden>
+    <div className="grid grid-cols-1 gap-2" aria-hidden>
       {[0, 1, 2].map((row) => (
         <div key={row} className="h-[66px] animate-pulse rounded-lg bg-muted" />
       ))}

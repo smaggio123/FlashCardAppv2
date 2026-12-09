@@ -44,7 +44,7 @@ export function NameForm({
   );
 
   return (
-    <form action={formAction} noValidate className="grid gap-4">
+    <form action={formAction} noValidate className="grid grid-cols-1 gap-4">
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <FormField
         name="name"

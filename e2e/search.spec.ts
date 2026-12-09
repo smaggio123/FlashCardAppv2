@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { addLibrary } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, signUp, text } from "./helpers";
+import { expectSignedInAs, openSidebar, signUp, text } from "./helpers";
 
 const setRows = (page: Page) =>
   page.getByRole("list", { name: "Sets" }).getByRole("listitem");
@@ -59,6 +59,7 @@ test("search applies within the open folder", async ({ page }) => {
   await search(page).fill("e");
   await expect(setRows(page)).toHaveCount(4);
 
+  await openSidebar(page);
   await page.getByRole("link", { name: /^Science/ }).click();
   await expect(page.getByRole("heading", { name: "Science" })).toBeVisible();
   await expect(search(page)).toHaveValue("e");

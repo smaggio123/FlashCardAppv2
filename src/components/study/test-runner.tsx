@@ -60,7 +60,7 @@ export function TestRunner({
   const answer = state.answers[state.position];
   const typeName = QUESTION_TYPES.find((t) => t.type === question.type)!.name;
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
           Question {state.position + 1} of {questions.length}
@@ -144,18 +144,18 @@ function QuestionView({
     case "trueFalse": {
       const picked = answer?.type === "trueFalse" ? answer.value : null;
       return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <section aria-label="Statement" className={box}>
             <span className={label}>Term</span>
-            <p className="text-xl font-medium break-words whitespace-pre-line sm:text-2xl">
+            <p className="text-xl font-medium wrap-anywhere whitespace-pre-line sm:text-2xl">
               {cards[question.card].term}
             </p>
             <span className={cn(label, "mt-3")}>Definition</span>
-            <p className="break-words whitespace-pre-line sm:text-lg">
+            <p className="wrap-anywhere whitespace-pre-line sm:text-lg">
               {cards[question.shown].definition}
             </p>
           </section>
-          <fieldset className="grid gap-2">
+          <fieldset className="grid grid-cols-1 gap-2">
             <legend className="mb-2 text-sm font-medium">
               Does this definition match the term?
             </legend>
@@ -179,14 +179,14 @@ function QuestionView({
     case "multipleChoice": {
       const picked = answer?.type === "multipleChoice" ? answer.choice : null;
       return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <section aria-label="Term" className={box}>
             <span className={label}>Term</span>
-            <p className="text-xl font-medium break-words whitespace-pre-line sm:text-2xl">
+            <p className="text-xl font-medium wrap-anywhere whitespace-pre-line sm:text-2xl">
               {cards[question.card].term}
             </p>
           </section>
-          <fieldset className="grid gap-2">
+          <fieldset className="grid grid-cols-1 gap-2">
             <legend className="mb-2 text-sm font-medium">
               Choose its definition
             </legend>
@@ -246,7 +246,7 @@ function WrittenQuestion({
   const id = useId();
   const prompt = promptSide(question.answerWith);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <section
         aria-label={prompt === "term" ? "Term" : "Definition"}
         className="flex min-h-32 flex-col gap-1 rounded-xl border bg-card p-6 shadow-sm"
@@ -254,12 +254,12 @@ function WrittenQuestion({
         <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           {prompt === "term" ? "Term" : "Definition"}
         </span>
-        <p className="m-auto py-2 text-center text-xl break-words whitespace-pre-line sm:text-2xl">
+        <p className="m-auto py-2 text-center text-xl wrap-anywhere whitespace-pre-line sm:text-2xl">
           {cards[question.card][prompt]}
         </p>
       </section>
       <form
-        className="grid gap-2"
+        className="grid grid-cols-1 gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           onNext();
@@ -317,7 +317,7 @@ function MatchingQuestion({
 
   if (revisited && answer) {
     return (
-      <div className="grid gap-2 rounded-xl border bg-card p-6">
+      <div className="grid grid-cols-1 gap-2 rounded-xl border bg-card p-6">
         <h2 className="font-medium">Matched</h2>
         <p role="status" className="text-sm text-muted-foreground">
           You matched all {question.cards.length} pairs
@@ -331,7 +331,7 @@ function MatchingQuestion({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <p className="text-sm font-medium">Match each term with its definition</p>
       <p
         role="status"
@@ -364,7 +364,7 @@ function Choice({
   return (
     <label
       className={cn(
-        "flex min-h-12 cursor-pointer items-center rounded-lg border bg-card p-3 break-words whitespace-pre-line shadow-xs transition-colors",
+        "flex min-h-12 cursor-pointer items-center rounded-lg border bg-card p-3 wrap-anywhere whitespace-pre-line shadow-xs transition-colors",
         "hover:border-foreground/40 has-checked:border-foreground has-checked:bg-muted has-checked:ring-2 has-checked:ring-foreground/20",
         "has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
         className,

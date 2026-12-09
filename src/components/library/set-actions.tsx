@@ -148,7 +148,7 @@ function MoveSetForm({
   );
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} className="grid grid-cols-1 gap-4">
       <DialogHeader>
         <DialogTitle>Move “{set.title}”</DialogTitle>
         <DialogDescription>
@@ -210,7 +210,7 @@ export function DeleteSetConfirmation({
     set.pairCount === 1 ? "its 1 term" : `its ${set.pairCount} terms`;
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} className="grid grid-cols-1 gap-4">
       <DialogHeader>
         <DialogTitle>Delete “{set.title}”?</DialogTitle>
         <DialogDescription>

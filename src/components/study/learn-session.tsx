@@ -57,7 +57,7 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <RoundProgress state={state} />
 
       <section
@@ -67,12 +67,12 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
         <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Definition
         </span>
-        <p className="m-auto py-4 text-center text-xl break-words whitespace-pre-line sm:text-2xl">
+        <p className="m-auto py-4 text-center text-xl wrap-anywhere whitespace-pre-line sm:text-2xl">
           {card.definition}
         </p>
       </section>
 
-      <form onSubmit={check} className="grid gap-2">
+      <form onSubmit={check} className="grid grid-cols-1 gap-2">
         <label htmlFor={inputId} className="text-sm font-medium">
           Type the term
         </label>

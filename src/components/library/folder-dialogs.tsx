@@ -140,7 +140,7 @@ function DeleteFolderConfirmation({
     folder.setCount === 1 ? "its 1 set" : `its ${folder.setCount} sets`;
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <form action={formAction} className="grid grid-cols-1 gap-4">
       <DialogHeader>
         <DialogTitle>Delete “{folder.name}”?</DialogTitle>
         <DialogDescription>

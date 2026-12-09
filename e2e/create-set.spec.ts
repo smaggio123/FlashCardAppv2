@@ -1,7 +1,13 @@
 import type { Page } from "@playwright/test";
 import { addLibrary, getSetByTitle } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, field, signUp, type User } from "./helpers";
+import {
+  expectSignedInAs,
+  field,
+  openSidebar,
+  signUp,
+  type User,
+} from "./helpers";
 
 const setRows = (page: Page) =>
   page.getByRole("list", { name: "Sets" }).getByRole("listitem");
@@ -37,6 +43,7 @@ test("a set with 3 pairs saves and reloads with the same content", async ({
   const folderIds = await signUpWithFolders(page, user);
 
   // Starting from a folder preselects it.
+  await openSidebar(page);
   await page.getByRole("link", { name: /^Science/ }).click();
   await expect(page.getByRole("heading", { name: "Science" })).toBeVisible();
   await page.getByRole("link", { name: "Create set" }).click();

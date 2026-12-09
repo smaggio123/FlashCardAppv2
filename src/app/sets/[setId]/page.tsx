@@ -85,14 +85,15 @@ async function SetOverview({ params }: { params: Params }) {
     <>
       <Link
         href={`/library/folders/${set.folder.id}`}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft aria-hidden className="size-4" /> {set.folder.name}
+        <ArrowLeft aria-hidden className="size-4 shrink-0" />
+        <span className="min-w-0 truncate">{set.folder.name}</span>
       </Link>
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold break-words">{set.title}</h1>
+          <h1 className="text-2xl font-semibold wrap-anywhere">{set.title}</h1>
           <p className="text-sm text-muted-foreground">
             {count} {count === 1 ? "term" : "terms"}
           </p>
@@ -147,14 +148,14 @@ async function SetOverview({ params }: { params: Params }) {
           .
         </p>
       ) : (
-        <ol aria-label="Terms" className="grid gap-2">
+        <ol aria-label="Terms" className="grid grid-cols-1 gap-2">
           {set.pairs.map((pair) => (
             <li
               key={pair.id}
-              className="grid gap-1 rounded-lg border bg-card px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-6"
+              className="grid grid-cols-1 gap-1 rounded-lg border bg-card px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-6"
             >
-              <span className="font-medium break-words">{pair.term}</span>
-              <span className="break-words whitespace-pre-line text-muted-foreground">
+              <span className="font-medium wrap-anywhere">{pair.term}</span>
+              <span className="wrap-anywhere whitespace-pre-line text-muted-foreground">
                 {pair.definition}
               </span>
             </li>

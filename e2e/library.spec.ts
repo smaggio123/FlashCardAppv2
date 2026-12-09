@@ -3,10 +3,15 @@ import type { Page } from "@playwright/test";
 import { E2E_EMAIL_DOMAIN } from "./cleanup";
 import { addLibrary, createUserDirectly } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, signUp, text } from "./helpers";
+import {
+  closeSidebar,
+  expectFolders,
+  expectSignedInAs,
+  openSidebar,
+  signUp,
+  text,
+} from "./helpers";
 
-const sidebarLinks = (page: Page) =>
-  page.getByRole("navigation", { name: "Folders" }).getByRole("link");
 const setRows = (page: Page) =>
   page.getByRole("list", { name: "Sets" }).getByRole("listitem");
 
@@ -15,8 +20,10 @@ test("a new user sees an empty library", async ({ page, newUser }) => {
   await signUp(page, user);
   await expectSignedInAs(page, user.name);
 
-  await expect(sidebarLinks(page)).toHaveText(["All0"]);
+  await expectFolders(page, ["All0"]);
+  await openSidebar(page);
   await expect(text(page, "No folders yet.")).toBeVisible();
+  await closeSidebar(page);
   await expect(text(page, "No sets yet.")).toBeVisible();
 });
 
@@ -40,15 +47,13 @@ test("the library lists folders in the sidebar and sets in the main area", async
   await page.reload();
 
   // Sidebar: "All" plus each folder, alphabetically, with set counts.
-  await expect(sidebarLinks(page)).toHaveText([
-    "All3",
-    "Languages2",
-    "Science1",
-  ]);
+  await expectFolders(page, ["All3", "Languages2", "Science1"]);
+  await openSidebar(page);
   await expect(page.getByRole("link", { name: /^All/ })).toHaveAttribute(
     "aria-current",
     "page",
   );
+  await closeSidebar(page);
 
   // "All sets" shows every set with its term count and folder.
   await expect(setRows(page)).toHaveCount(3);
@@ -66,6 +71,7 @@ test("the library lists folders in the sidebar and sets in the main area", async
   await expect(page.getByRole("link", { name: "Create set" })).toBeVisible();
 
   // Picking a folder shows only its sets.
+  await openSidebar(page);
   await page.getByRole("link", { name: /^Languages/ }).click();
   await expect(page).toHaveURL(`/library/folders/${folderIds.Languages}`);
   await expect(page.getByRole("heading", { name: "Languages" })).toBeVisible();
@@ -74,6 +80,7 @@ test("the library lists folders in the sidebar and sets in the main area", async
     "French basics",
     "Spanish numbers",
   ]);
+  await openSidebar(page);
   await expect(page.getByRole("link", { name: /^Languages/ })).toHaveAttribute(
     "aria-current",
     "page",

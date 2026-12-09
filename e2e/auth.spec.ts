@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 import {
   expectSignedInAs,
   expectUserInSidebar,
+  openSidebar,
   field,
   logIn,
   signUp,
@@ -19,6 +20,7 @@ test("sign up, log out, and log back in", async ({ page, newUser }) => {
   await signUp(page, user);
   await expectSignedInAs(page, user.name);
 
+  await openSidebar(page);
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
   await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
@@ -123,6 +125,7 @@ test("after logging out, the old session cookie no longer works", async ({
   );
   expect(sessionCookie).toBeDefined();
 
+  await openSidebar(page);
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
 

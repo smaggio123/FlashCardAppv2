@@ -18,7 +18,7 @@ export function FolderNav({
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Folders" className="grid gap-0.5">
+    <nav aria-label="Folders" className="grid grid-cols-1 gap-0.5">
       <NavLink
         href="/library"
         active={pathname === "/library"}

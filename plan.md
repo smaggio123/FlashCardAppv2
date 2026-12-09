@@ -107,7 +107,7 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
 
 ## Phase 7: Polish
 
-- [ ] **7.1 Responsive layout.** Sidebar collapses to a drawer on small screens. Study modes work on a phone.
+- [x] **7.1 Responsive layout.** Sidebar collapses to a drawer on small screens. Study modes work on a phone.
   - _Done when:_ Playwright runs on a mobile viewport and passes.
 - [ ] **7.2 Empty and error states.** Empty folders, empty sets, failed saves, and not-found pages all have a clear message.
   - _Done when:_ each state is visible in a manual check.

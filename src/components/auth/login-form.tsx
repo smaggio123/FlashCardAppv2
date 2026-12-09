@@ -39,7 +39,7 @@ export function LoginForm() {
         <CardDescription>Welcome back to Flashcards.</CardDescription>
       </CardHeader>
       <form action={submit} noValidate>
-        <CardContent className="grid gap-4">
+        <CardContent className="grid grid-cols-1 gap-4">
           {errors.form ? (
             <p role="alert" className="text-sm text-destructive">
               {errors.form}

@@ -72,8 +72,11 @@ export function TestSetup({ cards }: { cards: Flashcard[] }) {
   }
 
   return (
-    <form onSubmit={start} className="grid gap-4 rounded-xl border bg-card p-4">
-      <fieldset className="grid gap-3">
+    <form
+      onSubmit={start}
+      className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-4"
+    >
+      <fieldset className="grid grid-cols-1 gap-3">
         <legend className="text-sm font-medium">Questions of each type</legend>
         {QUESTION_TYPES.map(({ type, name, description }) => {
           const enabled = usable(type);
@@ -84,7 +87,10 @@ export function TestSetup({ cards }: { cards: Flashcard[] }) {
               key={type}
               className="grid grid-cols-[1fr_5rem] items-center gap-x-4 gap-y-1"
             >
-              <label htmlFor={fieldId} className="grid gap-0.5 text-sm">
+              <label
+                htmlFor={fieldId}
+                className="grid grid-cols-1 gap-0.5 text-sm"
+              >
                 <span className="font-medium">{name}</span>
                 <span className="text-muted-foreground">
                   {available[type]
