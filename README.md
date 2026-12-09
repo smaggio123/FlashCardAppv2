@@ -228,7 +228,9 @@ button, so nothing happens twice.
 
 `/sets/[setId]/study/learn` shows each definition in turn; type the term
 and press **Enter** (or **Check**). **Show** gives up and reveals it. After
-each card, **Enter** continues. Answers are compared by `isCorrectAnswer` in
+a correct answer, **Enter** continues. After a wrong answer or Show, you
+must type the term out (the box turns green once it matches), and only a
+matching copy moves on. Answers are compared by `isCorrectAnswer` in
 `src/lib/study/answers.ts` (unit-tested), which later modes will share: case
 and surrounding or repeated spaces are ignored; accents, punctuation and
 spelling count. After the last card you get your score and the missed

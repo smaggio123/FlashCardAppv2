@@ -13,6 +13,8 @@ const right: LearnAction = { type: "check", correct: true };
 const wrong: LearnAction = { type: "check", correct: false };
 const reveal: LearnAction = { type: "reveal" };
 const next: LearnAction = { type: "continue" };
+const copied: LearnAction = { type: "copy", matches: true };
+const miscopied: LearnAction = { type: "copy", matches: false };
 
 const run = (state: LearnState, ...actions: LearnAction[]) =>
   actions.reduce(learnReducer, state);
@@ -38,7 +40,7 @@ describe("learnReducer", () => {
     const state = run(startLearn(3), wrong);
     expect(state.status).toBe("incorrect");
     expect(state.missed).toEqual([0]);
-    const revealed = run(state, next, reveal);
+    const revealed = run(state, copied, reveal);
     expect(revealed.status).toBe("revealed");
     expect(revealed.missed).toEqual([0, 1]);
   });
@@ -56,18 +58,39 @@ describe("learnReducer", () => {
     expect(run(missed, wrong, reveal).missed).toEqual([0]);
   });
 
+  it("after a miss, moves on only once the term is copied correctly", () => {
+    for (const miss of [wrong, reveal]) {
+      const missed = run(startLearn(3), miss);
+      // Continue alone doesn't move on, and neither does a wrong copy.
+      expect(run(missed, next)).toBe(missed);
+      expect(run(missed, miscopied, miscopied)).toBe(missed);
+      const moved = run(missed, miscopied, copied);
+      expect(currentCard(moved)).toBe(1);
+      expect(moved.status).toBe("answering");
+      // Still counts as missed.
+      expect(moved.missed).toEqual([0]);
+    }
+  });
+
+  it("only asks for a copy after a miss", () => {
+    const fresh = startLearn(3);
+    expect(run(fresh, copied)).toBe(fresh);
+    const right1 = run(fresh, right);
+    expect(run(right1, copied)).toBe(right1);
+  });
+
   it("finishes after the last card, with a score", () => {
-    const state = run(startLearn(3), right, next, wrong, next, right, next);
+    const state = run(startLearn(3), right, next, wrong, copied, right, next);
     expect(isFinished(state)).toBe(true);
     expect(currentCard(state)).toBeUndefined();
     expect(correctCount(state)).toBe(2);
     expect(state.missed).toEqual([1]);
     // Nothing more to answer.
-    expect(run(state, right, reveal, next)).toBe(state);
+    expect(run(state, right, reveal, copied)).toBe(state);
   });
 
   it("practises only the missed cards next", () => {
-    const done = run(startLearn(4), wrong, next, right, next, reveal, next);
+    const done = run(startLearn(4), wrong, copied, right, next, reveal, copied);
     const finished = run(done, right, next);
     const practice = run(finished, { type: "practiceMissed" });
     expect(practice.round).toEqual([0, 2]);
@@ -84,9 +107,18 @@ describe("learnReducer", () => {
   });
 
   it("restarts with every card, even from a practice round", () => {
-    const practice = run(startLearn(3), wrong, next, right, next, right, next, {
-      type: "practiceMissed",
-    });
+    const practice = run(
+      startLearn(3),
+      wrong,
+      copied,
+      right,
+      next,
+      right,
+      next,
+      {
+        type: "practiceMissed",
+      },
+    );
     expect(run(practice, { type: "restart" })).toEqual(startLearn(3));
   });
 });

@@ -38,7 +38,9 @@ test("the set list filters by title as you type", async ({ page }) => {
   await expect(setRows(page).filter({ hasText: "French verbs" })).toHaveCount(
     1,
   );
-  await expect(page.getByRole("status")).toHaveText("2 sets match");
+  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+    "2 sets match",
+  );
 
   await search(page).pressSequentially("nch ver");
   await expect(setRows(page)).toHaveText([/French verbs/]);

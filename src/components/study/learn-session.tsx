@@ -18,6 +18,7 @@ import type { Flashcard } from "./flashcard-deck";
 /**
  * Learn mode: shows a definition, the user types the term. Check compares
  * it (ignoring case and extra spaces); Show gives up and reveals it. After
+ * a miss, the user types the term out, and only a match moves on. After
  * the last card: the score, and a round of just the missed cards.
  */
 export function LearnSession({ cards }: { cards: Flashcard[] }) {
@@ -26,17 +27,25 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
+  const [copy, setCopy] = useState("");
+  const [copyMismatch, setCopyMismatch] = useState(false);
+  const copyId = useId();
+  const copyErrorId = useId();
+  const copyRef = useRef<HTMLInputElement>(null);
 
   const index = currentCard(state);
   const card = index === undefined ? undefined : cards[index];
   const answering = state.status === "answering";
+  const missed = state.status === "incorrect" || state.status === "revealed";
 
-  // Keyboard flow: type, Enter to check, Enter again to continue.
+  // Keyboard flow: type, Enter to check, then Enter to continue (or, after
+  // a miss, type the answer out and Enter).
   useEffect(() => {
     if (isFinished(state)) return;
     if (answering) inputRef.current?.focus();
+    else if (missed) copyRef.current?.focus();
     else continueRef.current?.focus();
-  }, [state, answering]);
+  }, [state, answering, missed]);
 
   function check(event: React.FormEvent) {
     event.preventDefault();
@@ -47,6 +56,21 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
   function moveOn() {
     setTyped("");
     dispatch({ type: "continue" });
+  }
+
+  const copyMatches =
+    card !== undefined && missed && isCorrectAnswer(copy, card.term);
+
+  function submitCopy(event: React.FormEvent) {
+    event.preventDefault();
+    if (!card || copy.trim() === "") return;
+    const matches = isCorrectAnswer(copy, card.term);
+    if (matches) {
+      setTyped("");
+      setCopy("");
+    }
+    setCopyMismatch(!matches);
+    dispatch({ type: "copy", matches });
   }
 
   const roundSize = state.round.length;
@@ -106,6 +130,7 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
   }
 
   const shown = state.position + 1;
+  const nextLabel = shown === roundSize ? "See results" : "Continue";
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
@@ -182,11 +207,11 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
           the live region so it isn't read out as part of it. */}
       <div
         className={cn(
-          !answering && "grid gap-3 rounded-lg border p-4",
-          state.status === "correct" &&
+          !answering && "grid gap-3 rounded-lg border p-4 transition-colors",
+          // Green for a correct answer, and for a miss once the copy matches.
+          (state.status === "correct" || copyMatches) &&
             "border-green-600/40 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-100",
-          (state.status === "incorrect" || state.status === "revealed") &&
-            "border-destructive/40 bg-destructive/5",
+          missed && !copyMatches && "border-destructive/40 bg-destructive/5",
         )}
       >
         <div role="status">
@@ -205,14 +230,57 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
             </p>
           ) : null}
         </div>
-        {!answering && (
+        {state.status === "correct" && (
           <Button
             ref={continueRef}
             onClick={moveOn}
             className="justify-self-end"
           >
-            {shown === roundSize ? "See results" : "Continue"}
+            {nextLabel}
           </Button>
+        )}
+        {missed && (
+          // After a miss, the term has to be typed out before moving on.
+          <form onSubmit={submitCopy} className="grid gap-2">
+            <label htmlFor={copyId} className="text-sm">
+              Type the answer to continue
+            </label>
+            <div className="flex gap-2">
+              <Input
+                ref={copyRef}
+                id={copyId}
+                value={copy}
+                onChange={(event) => {
+                  setCopy(event.target.value);
+                  setCopyMismatch(false);
+                }}
+                autoComplete="off"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-invalid={copyMismatch || undefined}
+                aria-describedby={copyMismatch ? copyErrorId : undefined}
+                className={cn(
+                  "h-10 bg-background text-base",
+                  // Green as soon as the copy matches, before submitting.
+                  copyMatches &&
+                    "border-green-600 focus-visible:border-green-600 focus-visible:ring-green-600/30",
+                )}
+              />
+              <Button type="submit" disabled={copy.trim() === ""}>
+                {nextLabel}
+              </Button>
+            </div>
+            {copyMismatch && (
+              <p
+                id={copyErrorId}
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                That doesn&apos;t match yet. Type “{card.term}”.
+              </p>
+            )}
+          </form>
         )}
       </div>
     </div>

@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures";
 import { expectSignedInAs, signUp, type User } from "./helpers";
 
 const answerBox = (page: Page) => page.getByLabel("Type the term");
+const copyBox = (page: Page) => page.getByLabel("Type the answer to continue");
 const definition = (page: Page) =>
   page.getByRole("region", { name: "Definition" });
 const button = (page: Page, name: string) =>
@@ -37,7 +38,7 @@ test("a full round by keyboard: right, wrong, shown, then practise the missed", 
   newUser,
 }) => {
   await openLearn(page, newUser(), 4);
-  const status = page.getByRole("status");
+  const status = page.getByRole("main").getByRole("status");
 
   // Case and surrounding/extra spaces don't matter.
   await answer(page, "  tERM   1 ");
@@ -46,17 +47,33 @@ test("a full round by keyboard: right, wrong, shown, then practise the missed", 
   await expect(button(page, "Continue")).toBeFocused();
   await page.keyboard.press("Enter");
 
-  // A wrong answer shows the right one.
+  // A wrong answer shows the right one, which must be typed out (a match,
+  // ignoring case) before moving on. Continue alone isn't offered.
   await expect(definition(page)).toContainText("Definition 2");
   await answer(page, "Term two");
   await expect(status).toHaveText("Not quite. The answer is: Term 2");
   await expect(answerBox(page)).toHaveAttribute("readonly");
+  await expect(copyBox(page)).toBeFocused();
+  await page.keyboard.type("Term too");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("That doesn't match yet. Type “Term 2”."),
+  ).toBeVisible();
+  await expect(definition(page)).toContainText("Definition 2");
+  await expect(button(page, "Continue")).toHaveCount(1); // the copy box's
+  // The box turns green once the copy matches, before pressing Enter.
+  await copyBox(page).fill("term ");
+  await expect(copyBox(page)).not.toHaveClass(/border-green-600/);
+  await copyBox(page).fill("term 2");
+  await expect(copyBox(page)).toHaveClass(/border-green-600/);
   await page.keyboard.press("Enter");
 
-  // Show gives up and reveals it.
+  // Show gives up and reveals it; it has to be copied too.
   await expect(definition(page)).toContainText("Definition 3");
   await button(page, "Show").click();
   await expect(status).toHaveText("The answer is: Term 3");
+  await expect(copyBox(page)).toBeFocused();
+  await page.keyboard.type("Term 3");
   await page.keyboard.press("Enter");
 
   await expect(page.getByText("Card 4 of 4")).toBeVisible();
@@ -98,6 +115,6 @@ test("Check needs an answer, and Enter on a blank box does nothing", async ({
   await expect(button(page, "Check")).toBeDisabled();
   await answer(page, "   ");
   await expect(button(page, "Check")).toBeDisabled();
-  await expect(page.getByRole("status")).toHaveText("");
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("");
   await expect(answerBox(page)).not.toHaveAttribute("readonly");
 });

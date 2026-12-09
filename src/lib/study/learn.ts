@@ -1,8 +1,10 @@
 /**
  * Learn mode state: a round goes through cards in order. For each, the
  * user types the term (checked → correct or incorrect) or gives up with
- * Show (revealed, counts as missed), then continues. After the last card
- * the round is finished: practise the missed cards, or start over.
+ * Show (revealed, counts as missed). After a correct answer they continue;
+ * after a miss they must copy the right term out first, and only a
+ * matching copy moves on. After the last card the round is finished:
+ * practise the missed cards, or start over.
  *
  * Cards are referred to by index, so this works for any card shape.
  */
@@ -23,7 +25,10 @@ export type LearnState = {
 export type LearnAction =
   | { type: "check"; correct: boolean }
   | { type: "reveal" }
+  /** After a correct answer. */
   | { type: "continue" }
+  /** After a miss: the user typed the term out; moves on only if it matched. */
+  | { type: "copy"; matches: boolean }
   | { type: "practiceMissed" }
   | { type: "restart" };
 
@@ -70,12 +75,20 @@ export function learnReducer(
       if (card === undefined || state.status !== "answering") return state;
       return { ...state, status: "revealed", missed: [...state.missed, card] };
     case "continue":
-      if (card === undefined || state.status === "answering") return state;
-      return { ...state, position: state.position + 1, status: "answering" };
+      return state.status === "correct" ? advance(state) : state;
+    case "copy":
+      if (state.status !== "incorrect" && state.status !== "revealed") {
+        return state;
+      }
+      return action.matches ? advance(state) : state;
     case "practiceMissed":
       if (!isFinished(state) || state.missed.length === 0) return state;
       return roundOf(state.total, state.missed);
     case "restart":
       return startLearn(state.total);
   }
+}
+
+function advance(state: LearnState): LearnState {
+  return { ...state, position: state.position + 1, status: "answering" };
 }
