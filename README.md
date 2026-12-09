@@ -286,7 +286,9 @@ other's match.
 round (2 to 12) and which pairs are included (at least one stays). They
 apply from the next round: each round is picked, when it starts, from the
 included pairs not yet matched, and the panel says how big the next round
-will be. The pairs-per-round choice is remembered in this browser
+will be. **Restart game with these settings** (in the same panel) starts a
+new game straight away instead, with fresh progress and a new shuffle. The
+pairs-per-round choice is remembered in this browser
 (`localStorage`); the included pairs are not.
 
 The game is a pure reducer in `src/lib/study/matching.ts` (unit-tested);

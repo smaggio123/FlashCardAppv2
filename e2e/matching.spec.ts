@@ -189,3 +189,47 @@ test("one pair always stays included, and Select all brings the rest back", asyn
     settings.getByRole("button", { name: "Select all" }),
   ).toBeDisabled();
 });
+
+test("Restart in settings starts a new game with the settings right away", async ({
+  page,
+  newUser,
+}) => {
+  await openMatching(page, newUser(), 4);
+  const settings = page.getByRole("region", { name: "Matching settings" });
+
+  // Play a bit, including a mistake.
+  await expect(page.getByText("0 of 4 matched")).toBeVisible();
+  const [first, second] = await termNumbers(page);
+  await termButton(page, first).click();
+  await definitionButton(page, second).click();
+  await expect(page.getByText("0 of 4 matched · 1 mistake")).toBeVisible();
+  await termButton(page, second).click();
+  await expect(page.getByText("1 of 4 matched · 1 mistake")).toBeVisible();
+
+  // Unchecking a pair changes nothing until the game restarts.
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const gone = (await termNumbers(page))[0];
+  await settings
+    .getByRole("checkbox", { name: new RegExp(`^Term ${gone} `) })
+    .uncheck();
+  await expect(page.getByText("1 of 4 matched · 1 mistake")).toBeVisible();
+
+  // Restart: fresh progress and mistakes, without the unchecked pair, and
+  // the panel stays open.
+  await settings
+    .getByRole("button", { name: "Restart game with these settings" })
+    .click();
+  await expect(page.getByText("Round 1 of 1")).toBeVisible();
+  await expect(page.getByText("0 of 3 matched")).toBeVisible();
+  await expect(page.getByText("mistake")).toHaveCount(0);
+  await expect(terms(page).getByRole("button")).toHaveCount(3);
+  await expect(termButton(page, gone)).toHaveCount(0);
+  await expect(settings).toBeVisible();
+  await expect(settings.getByText("(3 of 4)")).toBeVisible();
+
+  // It plays through as normal.
+  await matchAll(page);
+  await expect(
+    page.getByText("You matched all 3 pairs with no mistakes."),
+  ).toBeVisible();
+});

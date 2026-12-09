@@ -115,7 +115,19 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
     return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
   }
 
-  const settings = <Settings cards={cards} state={state} dispatch={dispatch} />;
+  const restart = () =>
+    dispatch({
+      type: "restart",
+      shuffle: shuffleOrders(keys.length, Math.random),
+    });
+  const settings = (
+    <Settings
+      cards={cards}
+      state={state}
+      dispatch={dispatch}
+      onRestart={restart}
+    />
+  );
 
   if (isFinished(state)) {
     const { mistakes } = state;
@@ -136,12 +148,7 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
             variant="outline"
             autoFocus
             className="justify-self-start"
-            onClick={() =>
-              dispatch({
-                type: "restart",
-                shuffle: shuffleOrders(keys.length, Math.random),
-              })
-            }
+            onClick={restart}
           >
             <RotateCcw aria-hidden /> Play again
           </Button>
@@ -255,10 +262,12 @@ function Settings({
   cards,
   state,
   dispatch,
+  onRestart,
 }: {
   cards: Flashcard[];
   state: MatchingState;
   dispatch: (action: Action) => void;
+  onRestart: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -286,7 +295,7 @@ function Settings({
           className="grid gap-4 rounded-xl border bg-card p-4"
         >
           <p className="text-sm text-muted-foreground">
-            Changes apply from the next round.{" "}
+            Changes apply from the next round, or restart to use them now.{" "}
             <span aria-live="polite">
               {next > 0
                 ? `The next round will have ${next} ${next === 1 ? "pair" : "pairs"}.`
@@ -364,6 +373,15 @@ function Settings({
               })}
             </ul>
           </fieldset>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="justify-self-start"
+            onClick={onRestart}
+          >
+            <RotateCcw aria-hidden /> Restart game with these settings
+          </Button>
         </section>
       )}
     </div>
