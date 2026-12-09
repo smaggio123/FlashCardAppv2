@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { NotFoundError } from "@/lib/db/errors";
+import { DuplicateNameError, NotFoundError } from "@/lib/db/errors";
 import { createFolder, deleteFolder, renameFolder } from "@/lib/db/folders";
 import { TRY_AGAIN, logFailure } from "@/lib/failure";
 import { formText, type ActionResult, type NameFormState } from "./form-state";
@@ -10,6 +10,7 @@ import { refreshLibrary } from "./refresh";
 import { folderNameSchema } from "./schemas";
 
 const GONE = "This folder no longer exists.";
+const TAKEN = "You already have a folder with this name.";
 
 export async function createFolderAction(
   _previous: NameFormState,
@@ -28,6 +29,9 @@ export async function createFolderAction(
   try {
     folder = await createFolder(user.id, { name: parsed.data });
   } catch (error) {
+    if (error instanceof DuplicateNameError) {
+      return { ok: false, error: TAKEN, name };
+    }
     logFailure("createFolder", error);
     return { ok: false, error: TRY_AGAIN, name };
   }
@@ -51,6 +55,9 @@ export async function renameFolderAction(
     await renameFolder(user.id, folderId, parsed.data);
   } catch (error) {
     if (error instanceof NotFoundError) return { ok: false, error: GONE, name };
+    if (error instanceof DuplicateNameError) {
+      return { ok: false, error: TAKEN, name };
+    }
     logFailure("renameFolder", error);
     return { ok: false, error: TRY_AGAIN, name };
   }

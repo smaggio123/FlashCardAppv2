@@ -49,6 +49,8 @@ model Session {
   @@map("sessions")
 }
 
+// Names are also unique per user ignoring case. Prisma can't describe an index
+// on lower(name), so it lives only in the unique_folder_names migration.
 model Folder {
   id        String   @id @default(cuid())
   name      String

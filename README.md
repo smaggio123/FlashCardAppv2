@@ -180,6 +180,15 @@ The proxy only checks that the cookie exists, without querying the database
 server actions still check the session for real, so a stale or made-up
 cookie gets no further than the proxy.
 
+## Names and limits
+
+Folder names are up to 50 characters and unique per user, ignoring case; set
+titles are up to 100 characters, and a set holds up to 250 pairs. Duplicate
+set titles are allowed. The uniqueness is an index on `lower(name)` that
+`schema.prisma` can't describe, so it lives only in the
+`unique_folder_names` migration (which first renames any duplicates to
+"Name (2)").
+
 ## Creating and editing sets
 
 `/sets/new` (the **Create set** button in the library top bar) and

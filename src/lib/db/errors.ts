@@ -37,3 +37,26 @@ export async function ownedWrite<T>(
     throw error;
   }
 }
+
+/** Thrown when the user already has a folder with this name (any case). */
+export class DuplicateNameError extends Error {
+  constructor() {
+    super("Name already in use");
+    this.name = "DuplicateNameError";
+  }
+}
+
+/** Turns a unique-constraint failure from `write` into DuplicateNameError. */
+export async function uniqueName<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new DuplicateNameError();
+    }
+    throw error;
+  }
+}

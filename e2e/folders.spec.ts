@@ -104,3 +104,34 @@ test("deleting a folder also deletes its sets, after confirming", async ({
     page.getByRole("list", { name: "Sets" }).getByRole("listitem"),
   ).toHaveText([/Chemical elements/]);
 });
+
+test("folder names must be unique, ignoring case", async ({
+  page,
+  newUser,
+}) => {
+  const user = newUser();
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+  const ids = await addLibrary(user.email, [
+    { name: "History", sets: [] },
+    { name: "Science", sets: [] },
+  ]);
+  await page.goto(`/library/folders/${ids.Science}`);
+  const taken = "You already have a folder with this name.";
+
+  await openSidebar(page);
+  await page.getByRole("button", { name: "New folder" }).click();
+  const dialog = page.getByRole("dialog", { name: "New folder" });
+  await field(page, "Folder name").fill("history");
+  await dialog.getByRole("button", { name: "Create folder" }).click();
+  await expect(dialog.getByText(taken)).toBeVisible();
+  await expect(field(page, "Folder name")).toHaveValue("history");
+
+  await page.goto(`/library/folders/${ids.Science}`);
+  await folderMenu(page, "Science").click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  const renameDialog = page.getByRole("dialog", { name: "Rename folder" });
+  await field(page, "Folder name").fill("HISTORY");
+  await renameDialog.getByRole("button", { name: "Save" }).click();
+  await expect(renameDialog.getByText(taken)).toBeVisible();
+});

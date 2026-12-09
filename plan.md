@@ -128,7 +128,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 - [x] **9.1 Keep pair IDs on save.** The editor sends each pair's ID; saving updates, adds and removes rows instead of replacing all.
   - _Done when:_ a database test shows an edited pair keeps its ID.
-- [ ] **9.2 New limits and unique folder names.** Folder names 50, set titles 100, 250 pairs per set. Terms and definitions keep their limits. Folder names unique per user, ignoring case; existing duplicates are renamed by the migration.
+- [x] **9.2 New limits and unique folder names.** Folder names 50, set titles 100, 250 pairs per set. Terms and definitions keep their limits. Folder names unique per user, ignoring case; existing duplicates are renamed by the migration.
   - _Done when:_ tests cover each limit and a duplicate name.
 - [ ] **9.3 Default folder.** New accounts get "My sets" (can be renamed, not deleted); existing accounts are left as they are. The create page can make a new folder.
   - _Done when:_ a new user can save a set without visiting the library first.

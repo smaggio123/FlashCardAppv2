@@ -36,3 +36,8 @@ describe.each([
     expect(schema.safeParse(`${longest}a`).success).toBe(false);
   });
 });
+
+it("caps folder names at 50 characters and set titles at 100", () => {
+  expect(FOLDER_NAME_MAX_LENGTH).toBe(50);
+  expect(SET_TITLE_MAX_LENGTH).toBe(100);
+});

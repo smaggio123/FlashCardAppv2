@@ -15,6 +15,10 @@ const valid: SetFormInput = {
 };
 
 describe("parseSetForm", () => {
+  it("allows 250 pairs per set", () => {
+    expect(MAX_PAIRS).toBe(250);
+  });
+
   it("keeps each row's pair id with its row, past dropped blank rows", () => {
     const result = parseSetForm({
       ...valid,

@@ -3,7 +3,7 @@ import { setTitleSchema } from "./schemas";
 
 export const TERM_MAX_LENGTH = 500;
 export const DEFINITION_MAX_LENGTH = 2000;
-export const MAX_PAIRS = 500;
+export const MAX_PAIRS = 250;
 
 export type SetFormInput = {
   title: string;

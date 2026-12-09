@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "./client";
-import { NotFoundError, ownedWrite } from "./errors";
+import { NotFoundError, ownedWrite, uniqueName } from "./errors";
 
 /**
  * All of the user's folders, alphabetically, with a count of their sets.
@@ -40,19 +40,23 @@ export function getFolder(userId: string, folderId: string) {
 }
 
 export function createFolder(userId: string, data: { name: string }) {
-  return db.folder.create({
-    data: { name: data.name, userId },
-    select: { id: true, name: true },
-  });
+  return uniqueName(() =>
+    db.folder.create({
+      data: { name: data.name, userId },
+      select: { id: true, name: true },
+    }),
+  );
 }
 
 export function renameFolder(userId: string, folderId: string, name: string) {
-  return ownedWrite("Folder", () =>
-    db.folder.update({
-      where: { id: folderId, userId },
-      data: { name },
-      select: { id: true, name: true },
-    }),
+  return uniqueName(() =>
+    ownedWrite("Folder", () =>
+      db.folder.update({
+        where: { id: folderId, userId },
+        data: { name },
+        select: { id: true, name: true },
+      }),
+    ),
   );
 }
 
