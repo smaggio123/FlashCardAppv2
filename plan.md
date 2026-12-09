@@ -83,7 +83,7 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
 
 - [x] **5.1 Flashcards.** One card at a time, click or key to flip, arrows to move between cards.
   - _Done when:_ arrow keys and space bar both work.
-- [ ] **5.2 Learn.** Shows the definition, user types the term. A "Show" button reveals the answer. Typed answers are compared case-insensitively with trimmed whitespace.
+- [x] **5.2 Learn.** Shows the definition, user types the term. A "Show" button reveals the answer. Typed answers are compared case-insensitively with trimmed whitespace.
   - _Done when:_ a Vitest test covers the comparison function.
 - [ ] **5.3 Written.** User types the correct term or definition. Hint button. On a wrong answer, the user must copy the correct text before moving on.
   - _Done when:_ the copy-to-continue step is enforced in a Playwright test.

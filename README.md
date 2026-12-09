@@ -224,6 +224,17 @@ a pure reducer in `src/lib/study/flashcards.ts` with unit tests;
 text field are ignored, and Space/Enter on a focused button act on that
 button, so nothing happens twice.
 
+## Learn mode
+
+`/sets/[setId]/study/learn` shows each definition in turn; type the term
+and press **Enter** (or **Check**). **Show** gives up and reveals it. After
+each card, **Enter** continues. Answers are compared by `isCorrectAnswer` in
+`src/lib/study/answers.ts` (unit-tested), which later modes will share: case
+and surrounding or repeated spaces are ignored; accents, punctuation and
+spelling count. After the last card you get your score and the missed
+terms, then **Practice missed** (a round of just those) or **Start over**.
+The round flow is a pure reducer in `src/lib/study/learn.ts`.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current

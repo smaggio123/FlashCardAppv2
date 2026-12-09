@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FlashcardDeck } from "@/components/study/flashcard-deck";
+import { LearnSession } from "@/components/study/learn-session";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { getSet } from "@/lib/db/sets";
 import { findStudyMode } from "@/lib/study/modes";
@@ -46,6 +47,12 @@ async function StudyMode({ params }: { params: Params }) {
   if (!mode) notFound();
   const set = await getSet(user.id, setId);
   if (!set) notFound();
+  const version = set.updatedAt.toISOString();
+  const cards = set.pairs.map(({ id, term, definition }) => ({
+    id,
+    term,
+    definition,
+  }));
 
   return (
     <>
@@ -68,16 +75,11 @@ async function StudyMode({ params }: { params: Params }) {
           .
         </p>
       ) : mode.slug === "flashcards" ? (
-        // Keyed by the set's version: after an edit, start the deck afresh
-        // rather than keep a position in the old cards.
-        <FlashcardDeck
-          key={set.updatedAt.toISOString()}
-          cards={set.pairs.map(({ id, term, definition }) => ({
-            id,
-            term,
-            definition,
-          }))}
-        />
+        // Keyed by the set's version: after an edit, start afresh rather
+        // than keep a position in the old cards.
+        <FlashcardDeck key={version} cards={cards} />
+      ) : mode.slug === "learn" ? (
+        <LearnSession key={version} cards={cards} />
       ) : (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {mode.name} isn&apos;t built yet. It arrives in plan step{" "}
