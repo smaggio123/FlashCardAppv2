@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { getSet } from "@/lib/db/sets";
 import { findStudyMode } from "@/lib/study/modes";
@@ -23,8 +24,8 @@ export async function generateMetadata({
   };
 }
 
-// Placeholder for each study mode until Phase 5/6 builds it, so the links
-// on the set overview page lead somewhere real.
+// One page for every study mode. Modes not built yet show a placeholder
+// until their Phase 5/6 step, so the overview's links lead somewhere real.
 export default function StudyModePage({ params }: { params: Params }) {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 p-6">
@@ -54,11 +55,35 @@ async function StudyMode({ params }: { params: Params }) {
       >
         <ArrowLeft aria-hidden className="size-4" /> {set.title}
       </Link>
-      <h1 className="mb-2 text-2xl font-semibold">{mode.name}</h1>
-      <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-        {mode.name} isn&apos;t built yet. It arrives in plan step{" "}
-        {mode.planStep}.
-      </p>
+      <h1 className="mb-4 text-2xl font-semibold">{mode.name}</h1>
+      {set.pairs.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+          This set has no terms to study yet.{" "}
+          <Link
+            href={`/sets/${set.id}/edit`}
+            className="underline underline-offset-3"
+          >
+            Add some
+          </Link>
+          .
+        </p>
+      ) : mode.slug === "flashcards" ? (
+        // Keyed by the set's version: after an edit, start the deck afresh
+        // rather than keep a position in the old cards.
+        <FlashcardDeck
+          key={set.updatedAt.toISOString()}
+          cards={set.pairs.map(({ id, term, definition }) => ({
+            id,
+            term,
+            definition,
+          }))}
+        />
+      ) : (
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+          {mode.name} isn&apos;t built yet. It arrives in plan step{" "}
+          {mode.planStep}.
+        </p>
+      )}
     </>
   );
 }

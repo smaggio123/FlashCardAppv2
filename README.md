@@ -213,6 +213,17 @@ links to `/sets/[setId]/study/[mode]`, which shows a placeholder until its
 Phase 5/6 step is built. An unknown mode, or another user's set, shows the
 not-found page.
 
+## Flashcards mode
+
+`/sets/[setId]/study/flashcards` shows one card at a time, term side up.
+Click the card, press **Space** or **Enter**, or use **Flip** to turn it
+over; **←** and **→** (or Previous and Next) move between cards, and each new
+card starts term side up. The last card offers **Start over**. The rules are
+a pure reducer in `src/lib/study/flashcards.ts` with unit tests;
+`e2e/flashcards.spec.ts` drives the keyboard and buttons. Keys typed into a
+text field are ignored, and Space/Enter on a focused button act on that
+button, so nothing happens twice.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current

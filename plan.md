@@ -81,7 +81,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
 
 Each mode is a route under `/sets/[setId]/study/[mode]`.
 
-- [ ] **5.1 Flashcards.** One card at a time, click or key to flip, arrows to move between cards.
+- [x] **5.1 Flashcards.** One card at a time, click or key to flip, arrows to move between cards.
   - _Done when:_ arrow keys and space bar both work.
 - [ ] **5.2 Learn.** Shows the definition, user types the term. A "Show" button reveals the answer. Typed answers are compared case-insensitively with trimmed whitespace.
   - _Done when:_ a Vitest test covers the comparison function.
