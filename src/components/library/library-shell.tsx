@@ -73,14 +73,20 @@ export function LibraryShell({
     const wide = window.matchMedia(DESKTOP_QUERY);
     const onChange = () => wide.matches && setOpenState(false);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      // Escape with a menu or dialog open (from the drawer) closes only
+      // that, even if focus hasn't moved into it yet.
+      const popup = document.querySelector(
+        '[role="menu"], [role="dialog"], [role="alertdialog"]',
+      );
+      if (event.key === "Escape" && !popup) setOpen(false);
     };
     wide.addEventListener("change", onChange);
-    document.addEventListener("keydown", onKey);
+    // Capture, to look before the popup's own handler has removed it.
+    document.addEventListener("keydown", onKey, true);
     return () => {
       cancelAnimationFrame(frame);
       wide.removeEventListener("change", onChange);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open, setOpen]);
 

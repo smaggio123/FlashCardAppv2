@@ -193,6 +193,10 @@ New accounts start with a "My sets" folder, which can be renamed but not
 deleted. Accounts made before it existed don't have one. The set editor has a
 **New folder** button, which keeps what you've typed.
 
+Each folder has a "…" menu (Rename, Delete) in the sidebar and beside the
+folder page's heading. Deleting the folder on screen goes to All sets;
+deleting another from the sidebar leaves you where you are.
+
 ## Creating and editing sets
 
 `/sets/new` (the **Create set** button in the library top bar) and

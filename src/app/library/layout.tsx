@@ -50,6 +50,7 @@ async function Sidebar() {
     id: folder.id,
     name: folder.name,
     setCount: folder._count.sets,
+    isDefault: folder.isDefault,
   }));
   const totalSets = items.reduce((sum, folder) => sum + folder.setCount, 0);
 

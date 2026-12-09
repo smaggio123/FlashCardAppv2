@@ -148,3 +148,63 @@ test("the default folder can be renamed but not deleted", async ({
   await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });
+
+test("rename and delete a folder from the sidebar", async ({
+  page,
+  newUser,
+}) => {
+  const user = newUser();
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+  const ids = await addLibrary(user.email, [
+    { name: "Languages", sets: [{ title: "French basics", pairs: 3 }] },
+    { name: "Science", sets: [] },
+  ]);
+  await page.goto(`/library/folders/${ids.Science}`);
+  const options = (name: string) =>
+    page.getByRole("button", { name: `Folder options for ${name}` });
+
+  // Escape closes just the menu, not the drawer it's in.
+  await openSidebar(page);
+  await options("Languages").click();
+  await expect(page.getByRole("menu")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[role=menu]")).toHaveCount(0);
+  // The drawer stayed open. Focus returns to the button a moment later;
+  // opening again before then would close the menu straight away.
+  await expect(options("Languages")).toBeFocused();
+
+  await options("Languages").click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  const renameDialog = page.getByRole("dialog", { name: "Rename folder" });
+  await field(page, "Folder name").fill("Tongues");
+  await renameDialog.getByRole("button", { name: "Save" }).click();
+  await expect(renameDialog).toBeHidden();
+  await expectFolders(page, ["All1", "My sets0", "Science0", "Tongues1"]);
+
+  // The default folder only offers Rename.
+  await openSidebar(page);
+  await options("My sets").click();
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[role=menu]")).toHaveCount(0);
+
+  // Deleting a folder you aren't looking at leaves you where you are.
+  await options("Tongues").click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const deleteDialog = page.getByRole("dialog", { name: "Delete “Tongues”?" });
+  await expect(deleteDialog).toContainText("its 1 set");
+  await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
+  await expect(deleteDialog).toBeHidden();
+  await expect(page).toHaveURL(`/library/folders/${ids.Science}`);
+  await expectFolders(page, ["All0", "My sets0", "Science0"]);
+
+  // Deleting the one on screen goes to All sets.
+  await openSidebar(page);
+  await options("Science").click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete folder" }).click();
+  await expect(page).toHaveURL("/library");
+  await expectFolders(page, ["All0", "My sets0"]);
+});

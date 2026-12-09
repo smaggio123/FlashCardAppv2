@@ -69,9 +69,13 @@ export async function renameFolderAction(
   return { ok: true, id: folderId };
 }
 
-/** Deletes the folder with its sets and pairs, then goes back to All sets. */
+/**
+ * Deletes the folder with its sets and pairs. With `leave`, then goes to All
+ * sets (for when the deleted folder is the page being shown).
+ */
 export async function deleteFolderAction(
   folderId: string,
+  leave: boolean,
 ): Promise<ActionResult> {
   const user = await requireUser("/library");
   try {
@@ -85,5 +89,5 @@ export async function deleteFolderAction(
     return { error: TRY_AGAIN };
   }
   refreshLibrary();
-  redirect("/library");
+  if (leave) redirect("/library");
 }

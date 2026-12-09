@@ -68,11 +68,22 @@ export function NewFolderButton({
   );
 }
 
-/** The folder page's "…" menu with Rename and Delete. */
+/**
+ * A folder's "…" menu with Rename and Delete, used in the sidebar and beside
+ * the folder page's heading.
+ */
 export function FolderActions({
   folder,
+  label = `Actions for folder ${folder.name}`,
+  size = "icon",
+  leaveOnDelete = true,
 }: {
   folder: { id: string; name: string; setCount: number; isDefault: boolean };
+  /** The menu button's accessible name. */
+  label?: string;
+  size?: "icon" | "icon-sm";
+  /** Go to All sets after deleting: true when that folder is on screen. */
+  leaveOnDelete?: boolean;
 }) {
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const close = () => setDialog(null);
@@ -84,8 +95,9 @@ export function FolderActions({
           render={
             <Button
               variant="ghost"
-              size="icon"
-              aria-label={`Actions for folder ${folder.name}`}
+              size={size}
+              className="shrink-0"
+              aria-label={label}
             />
           }
         >
@@ -132,7 +144,11 @@ export function FolderActions({
         onOpenChange={(open) => !open && close()}
       >
         <DialogContent>
-          <DeleteFolderConfirmation folder={folder} />
+          <DeleteFolderConfirmation
+            folder={folder}
+            leaveOnDelete={leaveOnDelete}
+            onDeleted={close}
+          />
         </DialogContent>
       </Dialog>
     </>
@@ -141,13 +157,18 @@ export function FolderActions({
 
 function DeleteFolderConfirmation({
   folder,
+  leaveOnDelete,
+  onDeleted,
 }: {
   folder: { id: string; name: string; setCount: number };
+  leaveOnDelete: boolean;
+  onDeleted: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(
-    () => deleteFolderAction(folder.id),
-    undefined,
-  );
+  const [state, formAction, pending] = useActionState(async () => {
+    const result = await deleteFolderAction(folder.id, leaveOnDelete);
+    if (!result?.error) onDeleted();
+    return result;
+  }, undefined);
   const sets =
     folder.setCount === 1 ? "its 1 set" : `its ${folder.setCount} sets`;
 

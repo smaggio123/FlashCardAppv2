@@ -118,6 +118,8 @@ test("library, folder, set, create and edit pages", async ({
   // With every kind of error showing.
   await page.getByRole("button", { name: "Create set" }).click();
   await expect(page.getByRole("alert").first()).toBeVisible();
+  // The button dims while saving; wait for it to come back before looking.
+  await expect(page.getByRole("button", { name: "Create set" })).toBeEnabled();
   await expectAccessible(page, "create set with errors");
 });
 

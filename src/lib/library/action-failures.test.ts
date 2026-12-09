@@ -102,7 +102,7 @@ describe("when the database fails, actions answer instead of crashing", () => {
       await moveSetAction("set-1", undefined, form({ folderId: "f" })),
     ).toEqual({ error: TRY_AGAIN });
     expect(await deleteSetAction("set-1")).toEqual({ error: TRY_AGAIN });
-    expect(await deleteFolderAction("folder-1")).toEqual({
+    expect(await deleteFolderAction("folder-1", true)).toEqual({
       error: TRY_AGAIN,
     });
   });
@@ -116,7 +116,7 @@ describe("missing records still get their own messages", () => {
     expect(await deleteSetAction("set-1")).toEqual({
       error: "This set or folder no longer exists.",
     });
-    expect(await deleteFolderAction("folder-1")).toEqual({
+    expect(await deleteFolderAction("folder-1", true)).toEqual({
       error: "This folder no longer exists.",
     });
     expect(await updateSetAction("set-1", undefined, setForm)).toEqual({
