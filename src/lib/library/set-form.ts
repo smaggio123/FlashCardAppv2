@@ -19,6 +19,8 @@ export type SetFormErrors = {
   folderId?: string;
   /** About the rows as a whole, such as "add at least one term". */
   pairs?: string;
+  /** About the save as a whole, such as the set having been deleted. */
+  form?: string;
   /** Keyed by the row's position in the form, counting blank rows. */
   rows?: Record<number, RowErrors>;
 };

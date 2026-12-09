@@ -41,13 +41,14 @@ async function NewSet({ searchParams }: { searchParams: SearchParams }) {
   ]);
   // ?folder= preselects the folder the user came from; anything else (or
   // another user's folder ID) falls back to the first folder.
-  const defaultFolderId =
-    folders.find((f) => f.id === folder)?.id ?? folders[0]?.id ?? "";
+  const fromFolder = folders.find((f) => f.id === folder)?.id;
+  const defaultFolderId = fromFolder ?? folders[0]?.id ?? "";
 
   return (
     <SetEditor
       folders={folders.map(({ id, name }) => ({ id, name }))}
       defaultFolderId={defaultFolderId}
+      cancelHref={fromFolder ? `/library/folders/${fromFolder}` : "/library"}
     />
   );
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./client";
-import { ownedWrite } from "./errors";
+import { NotFoundError, ownedWrite } from "./errors";
 import { assertFolderOwner } from "./folders";
 import type { PairInput } from "./pairs";
 
@@ -26,6 +26,7 @@ export function getSet(userId: string, setId: string) {
     select: {
       id: true,
       title: true,
+      updatedAt: true,
       folder: { select: { id: true, name: true } },
       pairs: {
         orderBy: { position: "asc" },
@@ -89,4 +90,44 @@ export async function deleteSet(userId: string, setId: string) {
   await ownedWrite("Set", () =>
     db.set.delete({ where: { id: setId, folder: { userId } } }),
   );
+}
+
+/**
+ * Saves the set editor: title, folder and the full list of pairs, in order,
+ * in one transaction. The pairs on screen replace the stored ones, with
+ * positions 0..n-1. Both the set and the target folder must be the user's.
+ */
+export async function updateSet(
+  userId: string,
+  setId: string,
+  data: { title: string; folderId: string; pairs: PairInput[] },
+) {
+  return db.$transaction(async (tx) => {
+    const set = await tx.set.findFirst({
+      where: { id: setId, folder: { userId } },
+      select: { id: true },
+    });
+    if (!set) throw new NotFoundError("Set");
+    const folder = await tx.folder.findFirst({
+      where: { id: data.folderId, userId },
+      select: { id: true },
+    });
+    if (!folder) throw new NotFoundError("Folder");
+
+    await tx.pair.deleteMany({ where: { setId } });
+    await tx.pair.createMany({
+      data: data.pairs.map((pair, position) => ({
+        term: pair.term,
+        definition: pair.definition,
+        position,
+        setId,
+      })),
+    });
+    // Always bumps updatedAt, so the set moves up in "All sets".
+    return tx.set.update({
+      where: { id: setId },
+      data: { title: data.title, folderId: data.folderId },
+      select: { id: true, title: true, folderId: true },
+    });
+  });
 }

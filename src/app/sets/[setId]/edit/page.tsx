@@ -1,0 +1,70 @@
+import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { SetEditor } from "@/components/sets/set-editor";
+import { requireUser } from "@/lib/auth/session";
+import { listFolders } from "@/lib/db/folders";
+import { getSet } from "@/lib/db/sets";
+
+export const metadata: Metadata = { title: "Edit set · Flashcards" };
+
+type Params = Promise<{ setId: string }>;
+
+export default function EditSetPage({ params }: { params: Params }) {
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 p-6">
+      <Suspense
+        fallback={
+          <>
+            <div className="mb-4 h-5 w-24 animate-pulse rounded bg-muted" />
+            <div className="mb-6 h-8 w-48 animate-pulse rounded-md bg-muted" />
+            <div className="h-96 animate-pulse rounded-lg bg-muted" />
+          </>
+        }
+      >
+        <EditSet params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function EditSet({ params }: { params: Params }) {
+  const { setId } = await params;
+  const user = await requireUser(`/sets/${setId}/edit`);
+  // Another user's set looks exactly like a missing one.
+  const [set, folders] = await Promise.all([
+    getSet(user.id, setId),
+    listFolders(user.id),
+  ]);
+  if (!set) notFound();
+  const folderHref = `/library/folders/${set.folder.id}`;
+
+  return (
+    <>
+      <Link
+        href={folderHref}
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft aria-hidden className="size-4" /> {set.folder.name}
+      </Link>
+      <h1 className="mb-6 text-2xl font-semibold">Edit set</h1>
+      <SetEditor
+        folders={folders.map(({ id, name }) => ({ id, name }))}
+        defaultFolderId={set.folder.id}
+        set={{
+          id: set.id,
+          title: set.title,
+          folderId: set.folder.id,
+          version: set.updatedAt.toISOString(),
+          pairs: set.pairs.map(({ term, definition }) => ({
+            term,
+            definition,
+          })),
+        }}
+        cancelHref={folderHref}
+      />
+    </>
+  );
+}

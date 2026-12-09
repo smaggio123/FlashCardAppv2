@@ -3,7 +3,13 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/db/errors";
-import { createSet, deleteSet, moveSet, renameSet } from "@/lib/db/sets";
+import {
+  createSet,
+  deleteSet,
+  moveSet,
+  renameSet,
+  updateSet,
+} from "@/lib/db/sets";
 import { formText, type ActionResult, type NameFormState } from "./form-state";
 import { refreshLibrary } from "./refresh";
 import { setTitleSchema } from "./schemas";
@@ -49,6 +55,36 @@ export async function createSetAction(
   }
   refreshLibrary();
   redirect(`/library/folders/${folderId}`);
+}
+
+/**
+ * Saves an edited set (title, folder and the pairs in their on-screen
+ * order), then shows it in its folder. Bound to the set's ID by the editor.
+ */
+export async function updateSetAction(
+  setId: string,
+  _previous: SetEditorState,
+  formData: FormData,
+): Promise<SetEditorState> {
+  const user = await requireUser(`/sets/${setId}/edit`);
+  const parsed = parseSetForm(readSetForm(formData));
+  if (!parsed.ok) return { errors: parsed.errors };
+
+  try {
+    await updateSet(user.id, setId, parsed.data);
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      return {
+        errors:
+          error.what === "Folder"
+            ? { folderId: "That folder no longer exists." }
+            : { form: "This set no longer exists. It may have been deleted." },
+      };
+    }
+    throw error;
+  }
+  refreshLibrary();
+  redirect(`/library/folders/${parsed.data.folderId}`);
 }
 
 export async function renameSetAction(

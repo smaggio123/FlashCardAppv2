@@ -6,9 +6,13 @@ import { Prisma } from "@/generated/prisma/client";
  * users' IDs.
  */
 export class NotFoundError extends Error {
+  /** Which kind of record was missing, e.g. "Set" or "Folder". */
+  readonly what: string;
+
   constructor(what: string) {
     super(`${what} not found`);
     this.name = "NotFoundError";
+    this.what = what;
   }
 }
 

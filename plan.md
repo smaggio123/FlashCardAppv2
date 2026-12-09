@@ -70,7 +70,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
 
 - [x] **4.1 Create set page.** Title field, term and definition rows, add and remove row buttons, save.
   - _Done when:_ a set with 3 pairs saves and reloads with the same content.
-- [ ] **4.2 Edit set page.** Same editor, loaded from the database. Reorder pairs with drag handles or up and down buttons.
+- [x] **4.2 Edit set page.** Same editor, loaded from the database. Reorder pairs with drag handles or up and down buttons.
   - _Done when:_ edits persist after reload.
 - [ ] **4.3 Delete set.** Confirmation dialog, cascades to its pairs.
   - _Done when:_ Playwright test confirms the set and its pairs are gone.

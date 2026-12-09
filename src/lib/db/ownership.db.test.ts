@@ -17,6 +17,7 @@ import {
   listSets,
   moveSet,
   renameSet,
+  updateSet,
 } from "./sets";
 
 // Alice owns a folder, a set and two pairs. Bob owns an empty folder and
@@ -150,6 +151,65 @@ describe("sets", () => {
     );
     expect((await getSet(alice, aliceSet))?.folder.id).toBe(aliceFolder);
     expect((await getFolder(bob, bobFolder))?.sets).toEqual([]);
+  });
+});
+
+describe("updateSet (the set editor's save)", () => {
+  it("replaces title, folder and pairs in order", async () => {
+    const otherFolder = (await createFolder(alice, { name: "Other" })).id;
+    await updateSet(alice, aliceSet, {
+      title: "Renamed",
+      folderId: otherFolder,
+      pairs: [
+        { term: "three", definition: "tres" },
+        { term: "one", definition: "uno" },
+        { term: "four", definition: "cuatro" },
+      ],
+    });
+
+    const set = await getSet(alice, aliceSet);
+    expect(set?.title).toBe("Renamed");
+    expect(set?.folder.id).toBe(otherFolder);
+    expect(
+      set?.pairs.map(({ term, definition, position }) => ({
+        term,
+        definition,
+        position,
+      })),
+    ).toEqual([
+      { term: "three", definition: "tres", position: 0 },
+      { term: "one", definition: "uno", position: 1 },
+      { term: "four", definition: "cuatro", position: 2 },
+    ]);
+  });
+
+  it("another user cannot save over the set", async () => {
+    const save = updateSet(bob, aliceSet, {
+      title: "Bob was here",
+      folderId: bobFolder,
+      pairs: [{ term: "x", definition: "y" }],
+    });
+    await expect(save).rejects.toThrow(NotFoundError);
+    await expect(save).rejects.toMatchObject({ what: "Set" });
+
+    const set = await getSet(alice, aliceSet);
+    expect(set?.title).toBe("Alice's set");
+    expect(set?.pairs.map((pair) => pair.term)).toEqual(["one", "two"]);
+  });
+
+  it("owner cannot save their set into another user's folder", async () => {
+    const save = updateSet(alice, aliceSet, {
+      title: "Moved?",
+      folderId: bobFolder,
+      pairs: [],
+    });
+    await expect(save).rejects.toMatchObject({ what: "Folder" });
+
+    // Nothing changed: the transaction rolled back.
+    const set = await getSet(alice, aliceSet);
+    expect(set?.title).toBe("Alice's set");
+    expect(set?.folder.id).toBe(aliceFolder);
+    expect(set?.pairs).toHaveLength(2);
   });
 });
 

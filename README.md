@@ -173,15 +173,26 @@ The proxy only checks that the cookie exists, without querying the database
 server actions still check the session for real, so a stale or made-up
 cookie gets no further than the proxy.
 
-## Creating sets
+## Creating and editing sets
 
-`/sets/new` (the **Create set** button in the library top bar) has a title,
-a folder picker, and term/definition rows with add and remove buttons. From
-a folder page the button preselects that folder. Rows left completely blank
-are skipped; a row with only a term or only a definition is flagged. Text is
-trimmed, and line breaks in definitions are stored as `\n` (browsers send
-`\r\n`). Validation lives in `src/lib/library/set-form.ts` (unit tested), and
-saving goes back to the set's folder.
+`/sets/new` (the **Create set** button in the library top bar) and
+`/sets/[setId]/edit` (**Edit** in a set's menu) share one editor
+(`src/components/sets/set-editor.tsx`): a title, a folder picker, and
+term/definition rows with buttons to add, remove, and move rows up or down.
+From a folder page, Create set preselects that folder. Rows left completely
+blank are skipped; a row with only a term or only a definition is flagged.
+Text is trimmed, and line breaks in definitions are stored as `\n` (browsers
+send `\r\n`). Validation lives in `src/lib/library/set-form.ts` (unit
+tested), and saving goes back to the set's folder.
+
+Saving an edit replaces the set's title, folder and pairs in one transaction
+(`updateSet` in `src/lib/db/sets.ts`), so pairs get new IDs on each save.
+Nothing refers to pair IDs yet; if per-pair study progress is added later,
+this should update pairs in place instead.
+
+Next keeps recently visited pages mounted but hidden, with their state. The
+editor starts fresh after a successful save, and reloads when the saved set
+has changed since; an unsaved draft is kept if you navigate away.
 
 ## Library search
 
@@ -217,7 +228,7 @@ src/components/auth/ Sign-up, login and logout UI
 src/components/library/ Library sidebar folder list, set list, folder dialogs
 src/lib/library/    Library server actions and form schemas
 src/app/library/    Library: layout (sidebar, top bar), All sets, folder pages
-src/app/sets/       Set pages: /sets/new (create); edit, overview and study modes later
+src/app/sets/       Set pages: create and edit; overview and study modes later
 src/components/sets/ The set editor
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
 src/lib/db/         Data-access layer (the only code that queries Prisma)

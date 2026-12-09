@@ -1,6 +1,13 @@
 "use client";
 
-import { FolderInput, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  FolderInput,
+  MoreHorizontal,
+  Pencil,
+  SquarePen,
+  Trash2,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +51,7 @@ export function SetActions({
   set: SetActionsSet;
   folders: FolderOption[];
 }) {
+  const router = useRouter();
   const [dialog, setDialog] = useState<DialogName | null>(null);
   const close = () => setDialog(null);
   const dialogProps = (name: DialogName) => ({
@@ -68,6 +76,9 @@ export function SetActions({
           <MoreHorizontal aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem onClick={() => router.push(`/sets/${set.id}/edit`)}>
+            <SquarePen aria-hidden /> Edit
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setDialog("move")}>
             <FolderInput aria-hidden /> Move to folder
           </DropdownMenuItem>

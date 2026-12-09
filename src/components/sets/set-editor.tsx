@@ -1,8 +1,15 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useId, useRef, useState } from "react";
+import {
+  useActionState,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { FormField } from "@/components/auth/form-field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { SET_TITLE_MAX_LENGTH } from "@/lib/library/schemas";
 import {
   createSetAction,
+  updateSetAction,
   type SetEditorState,
 } from "@/lib/library/set-actions";
 import {
@@ -21,33 +29,101 @@ import {
 
 type Row = { key: number; term: string; definition: string };
 type Folder = { id: string; name: string };
+type Direction = "up" | "down";
+
+/** A saved set, for editing. */
+export type EditableSet = {
+  id: string;
+  title: string;
+  folderId: string;
+  pairs: { term: string; definition: string }[];
+  /** Changes whenever the saved set does (its updatedAt). */
+  version: string;
+};
+
+type EditorProps = {
+  folders: Folder[];
+  defaultFolderId: string;
+  set?: EditableSet;
+  cancelHref: string;
+};
 
 const STARTING_ROWS = 3;
 
 const fieldClass =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30";
 
+function startingRows(set?: EditableSet): Row[] {
+  const pairs =
+    set && set.pairs.length > 0
+      ? set.pairs
+      : Array.from({ length: STARTING_ROWS }, () => ({
+          term: "",
+          definition: "",
+        }));
+  return pairs.map((pair, key) => ({ key, ...pair }));
+}
+
 /**
- * The set editor: title, folder, and term/definition rows. Rows are plain
- * repeated `term` and `definition` fields, so the server reads them in order.
+ * The set editor: title, folder, and term/definition rows that can be added,
+ * removed and reordered. Rows are plain repeated `term` and `definition`
+ * fields, so the server reads them in on-screen order. Pass `set` to edit a
+ * saved set; leave it out to create one.
  */
-export function SetEditor({
+export function SetEditor(props: EditorProps) {
+  // Next keeps visited pages mounted but hidden (React Activity), with their
+  // state. After a successful save, start fresh next time: remount the form
+  // when the page is hidden. Unsaved drafts are kept. Keying by the set's
+  // version also reloads the form when the saved set changed elsewhere.
+  const [resets, setResets] = useState(0);
+  const resetOnHide = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      if (resetOnHide.current) {
+        resetOnHide.current = false;
+        setResets((count) => count + 1);
+      }
+    },
+    [],
+  );
+
+  return (
+    <SetEditorForm
+      key={`${props.set?.version ?? "new"}:${resets}`}
+      {...props}
+      onSaving={(saving) => {
+        resetOnHide.current = saving;
+      }}
+    />
+  );
+}
+
+function SetEditorForm({
   folders,
   defaultFolderId,
-}: {
-  folders: Folder[];
-  defaultFolderId: string;
+  set,
+  cancelHref,
+  onSaving,
+}: EditorProps & {
+  /** True when a save starts, false if it comes back with errors. */
+  onSaving: (saving: boolean) => void;
 }) {
   const id = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   // Row errors come back by position at the time of submitting. Each row
   // also sends its key, so the errors can be pinned to rows by key: removing
-  // a row afterwards can't shift an error onto its neighbour.
+  // or moving a row afterwards can't shift an error onto its neighbour.
   const [state, formAction, pending] = useActionState(
     async (
       previous: (SetEditorState & { keys: number[] }) | undefined,
       formData: FormData,
     ) => {
-      const result = await createSetAction(previous, formData);
+      // A successful save redirects, so only a failed one returns here.
+      onSaving(true);
+      const result = set
+        ? await updateSetAction(set.id, previous, formData)
+        : await createSetAction(previous, formData);
+      onSaving(false);
       const keys = formData.getAll("rowKey").map(Number);
       return result ? { ...result, keys } : undefined;
     },
@@ -60,21 +136,32 @@ export function SetEditor({
   };
 
   // Keys are counters, not random IDs, so server and client render alike.
-  const [{ rows, nextKey }, setEditor] = useState(() => ({
-    rows: Array.from({ length: STARTING_ROWS }, (_, key): Row => ({
-      key,
-      term: "",
-      definition: "",
-    })),
-    nextKey: STARTING_ROWS,
-  }));
+  const [{ rows, nextKey }, setEditor] = useState(() => {
+    const initial = startingRows(set);
+    return { rows: initial, nextKey: initial.length };
+  });
 
   // Every field is controlled: React resets uncontrolled fields after a form
   // action runs, which would wipe the title when a save fails validation.
-  const [title, setTitle] = useState("");
-  const [folderId, setFolderId] = useState(defaultFolderId);
+  const [title, setTitle] = useState(set?.title ?? "");
+  const [folderId, setFolderId] = useState(set?.folderId ?? defaultFolderId);
 
   const focusKey = useRef<number | null>(null);
+  // After a move, keep keyboard focus on the moved row's arrow button.
+  const focusMove = useRef<{ key: number; direction: Direction } | null>(null);
+  useEffect(() => {
+    const target = focusMove.current;
+    if (!target) return;
+    focusMove.current = null;
+    const button = (direction: Direction) =>
+      formRef.current?.querySelector<HTMLButtonElement>(
+        `[data-move="${target.key}-${direction}"]`,
+      );
+    // At the top or bottom that arrow is disabled; use the other one.
+    const preferred = button(target.direction);
+    const other = button(target.direction === "up" ? "down" : "up");
+    (preferred && !preferred.disabled ? preferred : other)?.focus();
+  }, [rows]);
 
   function updateRow(key: number, change: Partial<Row>) {
     setEditor((editor) => ({
@@ -97,6 +184,17 @@ export function SetEditor({
       rows: editor.rows.filter((row) => row.key !== key),
     }));
   }
+  function moveRow(key: number, direction: Direction) {
+    focusMove.current = { key, direction };
+    setEditor((editor) => {
+      const from = editor.rows.findIndex((row) => row.key === key);
+      const to = direction === "up" ? from - 1 : from + 1;
+      if (from === -1 || to < 0 || to >= editor.rows.length) return editor;
+      const rows = [...editor.rows];
+      [rows[from], rows[to]] = [rows[to], rows[from]];
+      return { ...editor, rows };
+    });
+  }
 
   if (folders.length === 0) {
     return (
@@ -113,13 +211,15 @@ export function SetEditor({
   const hasErrors = errors !== undefined;
 
   return (
-    <form action={formAction} noValidate className="grid gap-6">
+    <form ref={formRef} action={formAction} noValidate className="grid gap-6">
       {hasErrors ? (
         <p
           role="alert"
           className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
         >
-          {errors.pairs ?? "Fix the highlighted fields, then save again."}
+          {errors.form ??
+            errors.pairs ??
+            "Fix the highlighted fields, then save again."}
         </p>
       ) : null}
 
@@ -175,16 +275,40 @@ export function SetEditor({
                 <span className="text-sm font-medium text-muted-foreground">
                   {number}
                 </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove row ${number}`}
-                  disabled={rows.length === 1}
-                  onClick={() => removeRow(row.key)}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
+                <div className="flex items-center gap-0.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Move row ${number} up`}
+                    data-move={`${row.key}-up`}
+                    disabled={index === 0}
+                    onClick={() => moveRow(row.key, "up")}
+                  >
+                    <ArrowUp aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Move row ${number} down`}
+                    data-move={`${row.key}-down`}
+                    disabled={index === rows.length - 1}
+                    onClick={() => moveRow(row.key, "down")}
+                  >
+                    <ArrowDown aria-hidden />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Remove row ${number}`}
+                    disabled={rows.length === 1}
+                    onClick={() => removeRow(row.key)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid content-start gap-1">
@@ -276,13 +400,13 @@ export function SetEditor({
 
       <div className="flex justify-end gap-2 border-t pt-4">
         <Link
-          href="/library"
+          href={cancelHref}
           className={buttonVariants({ variant: "outline" })}
         >
           Cancel
         </Link>
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Create set"}
+          {pending ? "Saving…" : set ? "Save changes" : "Create set"}
         </Button>
       </div>
     </form>
