@@ -3,8 +3,17 @@ import { readFileSync } from "node:fs";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
 import { db } from "./client";
-import { DuplicateNameError } from "./errors";
-import { createFolder, listFolders, renameFolder } from "./folders";
+import {
+  DefaultFolderError,
+  DuplicateNameError,
+  NotFoundError,
+} from "./errors";
+import {
+  createFolder,
+  deleteFolder,
+  listFolders,
+  renameFolder,
+} from "./folders";
 
 async function createUser() {
   const user = await db.user.create({
@@ -15,6 +24,25 @@ async function createUser() {
   });
   return user.id;
 }
+
+describe("the default folder", () => {
+  it("can be renamed but not deleted", async () => {
+    const user = await createUser();
+    const { id } = await db.folder.create({
+      data: { name: "My sets", userId: user, isDefault: true },
+    });
+
+    await renameFolder(user, id, "Inbox");
+    await expect(deleteFolder(user, id)).rejects.toThrow(DefaultFolderError);
+    expect(await listFolders(user)).toMatchObject([
+      { name: "Inbox", isDefault: true },
+    ]);
+    // To anyone else it simply doesn't exist.
+    await expect(deleteFolder(await createUser(), id)).rejects.toThrow(
+      NotFoundError,
+    );
+  });
+});
 
 describe("folder names", () => {
   it("are unique per user, ignoring case", async () => {

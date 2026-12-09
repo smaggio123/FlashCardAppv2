@@ -67,10 +67,8 @@ test("a new library says what to do first", async ({ page, newUser }) => {
   ).toBeVisible();
   await page.getByRole("link", { name: "Create your first set" }).click();
   await expect(page).toHaveURL("/sets/new");
-  // No folder to put it in yet, and the page says so.
-  await expect(
-    page.getByText("Sets live in folders, and you don't have one yet."),
-  ).toBeVisible();
+  // The new account already has a folder to put it in.
+  await expect(field(page, "Folder")).toContainText("My sets");
 });
 
 test("an empty folder offers to add a set to it", async ({ page, newUser }) => {

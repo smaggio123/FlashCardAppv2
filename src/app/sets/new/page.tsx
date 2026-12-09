@@ -40,9 +40,11 @@ async function NewSet({ searchParams }: { searchParams: SearchParams }) {
     listFolders(user.id),
   ]);
   // ?folder= preselects the folder the user came from; anything else (or
-  // another user's folder ID) falls back to the first folder.
+  // another user's folder ID) falls back to the default folder, or failing
+  // that the first one.
   const fromFolder = folders.find((f) => f.id === folder)?.id;
-  const defaultFolderId = fromFolder ?? folders[0]?.id ?? "";
+  const fallback = folders.find((f) => f.isDefault) ?? folders[0];
+  const defaultFolderId = fromFolder ?? fallback?.id ?? "";
 
   return (
     <SetEditor

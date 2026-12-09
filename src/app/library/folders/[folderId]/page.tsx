@@ -46,6 +46,7 @@ async function FolderSets({ params }: { params: Params }) {
             id: folder.id,
             name: folder.name,
             setCount: folder.sets.length,
+            isDefault: folder.isDefault,
           }}
         />
       </div>

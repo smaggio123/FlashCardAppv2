@@ -2,7 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { DuplicateNameError, NotFoundError } from "@/lib/db/errors";
+import {
+  DefaultFolderError,
+  DuplicateNameError,
+  NotFoundError,
+} from "@/lib/db/errors";
 import { createFolder, deleteFolder, renameFolder } from "@/lib/db/folders";
 import { TRY_AGAIN, logFailure } from "@/lib/failure";
 import { formText, type ActionResult, type NameFormState } from "./form-state";
@@ -74,6 +78,9 @@ export async function deleteFolderAction(
     await deleteFolder(user.id, folderId);
   } catch (error) {
     if (error instanceof NotFoundError) return { error: GONE };
+    if (error instanceof DefaultFolderError) {
+      return { error: "This folder can't be deleted." };
+    }
     logFailure("deleteFolder", error);
     return { error: TRY_AGAIN };
   }

@@ -27,14 +27,23 @@ import {
 import { FOLDER_NAME_MAX_LENGTH } from "@/lib/library/schemas";
 import { ActionError, CancelButton, NameForm } from "./name-form";
 
-/** Sidebar button that creates a folder and opens it. */
-export function NewFolderButton() {
+/**
+ * Button that creates a folder. By default it then opens it; pass
+ * `onCreated` to do something else with it.
+ */
+export function NewFolderButton({
+  onCreated,
+}: {
+  onCreated?: (folderId: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>
+      <DialogTrigger
+        render={<Button type="button" variant="outline" size="sm" />}
+      >
         <FolderPlus aria-hidden /> New folder
       </DialogTrigger>
       <DialogContent>
@@ -50,7 +59,8 @@ export function NewFolderButton() {
           pendingLabel="Creating…"
           onSuccess={(folderId) => {
             setOpen(false);
-            router.push(`/library/folders/${folderId}`);
+            if (onCreated) onCreated(folderId);
+            else router.push(`/library/folders/${folderId}`);
           }}
         />
       </DialogContent>
@@ -62,7 +72,7 @@ export function NewFolderButton() {
 export function FolderActions({
   folder,
 }: {
-  folder: { id: string; name: string; setCount: number };
+  folder: { id: string; name: string; setCount: number; isDefault: boolean };
 }) {
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
   const close = () => setDialog(null);
@@ -85,12 +95,14 @@ export function FolderActions({
           <DropdownMenuItem onClick={() => setDialog("rename")}>
             <Pencil aria-hidden /> Rename
           </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => setDialog("delete")}
-          >
-            <Trash2 aria-hidden /> Delete
-          </DropdownMenuItem>
+          {folder.isDefault ? null : (
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setDialog("delete")}
+            >
+              <Trash2 aria-hidden /> Delete
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

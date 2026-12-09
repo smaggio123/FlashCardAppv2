@@ -4,6 +4,9 @@ import { z } from "zod";
 // here so it can change without a migration.
 export const FOLDER_NAME_MAX_LENGTH = 50;
 
+/** The folder a new account starts with. */
+export const DEFAULT_FOLDER_NAME = "My sets";
+
 export const folderNameSchema = z
   .string()
   .trim()

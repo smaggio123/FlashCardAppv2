@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { NewFolderButton } from "@/components/library/folder-dialogs";
 import {
   useActionState,
   useEffect,
@@ -196,18 +197,6 @@ function SetEditorForm({
     });
   }
 
-  if (folders.length === 0) {
-    return (
-      <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-        Sets live in folders, and you don&apos;t have one yet.{" "}
-        <Link href="/library" className="underline underline-offset-3">
-          Create a folder in your library
-        </Link>{" "}
-        first.
-      </p>
-    );
-  }
-
   const hasErrors = errors !== undefined;
 
   return (
@@ -253,6 +242,9 @@ function SetEditorForm({
             }
             className={cn(fieldClass, "h-8 py-1")}
           >
+            {folders.length === 0 ? (
+              <option value="">No folders yet</option>
+            ) : null}
             {folders.map((folder) => (
               <option key={folder.id} value={folder.id}>
                 {folder.name}
@@ -264,6 +256,9 @@ function SetEditorForm({
               {errors.folderId}
             </p>
           ) : null}
+          <div className="justify-self-start">
+            <NewFolderButton onCreated={setFolderId} />
+          </div>
         </div>
       </div>
 

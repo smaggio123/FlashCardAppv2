@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addLibrary, getSetByTitle } from "./db";
+import { addLibrary, getSetByTitle, removeFolders } from "./db";
 import { expect, test } from "./fixtures";
 import {
   expectSignedInAs,
@@ -132,17 +132,54 @@ test("adding and removing rows, and fixing errors before saving", async ({
   ]);
 });
 
-test("a user without folders is asked to create one first", async ({
+test("a new user can save a set straight away", async ({ page, newUser }) => {
+  const user = newUser();
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+
+  await page.getByRole("link", { name: "Create set" }).click();
+  await expect(field(page, "Folder")).toContainText("My sets");
+  await field(page, "Title").fill("First set");
+  await field(page, "Term 1").fill("one");
+  await field(page, "Definition 1").fill("uno");
+  await page.getByRole("button", { name: "Create set" }).click();
+  await expect(page.getByRole("heading", { name: "First set" })).toBeVisible();
+  expect((await getSetByTitle(user.email, "First set"))?.folder).toBe(
+    "My sets",
+  );
+});
+
+test("a folder can be made from the create page, keeping the draft", async ({
   page,
   newUser,
 }) => {
   const user = newUser();
   await signUp(page, user);
   await expectSignedInAs(page, user.name);
+  // An account from before default folders, with none at all.
+  await removeFolders(user.email);
 
-  await page.getByRole("link", { name: "Create set" }).click();
-  await expect(
-    page.getByText("Sets live in folders, and you don't have one yet."),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create set" })).toHaveCount(0);
+  await page.goto("/sets/new");
+  await expect(field(page, "Folder")).toContainText("No folders yet");
+  await field(page, "Title").fill("Drafted");
+  await field(page, "Term 1").fill("one");
+  await field(page, "Definition 1").fill("uno");
+
+  await page.getByRole("button", { name: "New folder" }).click();
+  const dialog = page.getByRole("dialog", { name: "New folder" });
+  await field(page, "Folder name").fill("Fresh");
+  await dialog.getByRole("button", { name: "Create folder" }).click();
+  await expect(dialog).toBeHidden();
+
+  // Still on the form, with the new folder chosen and nothing lost.
+  await expect(page).toHaveURL("/sets/new");
+  await expect(field(page, "Folder").locator("option:checked")).toHaveText(
+    "Fresh",
+  );
+  await expect(field(page, "Title")).toHaveValue("Drafted");
+  await expect(field(page, "Term 1")).toHaveValue("one");
+
+  await page.getByRole("button", { name: "Create set" }).click();
+  await expect(page.getByRole("heading", { name: "Drafted" })).toBeVisible();
+  expect((await getSetByTitle(user.email, "Drafted"))?.folder).toBe("Fresh");
 });

@@ -24,6 +24,21 @@ describe("createUser", () => {
     expect((await findUserForSignIn(email))?.passwordHash).toBe("hash");
   });
 
+  it("gives the new account a default folder", async () => {
+    const user = await createUser({
+      email: uniqueEmail(),
+      name: null,
+      passwordHash: "hash",
+    });
+
+    expect(
+      await db.folder.findMany({
+        where: { userId: user.id },
+        select: { name: true, isDefault: true },
+      }),
+    ).toEqual([{ name: "My sets", isDefault: true }]);
+  });
+
   it("rejects an email that's already registered, in any case", async () => {
     const email = uniqueEmail();
     await createUser({ email, name: null, passwordHash: "hash" });

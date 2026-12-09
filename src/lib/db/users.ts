@@ -1,5 +1,6 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
+import { DEFAULT_FOLDER_NAME } from "@/lib/library/schemas";
 import { db } from "./client";
 
 export class EmailTakenError extends Error {
@@ -27,7 +28,8 @@ export function findUserForSignIn(email: string) {
 }
 
 /**
- * Creates a user from an already-hashed password. Throws EmailTakenError if
+ * Creates a user from an already-hashed password, with their default folder.
+ * Throws EmailTakenError if
  * the email is in use. The unique index decides, so two sign-ups racing for
  * the same email can't both succeed.
  */
@@ -38,7 +40,11 @@ export async function createUser(data: {
 }) {
   try {
     return await db.user.create({
-      data: { ...data, email: normalizeEmail(data.email) },
+      data: {
+        ...data,
+        email: normalizeEmail(data.email),
+        folders: { create: { name: DEFAULT_FOLDER_NAME, isDefault: true } },
+      },
       select: { id: true, email: true, name: true },
     });
   } catch (error) {

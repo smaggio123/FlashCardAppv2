@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addLibrary } from "./db";
+import { addLibrary, removeFolders } from "./db";
 import { expect, test } from "./fixtures";
 import {
   expectFolders,
@@ -41,6 +41,8 @@ test.beforeEach(async ({ page, newUser }) => {
   const user = newUser();
   await signUp(page, user);
   await expectSignedInAs(page, user.name);
+  // These tests are about the folders below and no others.
+  await removeFolders(user.email);
   await addLibrary(user.email, [
     {
       name: "Languages",

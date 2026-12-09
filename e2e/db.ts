@@ -71,6 +71,20 @@ export function addLibrary(email: string, folders: LibrarySpec) {
   });
 }
 
+/**
+ * Removes a user's folders, including the default one, leaving the account as
+ * ones made before default folders existed.
+ */
+export function removeFolders(email: string) {
+  return withClient(async (client) => {
+    await client.query(
+      `DELETE FROM folders USING users u
+        WHERE folders."userId" = u.id AND u.email = $1`,
+      [email],
+    );
+  });
+}
+
 /** Creates a user directly (no sign-in), for "someone else's data" tests. */
 export function createUserDirectly(email: string) {
   return withClient(async (client) => {

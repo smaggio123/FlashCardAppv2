@@ -7,7 +7,6 @@ import {
   field,
   openSidebar,
   signUp,
-  text,
 } from "./helpers";
 
 const folderMenu = (page: Page, name: string) =>
@@ -30,7 +29,7 @@ test("create, rename and delete a folder", async ({ page, newUser }) => {
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/library\/folders\/[^/]+$/);
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
-  await expectFolders(page, ["All0", "History0"]);
+  await expectFolders(page, ["All0", "History0", "My sets0"]);
 
   // Rename: the heading and sidebar both update.
   await folderMenu(page, "History").click();
@@ -44,7 +43,7 @@ test("create, rename and delete a folder", async ({ page, newUser }) => {
   await expect(
     page.getByRole("heading", { name: "World history" }),
   ).toBeVisible();
-  await expectFolders(page, ["All0", "World history0"]);
+  await expectFolders(page, ["All0", "My sets0", "World history0"]);
 
   // Delete: back to All sets with the folder gone.
   await folderMenu(page, "World history").click();
@@ -56,9 +55,7 @@ test("create, rename and delete a folder", async ({ page, newUser }) => {
   await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
 
   await expect(page).toHaveURL("/library");
-  await expectFolders(page, ["All0"]);
-  await openSidebar(page);
-  await expect(text(page, "No folders yet.")).toBeVisible();
+  await expectFolders(page, ["All0", "My sets0"]);
 });
 
 test("deleting a folder also deletes its sets, after confirming", async ({
@@ -91,7 +88,7 @@ test("deleting a folder also deletes its sets, after confirming", async ({
   );
   await deleteDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(deleteDialog).toBeHidden();
-  await expectFolders(page, ["All3", "Languages2", "Science1"]);
+  await expectFolders(page, ["All3", "Languages2", "My sets0", "Science1"]);
 
   // Confirming removes the folder and its sets; the other folder stays.
   await folderMenu(page, "Languages").click();
@@ -99,7 +96,7 @@ test("deleting a folder also deletes its sets, after confirming", async ({
   await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
 
   await expect(page).toHaveURL("/library");
-  await expectFolders(page, ["All1", "Science1"]);
+  await expectFolders(page, ["All1", "My sets0", "Science1"]);
   await expect(
     page.getByRole("list", { name: "Sets" }).getByRole("listitem"),
   ).toHaveText([/Chemical elements/]);
@@ -134,4 +131,20 @@ test("folder names must be unique, ignoring case", async ({
   await field(page, "Folder name").fill("HISTORY");
   await renameDialog.getByRole("button", { name: "Save" }).click();
   await expect(renameDialog.getByText(taken)).toBeVisible();
+});
+
+test("the default folder can be renamed but not deleted", async ({
+  page,
+  newUser,
+}) => {
+  const user = newUser();
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+
+  await openSidebar(page);
+  await page.getByRole("link", { name: /^My sets/ }).click();
+  await expect(page.getByRole("heading", { name: "My sets" })).toBeVisible();
+  await folderMenu(page, "My sets").click();
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });

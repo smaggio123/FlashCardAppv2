@@ -189,6 +189,10 @@ set titles are allowed. The uniqueness is an index on `lower(name)` that
 `unique_folder_names` migration (which first renames any duplicates to
 "Name (2)").
 
+New accounts start with a "My sets" folder, which can be renamed but not
+deleted. Accounts made before it existed don't have one. The set editor has a
+**New folder** button, which keeps what you've typed.
+
 ## Creating and editing sets
 
 `/sets/new` (the **Create set** button in the library top bar) and

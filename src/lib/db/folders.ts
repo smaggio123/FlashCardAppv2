@@ -1,7 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "./client";
-import { NotFoundError, ownedWrite, uniqueName } from "./errors";
+import {
+  DefaultFolderError,
+  NotFoundError,
+  ownedWrite,
+  uniqueName,
+} from "./errors";
 
 /**
  * All of the user's folders, alphabetically, with a count of their sets.
@@ -14,6 +19,7 @@ export const listFolders = cache((userId: string) => {
     select: {
       id: true,
       name: true,
+      isDefault: true,
       _count: { select: { sets: true } },
     },
   });
@@ -26,6 +32,7 @@ export function getFolder(userId: string, folderId: string) {
     select: {
       id: true,
       name: true,
+      isDefault: true,
       sets: {
         orderBy: { title: "asc" },
         select: {
@@ -60,8 +67,16 @@ export function renameFolder(userId: string, folderId: string, name: string) {
   );
 }
 
-/** Deletes the folder and, by cascade, its sets and their pairs. */
+/**
+ * Deletes the folder and, by cascade, its sets and their pairs. The default
+ * folder is refused.
+ */
 export async function deleteFolder(userId: string, folderId: string) {
+  const folder = await db.folder.findFirst({
+    where: { id: folderId, userId },
+    select: { isDefault: true },
+  });
+  if (folder?.isDefault) throw new DefaultFolderError();
   await ownedWrite("Folder", () =>
     db.folder.delete({ where: { id: folderId, userId } }),
   );

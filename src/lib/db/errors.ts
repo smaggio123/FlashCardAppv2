@@ -60,3 +60,11 @@ export async function uniqueName<T>(write: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
+
+/** Thrown on an attempt to delete the folder every account starts with. */
+export class DefaultFolderError extends Error {
+  constructor() {
+    super("The default folder can't be deleted");
+    this.name = "DefaultFolderError";
+  }
+}

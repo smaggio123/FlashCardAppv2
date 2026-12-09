@@ -20,10 +20,7 @@ test("a new user sees an empty library", async ({ page, newUser }) => {
   await signUp(page, user);
   await expectSignedInAs(page, user.name);
 
-  await expectFolders(page, ["All0"]);
-  await openSidebar(page);
-  await expect(text(page, "No folders yet.")).toBeVisible();
-  await closeSidebar(page);
+  await expectFolders(page, ["All0", "My sets0"]);
   await expect(text(page, "No sets yet.")).toBeVisible();
 });
 
@@ -47,7 +44,7 @@ test("the library lists folders in the sidebar and sets in the main area", async
   await page.reload();
 
   // Sidebar: "All" plus each folder, alphabetically, with set counts.
-  await expectFolders(page, ["All3", "Languages2", "Science1"]);
+  await expectFolders(page, ["All3", "Languages2", "My sets0", "Science1"]);
   await openSidebar(page);
   await expect(page.getByRole("link", { name: /^All/ })).toHaveAttribute(
     "aria-current",
