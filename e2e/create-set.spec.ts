@@ -1,0 +1,134 @@
+import type { Page } from "@playwright/test";
+import { addLibrary, getSetByTitle } from "./db";
+import { expect, test } from "./fixtures";
+import { expectSignedInAs, field, signUp, type User } from "./helpers";
+
+const setRows = (page: Page) =>
+  page.getByRole("list", { name: "Sets" }).getByRole("listitem");
+const termRows = (page: Page) =>
+  page.getByRole("list", { name: "Terms" }).getByRole("listitem");
+
+async function fillRow(
+  page: Page,
+  n: number,
+  term: string,
+  definition: string,
+) {
+  await field(page, `Term ${n}`).fill(term);
+  await field(page, `Definition ${n}`).fill(definition);
+}
+
+async function signUpWithFolders(page: Page, user: User) {
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+  const ids = await addLibrary(user.email, [
+    { name: "Languages", sets: [] },
+    { name: "Science", sets: [] },
+  ]);
+  await page.reload();
+  return ids;
+}
+
+test("a set with 3 pairs saves and reloads with the same content", async ({
+  page,
+  newUser,
+}) => {
+  const user = newUser();
+  const folderIds = await signUpWithFolders(page, user);
+
+  // Starting from a folder preselects it.
+  await page.getByRole("link", { name: /^Science/ }).click();
+  await expect(page.getByRole("heading", { name: "Science" })).toBeVisible();
+  await page.getByRole("link", { name: "Create set" }).click();
+  await expect(page).toHaveURL(`/sets/new?folder=${folderIds.Science}`);
+  await expect(field(page, "Folder")).toHaveValue(folderIds.Science);
+
+  await field(page, "Title").fill("Planets");
+  await expect(termRows(page)).toHaveCount(3);
+  await fillRow(page, 1, "Mercury", "Closest planet to the Sun");
+  await fillRow(page, 2, "Venus", "Hottest planet");
+  await fillRow(page, 3, "Earth", "Our home\nThird from the Sun");
+  await page.getByRole("button", { name: "Create set" }).click();
+
+  // Back in the folder, which lists the new set.
+  await expect(page).toHaveURL(`/library/folders/${folderIds.Science}`);
+  await expect(setRows(page)).toHaveText([/Planets\s*3 terms/]);
+  await page.reload();
+  await expect(setRows(page)).toHaveText([/Planets\s*3 terms/]);
+
+  expect(await getSetByTitle(user.email, "Planets")).toEqual({
+    folder: "Science",
+    pairs: [
+      { term: "Mercury", definition: "Closest planet to the Sun" },
+      { term: "Venus", definition: "Hottest planet" },
+      { term: "Earth", definition: "Our home\nThird from the Sun" },
+    ],
+  });
+});
+
+test("adding and removing rows, and fixing errors before saving", async ({
+  page,
+  newUser,
+}) => {
+  const user = newUser();
+  await signUpWithFolders(page, user);
+  await page.getByRole("link", { name: "Create set" }).click();
+  await expect(page).toHaveURL("/sets/new");
+  await expect(field(page, "Folder")).toHaveValue(/.+/);
+
+  // Nothing filled in: every problem is reported, nothing is saved.
+  await page.getByRole("button", { name: "Create set" }).click();
+  // (Next's route announcer is also role="alert", so match by text.)
+  await expect(
+    page.getByText("Add at least one term and definition.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Enter a title.")).toBeVisible();
+
+  // Add term appends a row and puts the cursor in it.
+  await page.getByRole("button", { name: "Add term" }).click();
+  await expect(termRows(page)).toHaveCount(4);
+  await expect(field(page, "Term 4")).toBeFocused();
+
+  await field(page, "Title").fill("Numbers");
+  await fillRow(page, 1, "un", "one");
+  await field(page, "Term 2").fill("deux"); // no definition
+  await fillRow(page, 4, "trois", "three");
+  await page.getByRole("button", { name: "Create set" }).click();
+
+  // The half-filled row is flagged; the typed text and title stay.
+  await expect(termRows(page).nth(1)).toContainText(
+    "Add a definition, or clear this row.",
+  );
+  await expect(field(page, "Title")).toHaveValue("Numbers");
+  await expect(field(page, "Term 1")).toHaveValue("un");
+
+  // Removing the row above keeps the error on the right row.
+  await page.getByRole("button", { name: "Remove row 1" }).click();
+  await expect(termRows(page)).toHaveCount(3);
+  await expect(termRows(page).nth(0)).toContainText(
+    "Add a definition, or clear this row.",
+  );
+  await field(page, "Definition 1").fill("two");
+  await page.getByRole("button", { name: "Create set" }).click();
+
+  await expect(page).toHaveURL(/\/library\/folders\//);
+  expect((await getSetByTitle(user.email, "Numbers"))?.pairs).toEqual([
+    { term: "deux", definition: "two" },
+    { term: "trois", definition: "three" },
+  ]);
+});
+
+test("a user without folders is asked to create one first", async ({
+  page,
+  newUser,
+}) => {
+  const user = newUser();
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+
+  await page.getByRole("link", { name: "Create set" }).click();
+  await expect(
+    page.getByText("Sets live in folders, and you don't have one yet."),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create set" })).toHaveCount(0);
+});

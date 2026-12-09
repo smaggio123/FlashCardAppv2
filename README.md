@@ -173,6 +173,16 @@ The proxy only checks that the cookie exists, without querying the database
 server actions still check the session for real, so a stale or made-up
 cookie gets no further than the proxy.
 
+## Creating sets
+
+`/sets/new` (the **Create set** button in the library top bar) has a title,
+a folder picker, and term/definition rows with add and remove buttons. From
+a folder page the button preselects that folder. Rows left completely blank
+are skipped; a row with only a term or only a definition is flagged. Text is
+trimmed, and line breaks in definitions are stored as `\n` (browsers send
+`\r\n`). Validation lives in `src/lib/library/set-form.ts` (unit tested), and
+saving goes back to the set's folder.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current
@@ -207,6 +217,8 @@ src/components/auth/ Sign-up, login and logout UI
 src/components/library/ Library sidebar folder list, set list, folder dialogs
 src/lib/library/    Library server actions and form schemas
 src/app/library/    Library: layout (sidebar, top bar), All sets, folder pages
+src/app/sets/       Set pages: /sets/new (create); edit, overview and study modes later
+src/components/sets/ The set editor
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
 src/lib/db/         Data-access layer (the only code that queries Prisma)
 src/lib/auth/       Auth server actions, form schemas, password hashing, session helpers

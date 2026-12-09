@@ -78,3 +78,25 @@ export function createUserDirectly(email: string) {
     return { email };
   });
 }
+
+/** A set's folder name and pairs in order, read straight from the database. */
+export function getSetByTitle(email: string, title: string) {
+  return withClient(async (client) => {
+    const { rows: sets } = await client.query<{ id: string; folder: string }>(
+      `SELECT s.id, f.name AS folder
+         FROM sets s JOIN folders f ON f.id = s."folderId"
+         JOIN users u ON u.id = f."userId"
+        WHERE u.email = $1 AND s.title = $2`,
+      [email, title],
+    );
+    if (sets.length !== 1) return null;
+    const { rows: pairs } = await client.query<{
+      term: string;
+      definition: string;
+    }>(
+      `SELECT term, definition FROM pairs WHERE "setId" = $1 ORDER BY position`,
+      [sets[0].id],
+    );
+    return { folder: sets[0].folder, pairs };
+  });
+}

@@ -1,13 +1,12 @@
-import { Plus } from "lucide-react";
 import { Suspense } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { CreateSetLink } from "@/components/library/create-set-link";
 import { NewFolderButton } from "@/components/library/folder-dialogs";
 import { FolderNav } from "@/components/library/folder-nav";
 import {
   LibrarySearchInput,
   LibrarySearchProvider,
 } from "@/components/library/library-search";
-import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { listFolders } from "@/lib/db/folders";
 
@@ -32,10 +31,7 @@ export default function LibraryLayout({
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center gap-3 border-b px-6 py-3">
             <LibrarySearchInput />
-            {/* The create-set page arrives in step 4.1. */}
-            <Button className="ml-auto" disabled>
-              <Plus aria-hidden /> Create set
-            </Button>
+            <CreateSetLink className="ml-auto" />
           </header>
           <main className="flex-1 p-6">{children}</main>
         </div>

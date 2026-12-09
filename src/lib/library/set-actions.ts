@@ -1,15 +1,55 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/db/errors";
-import { deleteSet, moveSet, renameSet } from "@/lib/db/sets";
+import { createSet, deleteSet, moveSet, renameSet } from "@/lib/db/sets";
 import { formText, type ActionResult, type NameFormState } from "./form-state";
 import { refreshLibrary } from "./refresh";
 import { setTitleSchema } from "./schemas";
+import { parseSetForm, type SetFormErrors } from "./set-form";
 
 // Also covers another user's set or folder: the data layer treats those
 // exactly like missing ones.
 const GONE = "This set or folder no longer exists.";
+
+export type SetEditorState = { errors: SetFormErrors } | undefined;
+
+/** Reads the set editor's fields: rows arrive as repeated term/definition. */
+function readSetForm(formData: FormData) {
+  const all = (field: string) =>
+    formData
+      .getAll(field)
+      .map((value) => (typeof value === "string" ? value : ""));
+  return {
+    title: formText(formData, "title"),
+    folderId: formText(formData, "folderId"),
+    terms: all("term"),
+    definitions: all("definition"),
+  };
+}
+
+/** Saves a new set, then shows it in its folder. */
+export async function createSetAction(
+  _previous: SetEditorState,
+  formData: FormData,
+): Promise<SetEditorState> {
+  const user = await requireUser("/sets/new");
+  const parsed = parseSetForm(readSetForm(formData));
+  if (!parsed.ok) return { errors: parsed.errors };
+
+  const { title, folderId, pairs } = parsed.data;
+  try {
+    await createSet(user.id, folderId, { title, pairs });
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      return { errors: { folderId: "That folder no longer exists." } };
+    }
+    throw error;
+  }
+  refreshLibrary();
+  redirect(`/library/folders/${folderId}`);
+}
 
 export async function renameSetAction(
   _previous: NameFormState,

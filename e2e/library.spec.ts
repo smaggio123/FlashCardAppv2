@@ -59,11 +59,11 @@ test("the library lists folders in the sidebar and sets in the main area", async
     setRows(page).filter({ hasText: "Spanish numbers" }),
   ).toContainText("1 term · Languages");
 
-  // Top bar from the wireframe (search and create are wired up later).
+  // Top bar from the wireframe: search and the link to create a set.
   await expect(
     page.getByRole("searchbox", { name: "Search sets" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create set" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create set" })).toBeVisible();
 
   // Picking a folder shows only its sets.
   await page.getByRole("link", { name: /^Languages/ }).click();
