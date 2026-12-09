@@ -1,10 +1,13 @@
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Suspense } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { NewFolderButton } from "@/components/library/folder-dialogs";
 import { FolderNav } from "@/components/library/folder-nav";
+import {
+  LibrarySearchInput,
+  LibrarySearchProvider,
+} from "@/components/library/library-search";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { requireUser } from "@/lib/auth/session";
 import { listFolders } from "@/lib/db/folders";
 
@@ -25,29 +28,18 @@ export default function LibraryLayout({
         </Suspense>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b px-6 py-3">
-          <div className="relative max-w-md flex-1">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            {/* Filtering as you type arrives in step 3.4. */}
-            <Input
-              type="search"
-              aria-label="Search sets"
-              placeholder="Search sets"
-              className="pl-8"
-              disabled
-            />
-          </div>
-          {/* The create-set page arrives in step 4.1. */}
-          <Button className="ml-auto" disabled>
-            <Plus aria-hidden /> Create set
-          </Button>
-        </header>
-        <main className="flex-1 p-6">{children}</main>
-      </div>
+      <LibrarySearchProvider>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex items-center gap-3 border-b px-6 py-3">
+            <LibrarySearchInput />
+            {/* The create-set page arrives in step 4.1. */}
+            <Button className="ml-auto" disabled>
+              <Plus aria-hidden /> Create set
+            </Button>
+          </header>
+          <main className="flex-1 p-6">{children}</main>
+        </div>
+      </LibrarySearchProvider>
     </div>
   );
 }

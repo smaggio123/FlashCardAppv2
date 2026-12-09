@@ -63,7 +63,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
   - _Done when:_ Playwright test creates, renames, and deletes a folder.
 - [x] **3.3 Set list actions.** Per-set menu: move to folder, rename, delete.
   - _Done when:_ moving a set updates the list without a page reload.
-- [ ] **3.4 Search.** Filters sets by title as you type.
+- [x] **3.4 Search.** Filters sets by title as you type.
   - _Done when:_ a unit test covers the filter, and the UI updates on input.
 
 ## Phase 4: Sets and editing

@@ -173,6 +173,15 @@ The proxy only checks that the cookie exists, without querying the database
 server actions still check the session for real, so a stale or made-up
 cookie gets no further than the proxy.
 
+## Library search
+
+The search box in the library's top bar filters the sets on the current
+page (All sets or one folder) as you type. It runs in the browser over the
+sets the page already loaded, so there is no request per keystroke. A set
+matches when its title contains every word typed, in any order, ignoring
+case and accents (`src/lib/library/filter-sets.ts`, with unit tests). The
+query stays when you switch folders; Escape clears it.
+
 ## Data access
 
 Server code reads and writes data only through `src/lib/db/` (folders, sets,
