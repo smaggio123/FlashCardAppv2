@@ -266,3 +266,25 @@ describe("grading matches the study modes", () => {
     ).toBe(true);
   });
 });
+
+describe("restart", () => {
+  it("starts the same questions again with no answers", () => {
+    let state = startTestRun([questions[0], questions[1]]);
+    state = run(state, {
+      type: "answer",
+      answer: { type: "trueFalse", value: true },
+    });
+    state = run(state, next);
+    state = run(state, {
+      type: "answer",
+      answer: { type: "multipleChoice", choice: 1 },
+    });
+    state = run(state, next);
+    expect(isTestFinished(state)).toBe(true);
+    const again = run(state, { type: "restart" });
+    expect(again.questions).toBe(state.questions);
+    expect(again.position).toBe(0);
+    expect(again.answers).toEqual([null, null]);
+    expect(isTestFinished(again)).toBe(false);
+  });
+});

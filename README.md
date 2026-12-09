@@ -305,18 +305,24 @@ the questions and shows them one at a time.
 
 Each question has **Previous** and **Next**; Next waits until you've
 answered, and you can go back and change an answer. Nothing is marked while
-you answer (the last question's button is **Finish test**). The finish
-screen only counts the questions you answered: scores and a review come in
-step 6.4. True/false shows a term with a definition and asks whether they
+you answer (the last question's button is **Finish test**). True/false shows a term with a definition and asks whether they
 match. Multiple choice shows a term with four definitions to choose from.
 Written shows a definition and a box to type its term in (Enter moves on; a
 blank box doesn't count as answered). Matching is the Matching mode board
 for up to 4 pairs, with the same rules (a wrong pair flashes red, the
 mistakes are counted); it counts as answered once every pair is made, and
-going back to it shows its result instead of replaying it. Written answers
-will be marked with the same comparison Learn and Written use, and a matching
-question is right when it had no wrong pairs. The Matching mode board is
+going back to it shows its result instead of replaying it. The Matching mode board is
 shared (`matching-board.tsx`), so the two always look and play alike.
+
+**Results.** Finishing shows the score (a percentage and "N of M right")
+and a review of every question: what you answered, and the right answer
+for the ones you missed. **Try again** repeats the same questions with no
+answers; **Back to settings** makes a new test. Each question is worth one
+point, graded in `src/lib/study/test-score.ts` (pure and unit-tested):
+true/false by whether the statement was true, multiple choice by the picked
+definition belonging to the term, written by the same comparison Learn and
+Written use (case, spacing and accents ignored), and matching right only if
+it had no wrong pairs. Results aren't saved; leaving the page loses them.
 
 The generator is in `src/lib/study/test-generator.ts` and the answering
 flow in `src/lib/study/test-run.ts` (both unit-tested). The generator

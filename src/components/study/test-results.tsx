@@ -1,0 +1,199 @@
+import { ArrowLeft, Check, RotateCcw, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { QUESTION_TYPES } from "@/lib/study/test-generator";
+import type { QuestionResult, TestScore } from "@/lib/study/test-score";
+import { cn } from "@/lib/utils";
+import type { Flashcard } from "./flashcard-deck";
+
+/**
+ * The end of a test: the score, then every question with what was
+ * answered and what was right (scoring is in src/lib/study/test-score.ts).
+ */
+export function TestResults({
+  score,
+  cards,
+  onRetry,
+  onExit,
+}: {
+  score: TestScore;
+  cards: Flashcard[];
+  /** The same questions again. */
+  onRetry: () => void;
+  /** Back to the settings, for a new test. */
+  onExit: () => void;
+}) {
+  const { correct, total, percent } = score;
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-4 rounded-xl border bg-card p-6">
+        <h2 className="text-xl font-semibold">Test finished</h2>
+        <p className="text-4xl font-semibold tabular-nums">{percent}%</p>
+        <p role="status">
+          You got {correct} of {total} {total === 1 ? "question" : "questions"}{" "}
+          right.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button autoFocus onClick={onRetry}>
+            <RotateCcw aria-hidden /> Try again
+          </Button>
+          <Button variant="outline" onClick={onExit}>
+            <ArrowLeft aria-hidden /> Back to settings
+          </Button>
+        </div>
+      </div>
+
+      <section aria-labelledby="review-heading" className="grid gap-3">
+        <h2 id="review-heading" className="text-lg font-semibold">
+          Review
+        </h2>
+        <ol className="grid gap-3">
+          {score.results.map((result, i) => (
+            <li key={i}>
+              <ReviewItem number={i + 1} result={result} cards={cards} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+function ReviewItem({
+  number,
+  result,
+  cards,
+}: {
+  number: number;
+  result: QuestionResult;
+  cards: Flashcard[];
+}) {
+  const { question, answer, correct } = result;
+  const typeName = QUESTION_TYPES.find((t) => t.type === question.type)!.name;
+  const lines: { label: string; text: string }[] = [];
+
+  switch (question.type) {
+    case "trueFalse":
+      lines.push(
+        { label: "Term", text: cards[question.card].term },
+        { label: "Shown definition", text: cards[question.shown].definition },
+        {
+          label: "Your answer",
+          text:
+            answer?.type === "trueFalse"
+              ? answer.value
+                ? "True"
+                : "False"
+              : "No answer",
+        },
+      );
+      if (!correct) {
+        lines.push({
+          label: "Correct answer",
+          text: question.isTrue
+            ? "True"
+            : `False (it means “${cards[question.card].definition}”)`,
+        });
+      }
+      break;
+    case "multipleChoice":
+      lines.push(
+        { label: "Term", text: cards[question.card].term },
+        {
+          label: "Your answer",
+          text:
+            answer?.type === "multipleChoice"
+              ? cards[answer.choice].definition
+              : "No answer",
+        },
+      );
+      if (!correct) {
+        lines.push({
+          label: "Correct answer",
+          text: cards[question.card].definition,
+        });
+      }
+      break;
+    case "written": {
+      const prompt = question.answerWith === "term" ? "definition" : "term";
+      lines.push(
+        {
+          label: prompt === "term" ? "Term" : "Definition",
+          text: cards[question.card][prompt],
+        },
+        {
+          label: "Your answer",
+          text:
+            answer?.type === "written" && answer.text.trim() !== ""
+              ? answer.text
+              : "No answer",
+        },
+      );
+      if (!correct) {
+        lines.push({
+          label: "Correct answer",
+          text: cards[question.card][question.answerWith],
+        });
+      }
+      break;
+    }
+    case "matching": {
+      const mistakes = answer?.type === "matching" ? answer.mistakes : null;
+      lines.push({
+        label: "Result",
+        text:
+          mistakes === null
+            ? "No answer"
+            : mistakes === 0
+              ? "All pairs matched with no mistakes"
+              : `All pairs matched, with ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"}`,
+      });
+      lines.push({
+        label: "Pairs",
+        text: question.cards
+          .map((card) => `${cards[card].term} = ${cards[card].definition}`)
+          .join("\n"),
+      });
+      break;
+    }
+  }
+
+  return (
+    <article
+      aria-label={`Question ${number}: ${correct ? "correct" : "incorrect"}`}
+      className={cn(
+        "grid gap-2 rounded-xl border bg-card p-4",
+        correct ? "border-green-600/40" : "border-destructive/40",
+      )}
+    >
+      <header className="flex items-center justify-between gap-2 text-sm">
+        <span className="font-medium">
+          Question {number}{" "}
+          <span className="font-normal text-muted-foreground">
+            · {typeName}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 font-medium",
+            correct ? "text-green-700" : "text-destructive",
+          )}
+        >
+          {correct ? (
+            <Check className="size-4" aria-hidden />
+          ) : (
+            <X className="size-4" aria-hidden />
+          )}
+          {correct ? "Correct" : "Incorrect"}
+        </span>
+      </header>
+      <dl className="grid gap-1 text-sm">
+        {lines.map(({ label, text }) => (
+          <div key={label} className="grid gap-0.5 sm:grid-cols-[9rem_1fr]">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="break-words whitespace-pre-line">{text}</dd>
+          </div>
+        ))}
+      </dl>
+    </article>
+  );
+}

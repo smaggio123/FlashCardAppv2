@@ -12,23 +12,24 @@ import {
 } from "@/lib/study/matching";
 import {
   type Answer,
-  answeredCount,
   currentQuestion,
   isAnswered,
   startTestRun,
   testRunReducer,
 } from "@/lib/study/test-run";
 import { QUESTION_TYPES, type Question } from "@/lib/study/test-generator";
+import { scoreTest } from "@/lib/study/test-score";
 import { promptSide } from "@/lib/study/written";
 import { cn } from "@/lib/utils";
 import { answerInputProps } from "./answer-parts";
 import type { Flashcard } from "./flashcard-deck";
 import { MatchingBoard, NOT_A_MATCH } from "./matching-board";
+import { TestResults } from "./test-results";
 
 /**
  * Taking a test, one question at a time (see src/lib/study/test-run.ts).
  * Nothing is marked while answering (matching questions aside, which
- * play like Matching mode); scoring and review come in plan step 6.4.
+ * play like Matching mode); the end shows the score and a review.
  */
 export function TestRunner({
   questions,
@@ -46,22 +47,12 @@ export function TestRunner({
 
   if (!question) {
     return (
-      <div className="grid gap-4 rounded-xl border bg-card p-6">
-        <h2 className="text-xl font-semibold">Test finished</h2>
-        <p role="status">
-          You answered {answeredCount(state)} of {questions.length}{" "}
-          {questions.length === 1 ? "question" : "questions"}. Scores and a
-          review of each question come in a later step.
-        </p>
-        <Button
-          variant="outline"
-          autoFocus
-          className="justify-self-start"
-          onClick={onExit}
-        >
-          <ArrowLeft aria-hidden /> Back to settings
-        </Button>
-      </div>
+      <TestResults
+        score={scoreTest(questions, state.answers, cards)}
+        cards={cards}
+        onRetry={() => dispatch({ type: "restart" })}
+        onExit={onExit}
+      />
     );
   }
 

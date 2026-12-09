@@ -31,7 +31,11 @@ export type TestRunState = {
 };
 
 export type TestRunAction =
-  { type: "answer"; answer: Answer } | { type: "next" } | { type: "previous" };
+  | { type: "answer"; answer: Answer }
+  | { type: "next" }
+  | { type: "previous" }
+  /** Take the same questions again, with no answers. */
+  | { type: "restart" };
 
 export function startTestRun(questions: Question[]): TestRunState {
   return { questions, position: 0, answers: questions.map(() => null) };
@@ -122,5 +126,7 @@ export function testRunReducer(
     case "previous":
       if (state.position === 0) return state;
       return { ...state, position: state.position - 1 };
+    case "restart":
+      return startTestRun(state.questions);
   }
 }

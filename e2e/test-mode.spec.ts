@@ -136,7 +136,7 @@ test("choose a mix, then answer all four kinds of question", async ({
   });
 
   await expect(
-    page.getByText("You answered 9 of 9 questions.", { exact: false }),
+    page.getByRole("heading", { name: "Test finished" }),
   ).toBeVisible();
 
   // Back to settings, with the same counts.
@@ -181,7 +181,7 @@ test("written questions: a blank answer doesn't count, and Enter moves on", asyn
   await box.fill("Term 5");
   await page.keyboard.press("Enter");
   await expect(
-    page.getByText("You answered 2 of 2 questions.", { exact: false }),
+    page.getByRole("heading", { name: "Test finished" }),
   ).toBeVisible();
 });
 
@@ -227,7 +227,7 @@ test("matching questions play like Matching mode and record their mistakes", asy
   await matchAll(page);
   await next(page).click();
   await expect(
-    page.getByText("You answered 2 of 2 questions.", { exact: false }),
+    page.getByRole("heading", { name: "Test finished" }),
   ).toBeVisible();
 });
 
@@ -266,7 +266,7 @@ test("a finished matching question shows its result when you go back", async ({
   await expect(header(page)).toHaveText("Question 2 of 2");
   await next(page).click();
   await expect(
-    page.getByText("You answered 2 of 2 questions.", { exact: false }),
+    page.getByRole("heading", { name: "Test finished" }),
   ).toBeVisible();
 });
 
@@ -293,7 +293,7 @@ test("answers can be changed by going back", async ({ page, newUser }) => {
   await choose(page, "True");
   await next(page).click();
   await expect(
-    page.getByText("You answered 2 of 2 questions.", { exact: false }),
+    page.getByRole("heading", { name: "Test finished" }),
   ).toBeVisible();
 });
 
@@ -348,6 +348,140 @@ test("a one-pair set can only be tested with written questions", async ({
   await expect(next(page)).toHaveText("Finish test");
   await page.keyboard.press("Enter");
   await expect(
-    page.getByText("You answered 1 of 1 question.", { exact: false }),
+    page.getByRole("heading", { name: "Test finished" }),
   ).toBeVisible();
+});
+
+/**
+ * Answer the question on screen, rightly or wrongly. The set's cards are
+ * "Term N" / "Definition N", so what's right can be read off the screen.
+ */
+async function answerQuestion(page: Page, right: boolean) {
+  const number = (text: string | null) => text!.replace(/^\D+/, "");
+  if (await page.getByText("Choose its definition").isVisible()) {
+    const term = await page
+      .getByRole("region", { name: "Term" })
+      .locator("p")
+      .textContent();
+    const rightLabel = `Definition ${number(term)}`;
+    const options = await choices(page).allTextContents();
+    const pick = right ? rightLabel : options.find((o) => o !== rightLabel)!;
+    await choose(page, pick);
+  } else if (
+    await page.getByText("Does this definition match the term?").isVisible()
+  ) {
+    const [term, definition] = await page
+      .getByRole("region", { name: "Statement" })
+      .locator("p")
+      .allTextContents();
+    const isTrue = number(term) === number(definition);
+    await choose(page, isTrue === right ? "True" : "False");
+  } else if (
+    await page.getByText("Match each term with its definition").isVisible()
+  ) {
+    if (!right) {
+      const [first, second] = (
+        await terms(page).getByRole("button").allTextContents()
+      ).map((name) => number(name));
+      await terms(page)
+        .getByRole("button", { name: `Term ${first}`, exact: true })
+        .click();
+      await definitions(page)
+        .getByRole("button", { name: `Definition ${second}`, exact: true })
+        .click();
+      // The wrong pair leaves that definition selected; make its pair.
+      await terms(page)
+        .getByRole("button", { name: `Term ${second}`, exact: true })
+        .click();
+    }
+    await matchAll(page);
+  } else {
+    const definition = await page
+      .getByRole("region", { name: "Definition" })
+      .locator("p")
+      .textContent();
+    await page
+      .getByLabel("Type the term")
+      .fill(right ? `Term ${number(definition)}` : "no idea");
+  }
+  await next(page).click();
+}
+
+const MIX = {
+  "True / false": 2,
+  "Multiple choice": 2,
+  Matching: 1,
+  Written: 2,
+};
+
+test("a perfect test scores 100% and every question is marked correct", async ({
+  page,
+  newUser,
+}) => {
+  await openTest(page, newUser(), 8);
+  await startWith(page, MIX);
+  for (let n = 0; n < 7; n++) await answerQuestion(page, true);
+
+  await expect(
+    page.getByRole("heading", { name: "Test finished" }),
+  ).toBeVisible();
+  await expect(page.getByText("100%")).toBeVisible();
+  await expect(status(page)).toHaveText("You got 7 of 7 questions right.");
+  const review = page.getByRole("article");
+  await expect(review).toHaveCount(7);
+  await expect(page.getByRole("article", { name: /: correct$/ })).toHaveCount(
+    7,
+  );
+  await expect(page.getByText("Correct answer")).toHaveCount(0);
+});
+
+test("wrong answers are scored and shown with the right answers", async ({
+  page,
+  newUser,
+}) => {
+  await openTest(page, newUser(), 8);
+  await startWith(page, MIX);
+  // Right, wrong, right, wrong, ... across the seven questions: 4 right.
+  for (let n = 0; n < 7; n++) await answerQuestion(page, n % 2 === 0);
+
+  await expect(status(page)).toHaveText("You got 4 of 7 questions right.");
+  await expect(page.getByText("57%")).toBeVisible();
+  const incorrect = page.getByRole("article", { name: /: incorrect$/ });
+  await expect(incorrect).toHaveCount(3);
+  await expect(page.getByRole("article", { name: /: correct$/ })).toHaveCount(
+    4,
+  );
+
+  // Each wrong question says what it should have been (matching shows its
+  // mistakes and pairs instead).
+  for (const article of await incorrect.all()) {
+    const text = (await article.textContent()) ?? "";
+    expect(text).toMatch(/Correct answer|All pairs matched, with 1 mistake/);
+  }
+});
+
+test("try again repeats the same questions with a fresh score", async ({
+  page,
+  newUser,
+}) => {
+  await openTest(page, newUser(), 8);
+  await startWith(page, { "True / false": 3 });
+  for (let n = 0; n < 3; n++) await answerQuestion(page, false);
+  await expect(status(page)).toHaveText("You got 0 of 3 questions right.");
+  await expect(page.getByText("0%")).toBeVisible();
+  const statements = await page.getByText(/^Term \d+$/).allTextContents();
+
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(header(page)).toHaveText("Question 1 of 3");
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(next(page)).toBeDisabled();
+  for (let n = 0; n < 3; n++) await answerQuestion(page, true);
+  await expect(status(page)).toHaveText("You got 3 of 3 questions right.");
+  await expect(page.getByText("100%")).toBeVisible();
+  // The review lists the same terms in the same order.
+  const again = await page.getByText(/^Term \d+$/).allTextContents();
+  expect(again).toEqual(statements);
+
+  await page.getByRole("button", { name: "Back to settings" }).click();
+  await expect(field(page, "True / false")).toHaveValue("3");
 });
