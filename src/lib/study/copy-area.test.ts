@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import {
   type CopyAreaAction,
   type CopyAreaState,
-  HIDE_MS,
+  DEFAULT_SECONDS,
+  MAX_SECONDS,
+  MIN_SECONDS,
   copyAreaReducer,
+  isDefinitionShown,
   isDone,
-  isTermShown,
   msUntilShown,
+  secondsLeft,
+  parseSeconds,
   startCopyArea,
 } from "./copy-area";
+
+const HIDE_MS = DEFAULT_SECONDS * 1000;
 
 const key = (now: number, correct = false): CopyAreaAction => ({
   type: "type",
@@ -16,66 +22,89 @@ const key = (now: number, correct = false): CopyAreaAction => ({
   now,
 });
 const expire = (now: number): CopyAreaAction => ({ type: "expire", now });
+const show: CopyAreaAction = { type: "show" };
 const next: CopyAreaAction = { type: "next" };
 
 const run = (state: CopyAreaState, ...actions: CopyAreaAction[]) =>
   actions.reduce(copyAreaReducer, state);
 
 describe("copyAreaReducer timer", () => {
-  it("shows the term until the user types", () => {
+  it("shows the definition until the user types", () => {
     const state = startCopyArea(2);
-    expect(isTermShown(state)).toBe(true);
+    expect(isDefinitionShown(state)).toBe(true);
     expect(msUntilShown(state, 0)).toBeNull();
   });
 
-  it("hides the term on a keystroke and starts the timer", () => {
+  it("hides the definition on a keystroke and starts the countdown", () => {
     const state = run(startCopyArea(2), key(1000));
-    expect(isTermShown(state)).toBe(false);
+    expect(isDefinitionShown(state)).toBe(false);
     expect(msUntilShown(state, 1000)).toBe(HIDE_MS);
     expect(msUntilShown(state, 1500)).toBe(HIDE_MS - 500);
   });
 
-  it("resets the timer on each keystroke", () => {
+  it("resets the countdown on each keystroke", () => {
     const state = run(startCopyArea(2), key(1000), key(2000));
     expect(state.hiddenUntil).toBe(2000 + HIDE_MS);
-    // The first keystroke's deadline passing doesn't show the term.
+    // The first keystroke's deadline passing doesn't show the definition.
     const later = run(state, expire(1000 + HIDE_MS));
     expect(later).toBe(state);
-    expect(isTermShown(later)).toBe(false);
+    expect(isDefinitionShown(later)).toBe(false);
   });
 
-  it("shows the term again when the timer runs out", () => {
+  it("shows the definition again when the countdown runs out", () => {
     const hidden = run(startCopyArea(2), key(1000));
     expect(run(hidden, expire(1000 + HIDE_MS - 1))).toBe(hidden);
     const shown = run(hidden, expire(1000 + HIDE_MS));
-    expect(isTermShown(shown)).toBe(true);
-    expect(msUntilShown(shown, 5000)).toBeNull();
+    expect(isDefinitionShown(shown)).toBe(true);
+    expect(msUntilShown(shown, 9000)).toBeNull();
     // Never negative, if the check comes late.
-    expect(msUntilShown(hidden, 9999)).toBe(0);
+    expect(msUntilShown(hidden, 99999)).toBe(0);
   });
 
-  it("hides the term again on the next keystroke after it showed", () => {
-    const state = run(startCopyArea(2), key(0), expire(HIDE_MS), key(5000));
-    expect(isTermShown(state)).toBe(false);
-    expect(state.hiddenUntil).toBe(5000 + HIDE_MS);
+  it("hides it again on the next keystroke after it showed", () => {
+    const state = run(startCopyArea(2), key(0), expire(HIDE_MS), key(9000));
+    expect(isDefinitionShown(state)).toBe(false);
+    expect(state.hiddenUntil).toBe(9000 + HIDE_MS);
+  });
+
+  it("Show brings the definition back straight away", () => {
+    const shown = run(startCopyArea(2), key(0), show);
+    expect(isDefinitionShown(shown)).toBe(true);
+    expect(run(shown, show)).toBe(shown);
+    expect(isDefinitionShown(run(shown, key(100)))).toBe(false);
+  });
+});
+
+describe("secondsLeft", () => {
+  it("counts down whole seconds, rounding up", () => {
+    const state = run(startCopyArea(1), key(0));
+    expect(secondsLeft(state, 0)).toBe(5);
+    expect(secondsLeft(state, 1)).toBe(5);
+    expect(secondsLeft(state, 1000)).toBe(4);
+    expect(secondsLeft(state, HIDE_MS - 1)).toBe(1);
+    expect(secondsLeft(state, HIDE_MS)).toBe(0);
+  });
+
+  it("shows the full length while the definition is showing", () => {
+    expect(secondsLeft(startCopyArea(1), 1234)).toBe(HIDE_MS / 1000);
   });
 });
 
 describe("copyAreaReducer correct answers", () => {
-  it("shows the term and stops the timer once it's typed correctly", () => {
+  it("shows the definition and stops the countdown on a match", () => {
     const state = run(startCopyArea(2), key(0), key(100, true));
     expect(state.correct).toBe(true);
-    expect(isTermShown(state)).toBe(true);
+    expect(isDefinitionShown(state)).toBe(true);
     expect(msUntilShown(state, 200)).toBeNull();
   });
 
-  it("ignores typing after a correct answer", () => {
-    const correct = run(startCopyArea(2), key(0, true));
-    expect(run(correct, key(100))).toBe(correct);
-    expect(run(correct, expire(HIDE_MS * 2))).toBe(correct);
+  it("breaking the match hides it again", () => {
+    const state = run(startCopyArea(2), key(0, true), key(100));
+    expect(state.correct).toBe(false);
+    expect(state.hiddenUntil).toBe(100 + HIDE_MS);
   });
 
-  it("moves on only after a correct answer", () => {
+  it("submits only a match", () => {
     const typing = run(startCopyArea(2), key(0));
     expect(run(typing, next)).toBe(typing);
     const moved = run(typing, key(100, true), next);
@@ -84,6 +113,7 @@ describe("copyAreaReducer correct answers", () => {
       position: 1,
       hiddenUntil: null,
       correct: false,
+      seconds: DEFAULT_SECONDS,
     });
   });
 
@@ -92,5 +122,65 @@ describe("copyAreaReducer correct answers", () => {
     expect(isDone(done)).toBe(true);
     expect(run(done, key(2))).toBe(done);
     expect(run(done, { type: "restart" })).toEqual(startCopyArea(2));
+  });
+});
+
+describe("countdown length", () => {
+  it("starts at the default, or a given length", () => {
+    expect(startCopyArea(2).seconds).toBe(DEFAULT_SECONDS);
+    expect(startCopyArea(2, 12).seconds).toBe(12);
+  });
+
+  it("stops a running countdown, and uses the new length from the next keystroke", () => {
+    const hidden = run(startCopyArea(2), key(0));
+    const changed = run(hidden, { type: "setSeconds", seconds: 10 });
+    expect(isDefinitionShown(changed)).toBe(true);
+    expect(secondsLeft(changed, 500)).toBe(10);
+    const typed = run(changed, key(1000));
+    expect(typed.hiddenUntil).toBe(11000);
+    expect(secondsLeft(typed, 1000)).toBe(10);
+    // Saving the same length also stops it; with nothing running, it's a no-op.
+    const same = run(hidden, { type: "setSeconds", seconds: DEFAULT_SECONDS });
+    expect(isDefinitionShown(same)).toBe(true);
+    expect(run(same, { type: "setSeconds", seconds: DEFAULT_SECONDS })).toBe(
+      same,
+    );
+  });
+
+  it("keeps the length within the limits, in whole seconds", () => {
+    const set = (seconds: number) =>
+      run(startCopyArea(1), { type: "setSeconds", seconds }).seconds;
+    expect(set(0)).toBe(MIN_SECONDS);
+    expect(set(-3)).toBe(MIN_SECONDS);
+    expect(set(999)).toBe(MAX_SECONDS);
+    expect(set(7.6)).toBe(8);
+    expect(set(Number.NaN)).toBe(DEFAULT_SECONDS);
+  });
+
+  it("keeps the length when starting over", () => {
+    const state = run(
+      startCopyArea(1),
+      { type: "setSeconds", seconds: 9 },
+      key(0, true),
+      next,
+      { type: "restart" },
+    );
+    expect(state).toEqual(startCopyArea(1, 9));
+  });
+});
+
+describe("parseSeconds", () => {
+  it("reads a number, clamped and rounded", () => {
+    expect(parseSeconds("8")).toBe(8);
+    expect(parseSeconds(" 2.4 ")).toBe(2);
+    expect(parseSeconds("0")).toBe(MIN_SECONDS);
+    expect(parseSeconds("500")).toBe(MAX_SECONDS);
+  });
+
+  it("is null for anything that isn't a number", () => {
+    expect(parseSeconds(null)).toBeNull();
+    expect(parseSeconds("")).toBeNull();
+    expect(parseSeconds("  ")).toBeNull();
+    expect(parseSeconds("ten")).toBeNull();
   });
 });

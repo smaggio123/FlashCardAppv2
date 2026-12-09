@@ -252,14 +252,23 @@ Written share their progress line, feedback box and results screen
 
 ## Copy Area mode
 
-`/sets/[setId]/study/copy-area` shows each term (with its definition
-underneath) for you to type out. The term hides as soon as you type, and
-each keystroke restarts a 1.5-second timer; when you pause that long, the
-term shows again so you can look. Once the box matches (case and extra
-spaces aside), its border turns green, the term stays shown, and **Next**
-(or **Enter**) moves on. The timer is a pure reducer that takes the time
-as input, in `src/lib/study/copy-area.ts` (unit-tested for reset, expiry and
-correct answers); the Playwright test steps through it with a fake clock.
+`/sets/[setId]/study/copy-area` shows the term in one box and its
+definition in another below it, and you type the definition out. The
+definition hides as soon as you type, and a countdown in the corner starts
+at 5 seconds; each keystroke restarts it. When it reaches zero, the
+definition shows again so you can look; **Show** brings it back straight
+away. Once the box matches (case and extra spaces aside), its border turns
+green and the definition stays shown; **Submit** (or **Enter**) moves on,
+and a submit that doesn't match yet is refused. The countdown is a pure
+reducer that takes the time as input, in `src/lib/study/copy-area.ts`
+(unit-tested for reset, expiry, Show and correct answers); the Playwright
+test steps through it with a fake clock.
+
+Click the countdown (it shows a pencil, and its border darkens on hover)
+to change its length, from 1 to 60 seconds: **Enter** or clicking away
+saves, **Escape** cancels. A change stops a countdown that's running and
+applies from the next keystroke. The length is remembered in this browser
+(`localStorage`), not in your account.
 
 ## Library search
 

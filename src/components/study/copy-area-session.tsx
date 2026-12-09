@@ -1,15 +1,18 @@
 "use client";
 
-import { Check, RotateCcw } from "lucide-react";
+import { Eye, Pencil, RotateCcw } from "lucide-react";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isCorrectAnswer } from "@/lib/study/answers";
 import {
+  MAX_SECONDS,
+  MIN_SECONDS,
   copyAreaReducer,
+  isDefinitionShown,
   isDone,
-  isTermShown,
-  msUntilShown,
+  parseSeconds,
+  secondsLeft,
   startCopyArea,
 } from "@/lib/study/copy-area";
 import { cn } from "@/lib/utils";
@@ -17,10 +20,11 @@ import { answerInputProps } from "./answer-parts";
 import type { Flashcard } from "./flashcard-deck";
 
 /**
- * Copy Area mode: type each term out. The term hides while you type and
- * shows again after a pause (see src/lib/study/copy-area.ts), so you
- * write it from memory but can look when stuck. The box turns green when
- * it matches; then Next.
+ * Copy Area mode: the term, and below it the definition to type out. The
+ * definition hides while you type and shows again when the countdown in
+ * the corner runs out (see src/lib/study/copy-area.ts), so you write it
+ * from memory but can look when stuck; Show brings it back at once. The
+ * box turns green when it matches, and Submit moves on.
  */
 export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
   const [state, dispatch] = useReducer(
@@ -29,35 +33,48 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
     startCopyArea,
   );
   const [typed, setTyped] = useState("");
+  const [mismatch, setMismatch] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const inputId = useId();
+  const errorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const card = cards[state.position];
-  const shown = isTermShown(state);
+  const shown = isDefinitionShown(state);
 
-  // Show the term again when the timer runs out. Each keystroke moves the
-  // deadline, which replaces this timeout with a new one.
+  // While hidden, tick the countdown; the reducer shows the definition
+  // once the deadline passes. Each keystroke moves the deadline.
   useEffect(() => {
-    const wait = msUntilShown(state, Date.now());
-    if (wait === null) return;
-    const timeout = setTimeout(
-      () => dispatch({ type: "expire", now: Date.now() }),
-      wait,
-    );
-    return () => clearTimeout(timeout);
-  }, [state]);
+    if (state.hiddenUntil === null) return;
+    const tick = () => {
+      const time = Date.now();
+      setNow(time);
+      dispatch({ type: "expire", now: time });
+    };
+    tick();
+    const interval = setInterval(tick, 100);
+    return () => clearInterval(interval);
+  }, [state.hiddenUntil]);
+
+  // Use the countdown length chosen on an earlier visit. It's read after
+  // the first render, since the server can't see this browser's storage.
+  useEffect(() => {
+    const saved = loadSeconds();
+    if (saved !== null) dispatch({ type: "setSeconds", seconds: saved });
+  }, []);
 
   // The box has focus for each new card.
   useEffect(() => {
-    if (!state.correct) inputRef.current?.focus();
-  }, [state.position, state.correct]);
+    inputRef.current?.focus();
+  }, [state.position]);
 
   if (isDone(state) || !card) {
     return (
       <div className="grid gap-4 rounded-xl border bg-card p-6">
         <h2 className="text-xl font-semibold">All done</h2>
         <p role="status">
-          You copied all {cards.length} {cards.length === 1 ? "term" : "terms"}.
+          You copied all {cards.length}{" "}
+          {cards.length === 1 ? "definition" : "definitions"}.
         </p>
         <Button
           variant="outline"
@@ -71,11 +88,35 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
     );
   }
 
-  const last = state.position + 1 === cards.length;
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (typed.trim() === "") return;
+    if (!state.correct) {
+      setMismatch(true);
+      return;
+    }
+    setTyped("");
+    setMismatch(false);
+    dispatch({ type: "next" });
+  }
+
+  const seconds = secondsLeft(state, now);
   return (
     <div className="grid gap-4">
-      <div className="text-sm text-muted-foreground">
-        Card {state.position + 1} of {cards.length}
+      <div className="flex items-center justify-between gap-4">
+        <Countdown
+          secondsLeft={seconds}
+          length={state.seconds}
+          running={!shown}
+          onChange={(value) => {
+            dispatch({ type: "setSeconds", seconds: value });
+            saveSeconds(value);
+          }}
+          onDone={() => inputRef.current?.focus()}
+        />
+        <span className="text-sm text-muted-foreground">
+          Card {state.position + 1} of {cards.length}
+        </span>
       </div>
       <div
         className="h-1 overflow-hidden rounded-full bg-muted"
@@ -93,78 +134,215 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
 
       <section
         aria-label="Term"
-        className="relative flex min-h-40 flex-col rounded-xl border bg-card p-6 shadow-sm"
+        className="flex min-h-32 flex-col rounded-xl border bg-card p-6 shadow-sm"
       >
         <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           Term
         </span>
-        {/* Hidden with visibility, so the card keeps its size. */}
-        <p
-          className={cn(
-            "m-auto py-4 text-center text-xl break-words whitespace-pre-line sm:text-2xl",
-            !shown && "invisible",
-          )}
-        >
+        <p className="m-auto py-2 text-center text-2xl break-words whitespace-pre-line">
           {card.term}
-        </p>
-        {!shown && (
-          <p className="absolute inset-0 m-auto flex items-center justify-center text-sm text-muted-foreground">
-            Hidden while you type
-          </p>
-        )}
-        <p className="text-center text-sm break-words whitespace-pre-line text-muted-foreground">
-          {card.definition}
         </p>
       </section>
 
-      <div className="grid gap-2">
+      <section
+        aria-label="Definition"
+        className="grid gap-2 rounded-xl border border-dashed p-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Definition
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={shown}
+            onClick={() => {
+              dispatch({ type: "show" });
+              inputRef.current?.focus();
+            }}
+          >
+            <Eye aria-hidden /> Show
+          </Button>
+        </div>
+        <div className="relative">
+          {/* Hidden with visibility, so the box keeps its size. */}
+          <p
+            className={cn(
+              "text-center text-lg break-words whitespace-pre-line",
+              !shown && "invisible",
+            )}
+          >
+            {card.definition}
+          </p>
+          {!shown && (
+            <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+              Hidden while you type
+            </p>
+          )}
+        </div>
+      </section>
+
+      <form onSubmit={submit} className="grid gap-3">
         <label htmlFor={inputId} className="text-sm font-medium">
-          Type the term
+          Type the definition
         </label>
         <Input
           ref={inputRef}
           id={inputId}
           value={typed}
-          readOnly={state.correct}
+          placeholder="Fill in the definition here"
           onChange={(event) => {
             const text = event.target.value;
             setTyped(text);
+            setMismatch(false);
             dispatch({
               type: "type",
-              correct: isCorrectAnswer(text, card.term),
+              correct: isCorrectAnswer(text, card.definition),
               now: Date.now(),
             });
           }}
           {...answerInputProps}
+          aria-invalid={mismatch || undefined}
+          aria-describedby={mismatch ? errorId : undefined}
           className={cn(
             "h-11 text-base",
             state.correct &&
               "border-green-600 focus-visible:border-green-600 focus-visible:ring-green-600/30",
           )}
         />
-      </div>
-
-      <div className="flex min-h-9 items-center justify-between gap-2">
-        <p role="status" className="flex items-center gap-2 font-medium">
-          {state.correct && (
-            <>
-              <Check aria-hidden className="size-4 text-green-600" />
-              Correct!
-            </>
-          )}
-        </p>
-        {state.correct && (
-          <Button
-            autoFocus
-            onClick={() => {
-              setTyped("");
-              dispatch({ type: "next" });
-            }}
-          >
-            {last ? "Finish" : "Next"}
-          </Button>
+        {mismatch && (
+          <p id={errorId} role="alert" className="text-sm text-destructive">
+            That doesn&apos;t match the definition yet.
+          </p>
         )}
-      </div>
+        <Button
+          type="submit"
+          disabled={typed.trim() === ""}
+          className="justify-self-center px-6"
+        >
+          Submit
+        </Button>
+      </form>
     </div>
+  );
+}
+
+/** Where this browser remembers the countdown length. */
+const STORAGE_KEY = "flashcards:copy-area-seconds";
+
+function loadSeconds() {
+  try {
+    return parseSeconds(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return null; // Storage blocked (e.g. some private modes).
+  }
+}
+
+function saveSeconds(seconds: number) {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(seconds));
+  } catch {
+    // Not remembered, but still used for this visit.
+  }
+}
+
+/**
+ * The countdown in the corner. It's a button: clicking it (or Enter or
+ * Space) turns it into a number box for the length in seconds. Enter or
+ * clicking away saves; Escape cancels. A pencil and a darker border on
+ * hover or focus show that it can be changed.
+ */
+function Countdown({
+  secondsLeft,
+  length,
+  running,
+  onChange,
+  onDone,
+}: {
+  secondsLeft: number;
+  length: number;
+  running: boolean;
+  onChange: (seconds: number) => void;
+  /** After saving or cancelling, so focus can go back to the answer box. */
+  onDone: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const cancelled = useRef(false);
+  const inputId = useId();
+
+  function finish(save: boolean) {
+    if (save) {
+      const value = parseSeconds(draft);
+      if (value !== null) onChange(value);
+    }
+    setEditing(false);
+    onDone();
+  }
+
+  if (editing) {
+    return (
+      <div className="flex items-center gap-2">
+        <label htmlFor={inputId} className="sr-only">
+          Countdown length in seconds
+        </label>
+        <Input
+          id={inputId}
+          type="number"
+          inputMode="numeric"
+          min={MIN_SECONDS}
+          max={MAX_SECONDS}
+          step={1}
+          autoFocus
+          value={draft}
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              finish(true);
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              cancelled.current = true;
+              finish(false);
+            }
+          }}
+          onBlur={() => {
+            // Escape already closed it; don't save on the blur that follows.
+            if (cancelled.current) cancelled.current = false;
+            else finish(true);
+          }}
+          className="h-12 w-20 text-center font-mono text-lg"
+        />
+        <span className="text-sm text-muted-foreground">
+          seconds ({MIN_SECONDS}–{MAX_SECONDS})
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      title="Change how long the definition stays hidden"
+      aria-label={`Countdown: ${secondsLeft} ${secondsLeft === 1 ? "second" : "seconds"}. Change length`}
+      onClick={() => {
+        cancelled.current = false;
+        setDraft(String(length));
+        setEditing(true);
+      }}
+      className={cn(
+        "group relative flex size-12 cursor-pointer items-center justify-center rounded-lg border font-mono text-lg tabular-nums transition-colors outline-none",
+        "hover:border-foreground hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+        running ? "border-foreground/40" : "text-muted-foreground",
+      )}
+    >
+      {secondsLeft}
+      <Pencil
+        aria-hidden
+        className="absolute right-1 bottom-1 size-2.5 opacity-40 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+      />
+    </button>
   );
 }

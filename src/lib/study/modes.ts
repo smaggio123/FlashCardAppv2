@@ -19,7 +19,7 @@ export const STUDY_MODES = [
   {
     slug: "copy-area",
     name: "Copy Area",
-    description: "Type the term from memory while it's hidden.",
+    description: "Type the definition while it's hidden.",
     planStep: "5.4",
   },
   {
