@@ -1,4 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { isCorrectAnswer } from "./answers";
+import {
+  type MatchingState,
+  type Side,
+  isRoundComplete,
+  matchingForQuestion,
+  matchingReducer,
+} from "./matching";
 import type { Question } from "./test-generator";
 import {
   type Answer,
@@ -8,15 +16,19 @@ import {
   currentQuestion,
   fitsQuestion,
   isAnswered,
+  isMatchingPerfect,
   isTestFinished,
+  isWrittenCorrect,
   startTestRun,
   testRunReducer,
+  writtenExpected,
 } from "./test-run";
 
 const questions: Question[] = [
   { type: "trueFalse", card: 0, shown: 1, isTrue: false },
   { type: "multipleChoice", card: 2, options: [3, 2, 0, 1] },
   { type: "written", card: 1, answerWith: "term" },
+  { type: "matching", cards: [0, 1], definitions: [1, 0] },
 ];
 
 const tf = (value: boolean): TestRunAction => ({
@@ -38,7 +50,7 @@ describe("testRunReducer", () => {
   it("starts on the first question with nothing answered", () => {
     const state = start();
     expect(currentQuestion(state)).toBe(questions[0]);
-    expect(state.answers).toEqual([null, null, null]);
+    expect(state.answers).toEqual([null, null, null, null]);
     expect(isTestFinished(state)).toBe(false);
     expect(answeredCount(state)).toBe(0);
   });
@@ -101,15 +113,156 @@ describe("testRunReducer", () => {
     });
   });
 
-  it("can't answer matching or written questions yet", () => {
-    const last = startTestRun(questions.slice(2));
+  it("ignores answers of the wrong kind for written and matching", () => {
+    const written = startTestRun([questions[2]]);
     const answers: Answer[] = [
       { type: "trueFalse", value: true },
       { type: "multipleChoice", choice: 1 },
+      { type: "matching", mistakes: 0 },
     ];
     for (const answer of answers) {
-      expect(run(last, { type: "answer", answer })).toBe(last);
+      expect(run(written, { type: "answer", answer })).toBe(written);
       expect(fitsQuestion(answer, questions[2])).toBe(false);
     }
+    const matching = startTestRun([questions[3]]);
+    for (const answer of [
+      { type: "written", text: "x" },
+      { type: "matching", mistakes: -1 },
+      { type: "matching", mistakes: 1.5 },
+    ] as Answer[]) {
+      expect(run(matching, { type: "answer", answer })).toBe(matching);
+    }
+  });
+});
+
+describe("written and matching answers", () => {
+  const written = (text: string): TestRunAction => ({
+    type: "answer",
+    answer: { type: "written", text },
+  });
+  const matched = (mistakes: number): TestRunAction => ({
+    type: "answer",
+    answer: { type: "matching", mistakes },
+  });
+
+  it("counts a written answer once it isn't blank", () => {
+    const only = startTestRun([questions[2]]);
+    expect(run(only, written("")).answers[0]).toEqual({
+      type: "written",
+      text: "",
+    });
+    for (const blank of ["", "   ", "\n"]) {
+      const state = run(only, written(blank));
+      expect(isAnswered(state)).toBe(false);
+      expect(answeredCount(state)).toBe(0);
+      expect(run(state, next)).toBe(state);
+    }
+    const typed = run(only, written("Term 2"));
+    expect(isAnswered(typed)).toBe(true);
+    expect(answeredCount(typed)).toBe(1);
+    // Typing again replaces it; clearing the box un-answers it.
+    expect(run(typed, written("Term 22")).answers[0]).toEqual({
+      type: "written",
+      text: "Term 22",
+    });
+    expect(isAnswered(run(typed, written("")))).toBe(false);
+    expect(isTestFinished(run(typed, next))).toBe(true);
+  });
+
+  it("records a finished matching question with its mistakes", () => {
+    const only = startTestRun([questions[3]]);
+    expect(isAnswered(only)).toBe(false);
+    const done = run(only, matched(2));
+    expect(done.answers[0]).toEqual({ type: "matching", mistakes: 2 });
+    expect(isAnswered(done)).toBe(true);
+    expect(isTestFinished(run(done, next))).toBe(true);
+  });
+});
+
+describe("grading matches the study modes", () => {
+  const cards = [
+    { term: "été", definition: "summer" },
+    { term: "Le chat", definition: "the cat" },
+  ];
+  const written = (card: number, answerWith: "term" | "definition") =>
+    ({ type: "written", card, answerWith }) as const;
+
+  it("written answers are checked by Learn's comparison", () => {
+    const typed = [
+      "été",
+      "ÉTÉ",
+      "  été  ",
+      "ete",
+      "été",
+      "été!",
+      "",
+      "   ",
+      "Le chat",
+    ];
+    for (const text of typed) {
+      expect(isWrittenCorrect(text, written(0, "term"), cards)).toBe(
+        isCorrectAnswer(text, "été"),
+      );
+    }
+    // Case, spacing and accents behave as in Learn and Written.
+    expect(isWrittenCorrect("  ÉTÉ ", written(0, "term"), cards)).toBe(true);
+    expect(isWrittenCorrect("ete", written(0, "term"), cards)).toBe(false);
+    expect(isWrittenCorrect("", written(0, "term"), cards)).toBe(false);
+    expect(isWrittenCorrect("THE   cat", written(1, "definition"), cards)).toBe(
+      true,
+    );
+    expect(writtenExpected(written(1, "term"), cards)).toBe("Le chat");
+  });
+
+  it("a matching question's mistakes are the matching game's, played by its reducer", () => {
+    // The same clicks in the game and in a question give the same count.
+    const keys = [0, 1, 2, 3, 4];
+    const clicks = (state: MatchingState, ...picks: [Side, number][]) =>
+      picks.reduce(
+        (s, [side, card]) => matchingReducer(s, { type: "select", side, card }),
+        state,
+      );
+    const question = matchingForQuestion(keys, [3, 1, 4], [4, 3, 1]);
+    expect(question.current).toEqual({
+      terms: [3, 1, 4],
+      definitions: [4, 3, 1],
+    });
+    const played = clicks(
+      question,
+      ["term", 3],
+      ["definition", 1], // wrong
+      ["definition", 1], // deselect
+      ["term", 3],
+      ["definition", 3],
+      ["term", 1],
+      ["definition", 4], // wrong
+      ["term", 4],
+      ["term", 1],
+      ["definition", 1],
+      ["term", 4],
+      ["definition", 4],
+    );
+    expect(isRoundComplete(played)).toBe(true);
+    expect(played.mistakes).toBe(2);
+    expect(
+      isMatchingPerfect({ type: "matching", mistakes: played.mistakes }),
+    ).toBe(false);
+
+    // Cards outside the question can't be picked.
+    expect(clicks(question, ["term", 0])).toBe(question);
+    // A clean run has no mistakes, so it counts as right.
+    const clean = clicks(
+      question,
+      ["term", 3],
+      ["definition", 3],
+      ["term", 1],
+      ["definition", 1],
+      ["term", 4],
+      ["definition", 4],
+    );
+    expect(isRoundComplete(clean)).toBe(true);
+    expect(
+      isMatchingPerfect({ type: "matching", mistakes: clean.mistakes }),
+    ).toBe(true);
   });
 });

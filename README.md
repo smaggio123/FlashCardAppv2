@@ -297,12 +297,11 @@ loads so the server and browser don't disagree.
 ## Test mode
 
 `/sets/[setId]/study/test` starts with settings: how many questions of each
-type (0 to 50 each). A set starts with up to 10 questions split over the
-types that can be answered so far, true/false and multiple choice;
-matching and written are generated but can't be answered until step 6.3,
-so they're switched off for now. Types need at least two different
-definitions, so they're off for tiny sets too. **Start test** generates the
-questions and shows them one at a time.
+type (0 to 50 each). A set starts with up to 10 questions split over
+all four types (true/false, multiple choice, matching, written). Types that
+need at least two different definitions are off for tiny sets, so a
+one-pair set can only be given written questions. **Start test** generates
+the questions and shows them one at a time.
 
 Each question has **Previous** and **Next**; Next waits until you've
 answered, and you can go back and change an answer. Nothing is marked while
@@ -310,6 +309,14 @@ you answer (the last question's button is **Finish test**). The finish
 screen only counts the questions you answered: scores and a review come in
 step 6.4. True/false shows a term with a definition and asks whether they
 match. Multiple choice shows a term with four definitions to choose from.
+Written shows a definition and a box to type its term in (Enter moves on; a
+blank box doesn't count as answered). Matching is the Matching mode board
+for up to 4 pairs, with the same rules (a wrong pair flashes red, the
+mistakes are counted); it counts as answered once every pair is made, and
+going back to it shows its result instead of replaying it. Written answers
+will be marked with the same comparison Learn and Written use, and a matching
+question is right when it had no wrong pairs. The Matching mode board is
+shared (`matching-board.tsx`), so the two always look and play alike.
 
 The generator is in `src/lib/study/test-generator.ts` and the answering
 flow in `src/lib/study/test-run.ts` (both unit-tested). The generator

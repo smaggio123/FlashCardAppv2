@@ -1,8 +1,15 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useId, useReducer } from "react";
+import { useEffect, useId, useMemo, useReducer, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  isRoundComplete,
+  matchingForQuestion,
+  matchingReducer,
+  pairKeys,
+} from "@/lib/study/matching";
 import {
   type Answer,
   answeredCount,
@@ -12,13 +19,16 @@ import {
   testRunReducer,
 } from "@/lib/study/test-run";
 import { QUESTION_TYPES, type Question } from "@/lib/study/test-generator";
+import { promptSide } from "@/lib/study/written";
 import { cn } from "@/lib/utils";
+import { answerInputProps } from "./answer-parts";
 import type { Flashcard } from "./flashcard-deck";
+import { MatchingBoard, NOT_A_MATCH } from "./matching-board";
 
 /**
  * Taking a test, one question at a time (see src/lib/study/test-run.ts).
- * True/false and multiple choice so far. Nothing is marked while
- * answering; scoring and review come in plan step 6.4.
+ * Nothing is marked while answering (matching questions aside, which
+ * play like Matching mode); scoring and review come in plan step 6.4.
  */
 export function TestRunner({
   questions,
@@ -32,6 +42,7 @@ export function TestRunner({
 }) {
   const [state, dispatch] = useReducer(testRunReducer, questions, startTestRun);
   const question = currentQuestion(state);
+  const keys = useMemo(() => pairKeys(cards), [cards]);
 
   if (!question) {
     return (
@@ -84,8 +95,10 @@ export function TestRunner({
         key={state.position}
         question={question}
         cards={cards}
+        keys={keys}
         answer={answer}
         onAnswer={(a) => dispatch({ type: "answer", answer: a })}
+        onNext={() => dispatch({ type: "next" })}
       />
 
       <div className="flex justify-between gap-2">
@@ -117,13 +130,18 @@ export function TestRunner({
 function QuestionView({
   question,
   cards,
+  keys,
   answer,
   onAnswer,
+  onNext,
 }: {
   question: Question;
   cards: Flashcard[];
+  keys: number[];
   answer: Answer | null;
   onAnswer: (answer: Answer) => void;
+  /** Enter in a written answer. */
+  onNext: () => void;
 }) {
   const name = useId();
   const box =
@@ -197,10 +215,145 @@ function QuestionView({
         </div>
       );
     }
-    default:
-      // Matching and written questions can't be answered yet (step 6.3).
-      return null;
+    case "written":
+      return (
+        <WrittenQuestion
+          question={question}
+          cards={cards}
+          answer={answer?.type === "written" ? answer.text : ""}
+          onAnswer={(text) => onAnswer({ type: "written", text })}
+          onNext={onNext}
+        />
+      );
+    case "matching":
+      return (
+        <MatchingQuestion
+          question={question}
+          cards={cards}
+          keys={keys}
+          answer={answer?.type === "matching" ? answer : null}
+          onAnswer={onAnswer}
+        />
+      );
   }
+}
+
+/** Type the answer for a card: the same box as Written mode, without hints. */
+function WrittenQuestion({
+  question,
+  cards,
+  answer,
+  onAnswer,
+  onNext,
+}: {
+  question: Extract<Question, { type: "written" }>;
+  cards: Flashcard[];
+  answer: string;
+  onAnswer: (text: string) => void;
+  onNext: () => void;
+}) {
+  const id = useId();
+  const prompt = promptSide(question.answerWith);
+  return (
+    <div className="grid gap-4">
+      <section
+        aria-label={prompt === "term" ? "Term" : "Definition"}
+        className="flex min-h-32 flex-col gap-1 rounded-xl border bg-card p-6 shadow-sm"
+      >
+        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          {prompt === "term" ? "Term" : "Definition"}
+        </span>
+        <p className="m-auto py-2 text-center text-xl break-words whitespace-pre-line sm:text-2xl">
+          {cards[question.card][prompt]}
+        </p>
+      </section>
+      <form
+        className="grid gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onNext();
+        }}
+      >
+        <label htmlFor={id} className="text-sm font-medium">
+          Type the {question.answerWith}
+        </label>
+        <Input
+          id={id}
+          autoFocus
+          value={answer}
+          onChange={(event) => onAnswer(event.target.value)}
+          {...answerInputProps}
+          className="h-11 text-base"
+        />
+      </form>
+    </div>
+  );
+}
+
+/**
+ * Match terms to definitions with the Matching mode board and rules. The
+ * question is answered once every pair is made, and the answer is the
+ * wrong pairs along the way. Coming back to a finished question shows its
+ * result rather than the board again.
+ */
+function MatchingQuestion({
+  question,
+  cards,
+  keys,
+  answer,
+  onAnswer,
+}: {
+  question: Extract<Question, { type: "matching" }>;
+  cards: Flashcard[];
+  keys: number[];
+  answer: Extract<Answer, { type: "matching" }> | null;
+  onAnswer: (answer: Answer) => void;
+}) {
+  const [state, dispatch] = useReducer(matchingReducer, undefined, () =>
+    matchingForQuestion(keys, question.cards, question.definitions),
+  );
+  // Whether it was already finished when the question came up.
+  const [revisited] = useState(answer !== null);
+  const complete = isRoundComplete(state);
+
+  // Record the result once, when the last pair is made.
+  const recorded = answer?.mistakes;
+  useEffect(() => {
+    if (complete && recorded !== state.mistakes) {
+      onAnswer({ type: "matching", mistakes: state.mistakes });
+    }
+  }, [complete, recorded, state.mistakes, onAnswer]);
+
+  if (revisited && answer) {
+    return (
+      <div className="grid gap-2 rounded-xl border bg-card p-6">
+        <h2 className="font-medium">Matched</h2>
+        <p role="status" className="text-sm text-muted-foreground">
+          You matched all {question.cards.length} pairs
+          {answer.mistakes === 0
+            ? " with no mistakes"
+            : ` with ${answer.mistakes} ${answer.mistakes === 1 ? "mistake" : "mistakes"}`}
+          .
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm font-medium">Match each term with its definition</p>
+      <p
+        role="status"
+        className={cn(
+          "min-h-5 text-sm font-medium",
+          complete ? "text-green-700" : "text-destructive",
+        )}
+      >
+        {complete ? "All pairs matched!" : state.wrong ? NOT_A_MATCH : ""}
+      </p>
+      <MatchingBoard state={state} cards={cards} dispatch={dispatch} />
+    </div>
+  );
 }
 
 /** A radio button drawn as a big button. */

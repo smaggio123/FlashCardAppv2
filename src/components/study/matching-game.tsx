@@ -1,14 +1,13 @@
 "use client";
 
 import { RotateCcw, Settings2 } from "lucide-react";
-import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useReducer, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   MAX_PER_ROUND,
   MIN_PER_ROUND,
   type MatchingAction,
   type MatchingState,
-  type Side,
   includedCount,
   isFinished,
   isRoundComplete,
@@ -21,9 +20,9 @@ import {
 } from "@/lib/study/matching";
 import { cn } from "@/lib/utils";
 import type { Flashcard } from "./flashcard-deck";
+import { MatchingBoard, NOT_A_MATCH } from "./matching-board";
 
-/** How long a wrong pair flashes red, and the pause before a new round. */
-const WRONG_FLASH_MS = 700;
+/** The pause before a new round starts. */
 const NEXT_ROUND_MS = 900;
 
 /** Where this browser remembers the pairs-per-round setting. */
@@ -65,7 +64,6 @@ function reducer(state: MatchingState | null, action: Action) {
 export function MatchingGame({ cards }: { cards: Flashcard[] }) {
   const [state, dispatch] = useReducer(reducer, null);
   const keys = useMemo(() => pairKeys(cards), [cards]);
-  const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     dispatch({
@@ -77,14 +75,6 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
   }, [keys]);
 
   const wrong = state?.wrong ?? null;
-  useEffect(() => {
-    if (!wrong) return;
-    const timeout = setTimeout(
-      () => dispatch({ type: "clearWrong" }),
-      WRONG_FLASH_MS,
-    );
-    return () => clearTimeout(timeout);
-  }, [wrong]);
 
   const roundComplete = state !== null && isRoundComplete(state);
   useEffect(() => {
@@ -95,21 +85,6 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
     );
     return () => clearTimeout(timeout);
   }, [roundComplete]);
-
-  // A matched item hides, so if it had focus (keyboard play), move focus
-  // to the first term still showing rather than lose it to the page.
-  const roundNumber = state?.roundNumber;
-  const matchedCount = state?.matchedTerms.length;
-  useEffect(() => {
-    const active = document.activeElement;
-    const lost =
-      active === document.body ||
-      (active instanceof HTMLButtonElement && active.disabled);
-    if (!lost) return;
-    boardRef.current
-      ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-      ?.focus();
-  }, [roundNumber, matchedCount]);
 
   if (!state) {
     return <div className="h-64 animate-pulse rounded-lg bg-muted" />;
@@ -165,40 +140,8 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
       ? "All pairs matched!"
       : "Round complete! Next round coming up."
     : wrong
-      ? "Not a match. Try another term for that definition."
+      ? NOT_A_MATCH
       : "";
-
-  function item(side: Side, card: number) {
-    const matched = (
-      side === "term" ? state!.matchedTerms : state!.matchedDefinitions
-    ).includes(card);
-    const selected =
-      (side === "term" ? state!.selectedTerm : state!.selectedDefinition) ===
-      card;
-    const isWrong = wrong !== null && wrong[side] === card;
-    return (
-      <button
-        key={card}
-        type="button"
-        disabled={matched}
-        aria-pressed={selected}
-        onClick={() => dispatch({ type: "select", side, card })}
-        className={cn(
-          "min-h-14 cursor-pointer rounded-lg border bg-card p-3 text-left break-words whitespace-pre-line shadow-xs outline-none",
-          "transition-[opacity,visibility,background-color,border-color] duration-300 motion-reduce:transition-none",
-          "hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50",
-          side === "term" ? "font-medium" : "text-sm",
-          selected && "border-foreground bg-muted ring-2 ring-foreground/20",
-          isWrong && "border-destructive bg-destructive/10",
-          // Fades out: green first, then gone (and out of the tab order).
-          matched &&
-            "invisible border-green-600 bg-green-50 opacity-0 dark:bg-green-950",
-        )}
-      >
-        {side === "term" ? cards[card].term : cards[card].definition}
-      </button>
-    );
-  }
 
   return (
     <div className="grid gap-4">
@@ -222,28 +165,7 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
       >
         {message}
       </p>
-      <div ref={boardRef} className="grid grid-cols-2 gap-3 sm:gap-4">
-        <div
-          role="group"
-          aria-label="Terms"
-          className="grid content-start gap-2"
-        >
-          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Terms
-          </span>
-          {current.terms.map((card) => item("term", card))}
-        </div>
-        <div
-          role="group"
-          aria-label="Definitions"
-          className="grid content-start gap-2"
-        >
-          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Definitions
-          </span>
-          {current.definitions.map((card) => item("definition", card))}
-        </div>
-      </div>
+      <MatchingBoard state={state} cards={cards} dispatch={dispatch} />
     </div>
   );
 }

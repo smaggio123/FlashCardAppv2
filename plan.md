@@ -100,7 +100,7 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
   - _Done when:_ a Vitest test checks that the generator returns the requested count and types.
 - [x] **6.2 True/false and multiple choice.** Four options for multiple choice, using pairs from the same set as distractors.
   - _Done when:_ distractors never include the correct answer.
-- [ ] **6.3 Matching and written questions.** Reuse the matching reducer and the written check from Phase 5.
+- [x] **6.3 Matching and written questions.** Reuse the matching reducer and the written check from Phase 5.
   - _Done when:_ both question types reach the same grading as their study-mode versions.
 - [ ] **6.4 Grading and results.** Pure scoring function. Results page shows score, per-question review, and a retry button.
   - _Done when:_ a Vitest test covers scoring for each question type.

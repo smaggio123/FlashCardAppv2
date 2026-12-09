@@ -18,55 +18,83 @@ async function openTest(page: Page, user: User, pairs: number) {
   await expect(page).toHaveURL(`/sets/${setId}/study/test`);
 }
 
+const TYPES = ["True / false", "Multiple choice", "Matching", "Written"];
+
 const field = (page: Page, name: string) =>
   page.getByRole("spinbutton", { name: new RegExp(`^${name}`) });
+
+/** Set the count of each type (the others to 0), then start the test. */
+async function startWith(page: Page, counts: Record<string, number>) {
+  for (const name of TYPES) {
+    await field(page, name).fill(String(counts[name] ?? 0));
+  }
+  await page.getByRole("button", { name: "Start test" }).click();
+}
+
 const next = (page: Page) =>
   page.getByRole("button", { name: /^(Next|Finish test)$/ });
+const previous = (page: Page) =>
+  page.getByRole("button", { name: "Previous", exact: true });
+const header = (page: Page) => page.getByText(/^Question \d+ of \d+$/).first();
+const status = (page: Page) => page.getByRole("main").getByRole("status");
+const terms = (page: Page) => page.getByRole("group", { name: "Terms" });
+const definitions = (page: Page) =>
+  page.getByRole("group", { name: "Definitions" });
+
 /** The radios are visually hidden; their labels are what gets clicked. */
 const choices = (page: Page) => page.locator("label:has(input[type=radio])");
 const choose = (page: Page, label: string) =>
   choices(page)
     .filter({ hasText: new RegExp(`^${label}$`) })
     .click();
-const header = (page: Page) => page.getByText(/^Question \d+ of \d+$/).first();
 
-test("choose a mix, then answer true/false and multiple choice questions", async ({
+/** Make every pair still showing in a matching question. */
+async function matchAll(page: Page) {
+  // Matched pairs fade out before they hide, so skip the disabled ones.
+  const names = await terms(page)
+    .locator("button:not(:disabled)")
+    .allTextContents();
+  for (const name of names) {
+    const n = name.replace("Term ", "");
+    await terms(page).getByRole("button", { name, exact: true }).click();
+    await definitions(page)
+      .getByRole("button", { name: `Definition ${n}`, exact: true })
+      .click();
+  }
+}
+
+test("choose a mix, then answer all four kinds of question", async ({
   page,
   newUser,
 }) => {
   await openTest(page, newUser(), 12);
-  const status = page.getByRole("main").getByRole("status");
 
-  // 10 questions over the types that can be answered so far.
-  await expect(field(page, "True / false")).toHaveValue("5");
-  await expect(field(page, "Multiple choice")).toHaveValue("5");
-  for (const name of ["Matching", "Written"]) {
-    await expect(field(page, name)).toBeDisabled();
-  }
-  await expect(page.getByText("Coming in a later step.")).toHaveCount(2);
-  await expect(status).toHaveText("10 questions in all");
+  // 10 questions over every type.
+  await expect(field(page, "True / false")).toHaveValue("3");
+  await expect(field(page, "Multiple choice")).toHaveValue("3");
+  await expect(field(page, "Matching")).toHaveValue("2");
+  await expect(field(page, "Written")).toHaveValue("2");
+  await expect(status(page)).toHaveText("10 questions in all");
 
-  await field(page, "True / false").fill("3");
-  await field(page, "Multiple choice").fill("4");
-  await expect(status).toHaveText("7 questions in all");
-  await page.getByRole("button", { name: "Start test" }).click();
+  await startWith(page, {
+    "True / false": 2,
+    "Multiple choice": 3,
+    Matching: 2,
+    Written: 2,
+  });
 
-  let trueFalse = 0;
-  let multipleChoice = 0;
-  for (let n = 1; n <= 7; n++) {
-    await expect(header(page)).toHaveText(`Question ${n} of 7`);
+  const seen = { trueFalse: 0, multipleChoice: 0, matching: 0, written: 0 };
+  for (let n = 1; n <= 9; n++) {
+    await expect(header(page)).toHaveText(`Question ${n} of 9`);
     // Can't go on until the question is answered.
     await expect(next(page)).toBeDisabled();
-    const radios = page.getByRole("radio");
 
     if (await page.getByText("Choose its definition").isVisible()) {
-      multipleChoice++;
+      seen.multipleChoice++;
       // Four different options, and the right definition is among them
       // exactly once: the wrong ones come from other pairs in the set.
-      await expect(radios).toHaveCount(4);
-      const options = await page
-        .locator("label:has(input[type=radio])")
-        .allTextContents();
+      await expect(choices(page)).toHaveCount(4);
+      const options = await choices(page).allTextContents();
       expect(new Set(options).size).toBe(4);
       const term = await page
         .getByRole("region", { name: "Term" })
@@ -77,49 +105,183 @@ test("choose a mix, then answer true/false and multiple choice questions", async
       await choices(page)
         .nth(n % 4)
         .click();
-    } else {
-      trueFalse++;
-      await expect(
-        page.getByText("Does this definition match the term?"),
-      ).toBeVisible();
-      await expect(page.locator("label:has(input[type=radio])")).toHaveText([
-        "True",
-        "False",
-      ]);
+    } else if (
+      await page.getByText("Does this definition match the term?").isVisible()
+    ) {
+      seen.trueFalse++;
+      await expect(choices(page)).toHaveText(["True", "False"]);
       await choices(page)
         .nth(n % 2)
         .click();
+    } else if (
+      await page.getByText("Match each term with its definition").isVisible()
+    ) {
+      seen.matching++;
+      await expect(terms(page).getByRole("button")).toHaveCount(4);
+      await matchAll(page);
+      await expect(status(page)).toHaveText("All pairs matched!");
+    } else {
+      seen.written++;
+      await expect(page.getByLabel("Type the term")).toBeFocused();
+      await page.keyboard.type("my answer");
     }
     await expect(next(page)).toBeEnabled();
     await next(page).click();
   }
-  expect([trueFalse, multipleChoice]).toEqual([3, 4]);
+  expect(seen).toEqual({
+    trueFalse: 2,
+    multipleChoice: 3,
+    matching: 2,
+    written: 2,
+  });
 
   await expect(
-    page.getByText("You answered 7 of 7 questions.", { exact: false }),
+    page.getByText("You answered 9 of 9 questions.", { exact: false }),
   ).toBeVisible();
 
   // Back to settings, with the same counts.
   await page.getByRole("button", { name: "Back to settings" }).click();
-  await expect(field(page, "True / false")).toHaveValue("3");
-  await expect(field(page, "Multiple choice")).toHaveValue("4");
+  await expect(field(page, "Multiple choice")).toHaveValue("3");
+  await expect(field(page, "Matching")).toHaveValue("2");
+});
+
+test("written questions: a blank answer doesn't count, and Enter moves on", async ({
+  page,
+  newUser,
+}) => {
+  await openTest(page, newUser(), 6);
+  await startWith(page, { Written: 2 });
+  const box = page.getByLabel("Type the term");
+
+  // The question shows a definition and asks for its term.
+  await expect(page.getByRole("region", { name: "Definition" })).toContainText(
+    "Definition",
+  );
+  await expect(box).toBeFocused();
+  await expect(next(page)).toBeDisabled();
+  await page.keyboard.type("   ");
+  await expect(next(page)).toBeDisabled();
+  await page.keyboard.press("Enter");
+  await expect(header(page)).toHaveText("Question 1 of 2");
+
+  await box.fill("Term 3");
+  await expect(next(page)).toBeEnabled();
+  await page.keyboard.press("Enter");
+  await expect(header(page)).toHaveText("Question 2 of 2");
+  await expect(box).toHaveValue("");
+  await expect(next(page)).toBeDisabled();
+
+  // Going back keeps what was typed; clearing it un-answers the question.
+  await previous(page).click();
+  await expect(box).toHaveValue("Term 3");
+  await box.fill("");
+  await expect(next(page)).toBeDisabled();
+  await box.fill("Term 4");
+  await next(page).click();
+  await box.fill("Term 5");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("You answered 2 of 2 questions.", { exact: false }),
+  ).toBeVisible();
+});
+
+test("matching questions play like Matching mode and record their mistakes", async ({
+  page,
+  newUser,
+}) => {
+  await openTest(page, newUser(), 8);
+  await startWith(page, { Matching: 2 });
+
+  // Four pairs a question. A wrong pair keeps the definition selected, as
+  // in Matching mode.
+  await expect(terms(page).getByRole("button")).toHaveCount(4);
+  const names = await terms(page).getByRole("button").allTextContents();
+  const [first, second] = names.map((name) => name.replace("Term ", ""));
+  await terms(page)
+    .getByRole("button", { name: `Term ${first}`, exact: true })
+    .click();
+  await definitions(page)
+    .getByRole("button", { name: `Definition ${second}`, exact: true })
+    .click();
+  await expect(status(page)).toHaveText(
+    "Not a match. Try another term for that definition.",
+  );
+  await expect(
+    definitions(page).getByRole("button", {
+      name: `Definition ${second}`,
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(next(page)).toBeDisabled();
+
+  await terms(page)
+    .getByRole("button", { name: `Term ${second}`, exact: true })
+    .click();
+  await expect(next(page)).toBeDisabled();
+  await matchAll(page);
+  await expect(status(page)).toHaveText("All pairs matched!");
+  await expect(next(page)).toBeEnabled();
+  await next(page).click();
+
+  await expect(header(page)).toHaveText("Question 2 of 2");
+  await matchAll(page);
+  await next(page).click();
+  await expect(
+    page.getByText("You answered 2 of 2 questions.", { exact: false }),
+  ).toBeVisible();
+});
+
+test("a finished matching question shows its result when you go back", async ({
+  page,
+  newUser,
+}) => {
+  await openTest(page, newUser(), 8);
+  await startWith(page, { Matching: 2 });
+
+  // Question 1 with one mistake, question 2 clean.
+  const [first, second] = (
+    await terms(page).getByRole("button").allTextContents()
+  ).map((name) => name.replace("Term ", ""));
+  await terms(page)
+    .getByRole("button", { name: `Term ${first}`, exact: true })
+    .click();
+  await definitions(page)
+    .getByRole("button", { name: `Definition ${second}`, exact: true })
+    .click();
+  await terms(page)
+    .getByRole("button", { name: `Term ${second}`, exact: true })
+    .click();
+  await matchAll(page);
+  await next(page).click();
+  await matchAll(page);
+
+  await previous(page).click();
+  await expect(header(page)).toHaveText("Question 1 of 2");
+  await expect(
+    page.getByText("You matched all 4 pairs with 1 mistake."),
+  ).toBeVisible();
+  await expect(terms(page)).toHaveCount(0);
+  await expect(next(page)).toBeEnabled();
+  await next(page).click();
+  await expect(header(page)).toHaveText("Question 2 of 2");
+  await next(page).click();
+  await expect(
+    page.getByText("You answered 2 of 2 questions.", { exact: false }),
+  ).toBeVisible();
 });
 
 test("answers can be changed by going back", async ({ page, newUser }) => {
   await openTest(page, newUser(), 6);
-  await field(page, "True / false").fill("2");
-  await field(page, "Multiple choice").fill("0");
-  await page.getByRole("button", { name: "Start test" }).click();
+  await startWith(page, { "True / false": 2 });
 
-  const previous = page.getByRole("button", { name: "Previous" });
-  await expect(previous).toBeDisabled();
+  await expect(previous(page)).toBeDisabled();
   await choose(page, "True");
   await next(page).click();
   await expect(header(page)).toHaveText("Question 2 of 2");
   await expect(next(page)).toHaveText("Finish test");
   await expect(next(page)).toBeDisabled();
 
-  await previous.click();
+  await previous(page).click();
   await expect(header(page)).toHaveText("Question 1 of 2");
   await expect(page.getByRole("radio", { name: "True" })).toBeChecked();
   await choose(page, "False");
@@ -140,11 +302,10 @@ test("bad counts are flagged and can't be started", async ({
   newUser,
 }) => {
   await openTest(page, newUser(), 6);
-  const status = page.getByRole("main").getByRole("status");
   const start = page.getByRole("button", { name: "Start test" });
 
   await field(page, "True / false").fill("-1");
-  await expect(status).toHaveText("Use whole numbers from 0 to 50.");
+  await expect(status(page)).toHaveText("Use whole numbers from 0 to 50.");
   await expect(field(page, "True / false")).toHaveAttribute(
     "aria-invalid",
     "true",
@@ -155,32 +316,38 @@ test("bad counts are flagged and can't be started", async ({
   await field(page, "True / false").fill("1.5");
   await expect(start).toBeDisabled();
 
-  await field(page, "True / false").fill("0");
-  await field(page, "Multiple choice").fill("0");
-  await expect(status).toHaveText("Choose at least one question.");
+  for (const name of TYPES) await field(page, name).fill("0");
+  await expect(status(page)).toHaveText("Choose at least one question.");
   await expect(start).toBeDisabled();
 
   // More questions than the 6 cards is fine: cards are used again.
   await field(page, "Multiple choice").fill("50");
-  await expect(status).toHaveText("50 questions in all");
+  await expect(status(page)).toHaveText("50 questions in all");
   await start.click();
   await expect(header(page)).toHaveText("Question 1 of 50");
 });
 
-test("a one-pair set can't make a test yet", async ({ page, newUser }) => {
+test("a one-pair set can only be tested with written questions", async ({
+  page,
+  newUser,
+}) => {
   await openTest(page, newUser(), 1);
-  for (const name of ["True / false", "Multiple choice"]) {
+  for (const name of ["True / false", "Multiple choice", "Matching"]) {
     await expect(field(page, name)).toBeDisabled();
   }
   await expect(
     page.getByText("Needs at least two different definitions."),
-  ).toHaveCount(2);
+  ).toHaveCount(3);
+  await expect(field(page, "Written")).toHaveValue("1");
+  await expect(status(page)).toHaveText("1 question in all");
+
+  await page.getByRole("button", { name: "Start test" }).click();
+  await expect(header(page)).toHaveText("Question 1 of 1");
+  await expect(page.getByLabel("Type the term")).toBeFocused();
+  await page.keyboard.type("Term 1");
+  await expect(next(page)).toHaveText("Finish test");
+  await page.keyboard.press("Enter");
   await expect(
-    page
-      .getByRole("main")
-      .getByText(
-        "This set needs at least two different definitions to make a test.",
-      ),
+    page.getByText("You answered 1 of 1 question.", { exact: false }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start test" })).toBeDisabled();
 });

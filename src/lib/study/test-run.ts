@@ -1,19 +1,26 @@
+import { isCorrectAnswer } from "./answers";
 import type { Question } from "./test-generator";
 
 /**
  * Taking a test: one question at a time, answers kept as they're given
- * (nothing is marked until the end; grading is a later step). The user
+ * (nothing is marked until the end; scoring is a later step). The user
  * can go back and change an answer, but can't move forward from a
  * question until it's answered. Moving forward from the last question
  * finishes the test.
  *
- * Only true/false and multiple choice can be answered so far; matching
- * and written come in plan step 6.3.
+ * Matching and written questions are graded the way their study modes
+ * are: a written answer by `isCorrectAnswer` (the same check Learn and
+ * Written use), and a matching question by the mistakes counted by
+ * the matching reducer as the pairs are made.
  */
 export type Answer =
   | { type: "trueFalse"; value: boolean }
   /** `choice` is the card whose definition was picked. */
-  | { type: "multipleChoice"; choice: number };
+  | { type: "multipleChoice"; choice: number }
+  /** What was typed (it counts as answered once it isn't blank). */
+  | { type: "written"; text: string }
+  /** Every pair made; `mistakes` is the wrong pairs on the way. */
+  | { type: "matching"; mistakes: number };
 
 export type TestRunState = {
   questions: Question[];
@@ -38,12 +45,18 @@ export function isTestFinished(state: TestRunState) {
   return state.position >= state.questions.length;
 }
 
+/** Whether there's an answer to count: a written one must not be blank. */
+export function hasAnswer(answer: Answer | null): answer is Answer {
+  if (answer === null) return false;
+  return answer.type === "written" ? answer.text.trim() !== "" : true;
+}
+
 export function isAnswered(state: TestRunState) {
-  return state.answers[state.position] != null;
+  return hasAnswer(state.answers[state.position] ?? null);
 }
 
 export function answeredCount(state: TestRunState) {
-  return state.answers.filter((a) => a !== null).length;
+  return state.answers.filter(hasAnswer).length;
 }
 
 /** Whether an answer is the right kind for a question. */
@@ -56,9 +69,39 @@ export function fitsQuestion(answer: Answer, question: Question) {
         answer.type === "multipleChoice" &&
         question.options.includes(answer.choice)
       );
-    default:
-      return false;
+    case "written":
+      return answer.type === "written";
+    case "matching":
+      return (
+        answer.type === "matching" &&
+        Number.isInteger(answer.mistakes) &&
+        answer.mistakes >= 0
+      );
   }
+}
+
+/** The text a written question is looking for. */
+export function writtenExpected(
+  question: Extract<Question, { type: "written" }>,
+  cards: { term: string; definition: string }[],
+) {
+  return cards[question.card][question.answerWith];
+}
+
+/** Whether typed text is right for a written question: Learn's check. */
+export function isWrittenCorrect(
+  typed: string,
+  question: Extract<Question, { type: "written" }>,
+  cards: { term: string; definition: string }[],
+) {
+  return isCorrectAnswer(typed, writtenExpected(question, cards));
+}
+
+/** A matching question counts as right with no wrong pairs, as in the game. */
+export function isMatchingPerfect(
+  answer: Extract<Answer, { type: "matching" }>,
+) {
+  return answer.mistakes === 0;
 }
 
 export function testRunReducer(
