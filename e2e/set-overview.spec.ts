@@ -59,12 +59,12 @@ test("clicking a set opens its overview, which links to every study mode", async
   }
 
   // A mode opens its (placeholder) page, which links back to the set.
-  await modes.getByRole("link", { name: "Matching" }).click();
-  await expect(page).toHaveURL(`/sets/${setId}/study/matching`);
+  await modes.getByRole("link", { name: /^Test/ }).click();
+  await expect(page).toHaveURL(`/sets/${setId}/study/test`);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Matching" }),
+    page.getByRole("heading", { level: 1, name: "Test" }),
   ).toBeVisible();
-  await expect(page.getByText("plan step 5.5")).toBeVisible();
+  await expect(page.getByText("plan step 6.1")).toBeVisible();
   await page
     .getByRole("link", { name: "French basics" })
     .filter({ visible: true })

@@ -270,6 +270,20 @@ saves, **Escape** cancels. A change stops a countdown that's running and
 applies from the next keystroke. The length is remembered in this browser
 (`localStorage`), not in your account.
 
+## Matching mode
+
+`/sets/[setId]/study/matching` deals the set into rounds of up to 6 pairs,
+split as evenly as possible (8 pairs make 4 + 4), with the terms and
+definitions shuffled in two columns. Click a term, then a definition (or
+the other way round). A correct pair turns green and fades out. A wrong
+pair flashes red, deselects the term and keeps the definition selected, so
+you can try another term against it. Clearing a round moves on to the next
+by itself; at the end you see your mistake count and can play again with a
+new shuffle. Cards with exactly the same term and definition count as each
+other's match. The game is a pure reducer in `src/lib/study/matching.ts`
+(unit-tested); shuffling takes its random source as input, and happens
+after the page loads so the server and browser don't disagree.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current
@@ -305,7 +319,7 @@ src/components/library/ Library sidebar folder list, set list, folder dialogs
 src/lib/library/    Library server actions and form schemas
 src/app/library/    Library: layout (sidebar, top bar), All sets, folder pages
 src/app/sets/       Set pages: create, edit, overview and study modes
-src/components/study/ Study mode UI (Flashcards, Learn, Written, Copy Area)
+src/components/study/ Study mode UI (Flashcards, Learn, Written, Copy Area, Matching)
 src/lib/study/      Study mode logic: pure reducers and answer checking
 src/components/sets/ The set editor
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts

@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { CopyAreaSession } from "@/components/study/copy-area-session";
 import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { LearnSession } from "@/components/study/learn-session";
+import { MatchingGame } from "@/components/study/matching-game";
 import { WrittenSession } from "@/components/study/written-session";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { getSet } from "@/lib/db/sets";
@@ -86,6 +87,8 @@ async function StudyMode({ params }: { params: Params }) {
         <WrittenSession key={version} cards={cards} />
       ) : mode.slug === "copy-area" ? (
         <CopyAreaSession key={version} cards={cards} />
+      ) : mode.slug === "matching" ? (
+        <MatchingGame key={version} cards={cards} />
       ) : (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {mode.name} isn&apos;t built yet. It arrives in plan step{" "}
