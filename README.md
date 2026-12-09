@@ -297,19 +297,28 @@ loads so the server and browser don't disagree.
 ## Test mode
 
 `/sets/[setId]/study/test` starts with settings: how many questions of each
-type (true/false, multiple choice, matching, written; 0 to 50 each). A set
-starts with up to 10 questions split over the types it can make. Types
-other than written need at least two different definitions, so they're
-turned off for tiny sets. **Generate test** builds the questions and shows
-a preview; taking the test, grading and results come in later steps
-(6.2 to 6.4).
+type (0 to 50 each). A set starts with up to 10 questions split over the
+types that can be answered so far, true/false and multiple choice;
+matching and written are generated but can't be answered until step 6.3,
+so they're switched off for now. Types need at least two different
+definitions, so they're off for tiny sets too. **Start test** generates the
+questions and shows them one at a time.
 
-The generator is in `src/lib/study/test-generator.ts` (unit-tested). It
+Each question has **Previous** and **Next**; Next waits until you've
+answered, and you can go back and change an answer. Nothing is marked while
+you answer (the last question's button is **Finish test**). The finish
+screen only counts the questions you answered: scores and a review come in
+step 6.4. True/false shows a term with a definition and asks whether they
+match. Multiple choice shows a term with four definitions to choose from.
+
+The generator is in `src/lib/study/test-generator.ts` and the answering
+flow in `src/lib/study/test-run.ts` (both unit-tested). The generator
 returns exactly the requested count of each type, in a random order. With
 more questions than cards, every card is used once before any repeats, and
 never twice in a row. Multiple-choice options are the answer plus up to
-three other definitions, none reading the same as the answer or each other.
-A false true/false statement pairs the term with another card's definition.
+three other definitions from the same set, none reading the same as the
+answer or each other, so the right answer is never listed twice. A false
+true/false statement pairs the term with another card's definition.
 Matching questions group up to 4 pairs. Written questions ask for the term.
 
 ## Library search
@@ -347,7 +356,7 @@ src/components/library/ Library sidebar folder list, set list, folder dialogs
 src/lib/library/    Library server actions and form schemas
 src/app/library/    Library: layout (sidebar, top bar), All sets, folder pages
 src/app/sets/       Set pages: create, edit, overview and study modes
-src/components/study/ Study mode UI (Flashcards, Learn, Written, Copy Area, Matching)
+src/components/study/ Study mode UI (Flashcards, Learn, Written, Copy Area, Matching, Test)
 src/lib/study/      Study mode logic: pure reducers and answer checking
 src/components/sets/ The set editor
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts

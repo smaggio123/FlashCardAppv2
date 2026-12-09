@@ -110,10 +110,18 @@ export function evenMix(total: number, types: QuestionType[]): TestMix {
   return mix;
 }
 
-/** The mix a set starts with: up to 10 questions over every type it can make. */
-export function defaultMix(cards: CardText[]): TestMix {
+/**
+ * The mix a set starts with: up to 10 questions over every type it can
+ * make (or, if `only` is given, over those of them in `only`).
+ */
+export function defaultMix(
+  cards: CardText[],
+  only: readonly QuestionType[] = QUESTION_TYPES.map((t) => t.type),
+): TestMix {
   const available = availableTypes(cards);
-  const types = QUESTION_TYPES.map((t) => t.type).filter((t) => available[t]);
+  const types = QUESTION_TYPES.map((t) => t.type).filter(
+    (t) => available[t] && only.includes(t),
+  );
   return evenMix(Math.min(DEFAULT_TOTAL, cards.length), types);
 }
 

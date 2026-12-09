@@ -1,0 +1,83 @@
+import type { Question } from "./test-generator";
+
+/**
+ * Taking a test: one question at a time, answers kept as they're given
+ * (nothing is marked until the end; grading is a later step). The user
+ * can go back and change an answer, but can't move forward from a
+ * question until it's answered. Moving forward from the last question
+ * finishes the test.
+ *
+ * Only true/false and multiple choice can be answered so far; matching
+ * and written come in plan step 6.3.
+ */
+export type Answer =
+  | { type: "trueFalse"; value: boolean }
+  /** `choice` is the card whose definition was picked. */
+  | { type: "multipleChoice"; choice: number };
+
+export type TestRunState = {
+  questions: Question[];
+  /** The question being shown; equal to the question count once finished. */
+  position: number;
+  /** One slot per question: its answer, or null if not answered yet. */
+  answers: (Answer | null)[];
+};
+
+export type TestRunAction =
+  { type: "answer"; answer: Answer } | { type: "next" } | { type: "previous" };
+
+export function startTestRun(questions: Question[]): TestRunState {
+  return { questions, position: 0, answers: questions.map(() => null) };
+}
+
+export function currentQuestion(state: TestRunState): Question | undefined {
+  return state.questions[state.position];
+}
+
+export function isTestFinished(state: TestRunState) {
+  return state.position >= state.questions.length;
+}
+
+export function isAnswered(state: TestRunState) {
+  return state.answers[state.position] != null;
+}
+
+export function answeredCount(state: TestRunState) {
+  return state.answers.filter((a) => a !== null).length;
+}
+
+/** Whether an answer is the right kind for a question. */
+export function fitsQuestion(answer: Answer, question: Question) {
+  switch (question.type) {
+    case "trueFalse":
+      return answer.type === "trueFalse";
+    case "multipleChoice":
+      return (
+        answer.type === "multipleChoice" &&
+        question.options.includes(answer.choice)
+      );
+    default:
+      return false;
+  }
+}
+
+export function testRunReducer(
+  state: TestRunState,
+  action: TestRunAction,
+): TestRunState {
+  const question = currentQuestion(state);
+  switch (action.type) {
+    case "answer": {
+      if (!question || !fitsQuestion(action.answer, question)) return state;
+      const answers = [...state.answers];
+      answers[state.position] = action.answer;
+      return { ...state, answers };
+    }
+    case "next":
+      if (!question || !isAnswered(state)) return state;
+      return { ...state, position: state.position + 1 };
+    case "previous":
+      if (state.position === 0) return state;
+      return { ...state, position: state.position - 1 };
+  }
+}

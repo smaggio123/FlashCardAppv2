@@ -258,3 +258,18 @@ describe("mixes", () => {
     ).toHaveLength(10);
   });
 });
+
+describe("defaultMix with only some types", () => {
+  it("spreads the default over just those types", () => {
+    expect(defaultMix(cards(30), ["trueFalse", "multipleChoice"])).toEqual(
+      mix({ trueFalse: 5, multipleChoice: 5 }),
+    );
+    expect(defaultMix(cards(3), ["written"])).toEqual(mix({ written: 3 }));
+  });
+
+  it("leaves out types the set can't make", () => {
+    expect(defaultMix(cards(1), ["trueFalse", "written"])).toEqual(
+      mix({ written: 1 }),
+    );
+  });
+});
