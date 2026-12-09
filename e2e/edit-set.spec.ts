@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addLibrary, getSetByTitle } from "./db";
+import { addLibrary, getPairIds, getSetByTitle, getSetId } from "./db";
 import { expect, test } from "./fixtures";
 import { expectSignedInAs, field, signUp, type User } from "./helpers";
 
@@ -40,6 +40,8 @@ test("edits to a set persist after reload", async ({ page, newUser }) => {
   await expect(page.getByRole("heading", { name: "Edit set" })).toBeVisible();
   await expect(field(page, "Title")).toHaveValue("Numbers");
   expect(await termValues(page)).toEqual(["Term 1", "Term 2", "Term 3"]);
+  const setId = await getSetId(user.email, "Numbers");
+  const idsBefore = await getPairIds(setId);
 
   // Change the title, folder and a definition; move row 3 to the top,
   // remove the old first row, and add a new row at the end.
@@ -79,6 +81,11 @@ test("edits to a set persist after reload", async ({ page, newUser }) => {
     ],
   };
   expect(await getSetByTitle(user.email, "Numbers, edited")).toEqual(expected);
+  // Pairs that stayed keep their IDs through the editor.
+  const idsAfter = await getPairIds(setId);
+  expect(idsAfter["Term 2"]).toBe(idsBefore["Term 2"]);
+  expect(idsAfter["Term 3"]).toBe(idsBefore["Term 3"]);
+  expect(Object.values(idsBefore)).not.toContain(idsAfter["New term"]);
 
   // Reloading the editor shows exactly what was saved.
   await page.goto(editUrl);

@@ -114,6 +114,93 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
 - [x] **7.3 Accessibility pass.** Keyboard navigation for all modes, labels on inputs, color contrast on the green and fade states.
   - _Done when:_ an axe check in Playwright reports no serious issues on the main pages.
 
+## Open items
+
+- Test mode defaults: 10 questions, all four types on, split roughly evenly. Users can change the count (5 to 50) and turn types on or off. If a set has fewer than 4 pairs, multiple choice is skipped and the count is capped at the set size. True/false questions are assigned true or false at random, with no minimum or maximum for either.
+
+---
+
+# Round 2 (agreed from the follow-up review)
+
+Deployment (Phase 8) comes last, after another round of follow-ups.
+
+## Phase 9: Data groundwork
+
+- [x] **9.1 Keep pair IDs on save.** The editor sends each pair's ID; saving updates, adds and removes rows instead of replacing all.
+  - _Done when:_ a database test shows an edited pair keeps its ID.
+- [ ] **9.2 New limits and unique folder names.** Folder names 50, set titles 100, 250 pairs per set. Terms and definitions keep their limits. Folder names unique per user, ignoring case; existing duplicates are renamed by the migration.
+  - _Done when:_ tests cover each limit and a duplicate name.
+- [ ] **9.3 Default folder.** New accounts get "My sets" (can be renamed, not deleted); existing accounts are left as they are. The create page can make a new folder.
+  - _Done when:_ a new user can save a set without visiting the library first.
+
+## Phase 10: Library
+
+- [ ] **10.1 Folder menu in the sidebar.** "…" to the right of the set count (rename, delete).
+  - _Done when:_ both work from the sidebar, on desktop and phone.
+- [ ] **10.2 Delete-folder dialog.** Lists the sets as links that open in a new tab; choose per set whether to move it (and where) or delete it.
+  - _Done when:_ Playwright covers a mix of moved and deleted sets.
+- [ ] **10.3 Sort by last opened.**
+  - _Done when:_ opening a set moves it to the top.
+- [ ] **10.4 Search in the URL**, cleared when switching folders.
+  - _Done when:_ a refresh keeps the search.
+
+## Phase 11: Editor
+
+- [ ] **11.1 Case and accent checks per pair**, both off by default, with a "set all" switch, plus a way to type accented letters in answer boxes. Used by Learn, Written, Copy Area and Test.
+  - _Done when:_ unit tests cover each combination.
+- [ ] **11.2 Unsaved changes warning.**
+  - _Done when:_ leaving or refreshing with changes asks first.
+- [ ] **11.3 Drag to reorder** (the up and down buttons stay for keyboards).
+  - _Done when:_ a dragged order persists.
+
+## Phase 12: Study modes
+
+- [ ] **12.1 Flashcards on the set page**, between the mode buttons and the term list, with ✓/✗ after flipping, a results screen, and "study missed" or "start over". Include shuffle and definition side up. Results last until the session ends and aren't saved to the account. Remove the Flashcards button and redirect its old route.
+  - _Done when:_ a full round and a missed-only round pass in Playwright.
+- [ ] **12.2 Learn:** shuffle, answer with term or definition, "I was right".
+  - _Done when:_ reducer tests cover all three.
+- [ ] **12.3 Written:** each hint reveals about a quarter of the answer (1 to 3 words, or 2 letters of a single word), stopping around 60%. Written and Learn default to typing the definition.
+  - _Done when:_ unit tests cover the reveal steps and the cap.
+- [ ] **12.4 Copy Area:** pause about a second after typing before the countdown shows; type term or definition; timer saved to the account.
+  - _Done when:_ timer tests cover the pause, and the setting survives a new login.
+- [ ] **12.5 Matching:** label "Max pairs used per round".
+  - _Done when:_ the settings panel shows it.
+
+## Phase 13: Test mode
+
+- [ ] **13.1 Cancel test** with a confirmation. A test stays active until it is finished or cancelled.
+  - _Done when:_ cancelling returns to the settings, and leaving and coming back resumes the test.
+- [ ] **13.2 Jump to a question**, showing which are answered. Questions can be skipped, with a warning before finishing.
+  - _Done when:_ any question can be reached in one click.
+- [ ] **13.3 Matching settings:** number of matching questions and pairs in each; a point per pair.
+  - _Done when:_ generator and scoring tests cover it.
+- [ ] **13.4 Optional countdown timer**, with a short note that the test ends at zero and unanswered questions score nothing.
+  - _Done when:_ running out of time shows the results.
+
+## Phase 14: Sharing
+
+- [ ] **14.1 Public and private sets**, private by default.
+  - _Done when:_ database tests show private sets stay hidden from others.
+- [ ] **14.2 Share link:** "Share" in the set menu copies the link; visitors can view, study and save a copy.
+  - _Done when:_ Playwright covers a second user and a signed-out visitor.
+
+## Phase 15: Accounts and security
+
+- [ ] **15.1 Rate limiting** on login and sign-up.
+  - _Done when:_ repeated failures are refused.
+- [ ] **15.2 Account page:** change name or password, delete account.
+  - _Done when:_ deleting removes all of the user's data.
+
+## Phase 16: Extras
+
+- [ ] **16.1 Dark theme.**
+  - _Done when:_ the axe checks pass in both themes.
+
+## Phase 17: Follow-up review
+
+- [ ] **17.1 Go through new follow-ups** and plan any changes before deploying.
+  - _Done when:_ followup.md has nothing left to decide.
+
 ## Phase 8: Deploy to Coolify
 
 - [ ] **8.1 Production Dockerfile.** Multi-stage build, Next.js `output: "standalone"`, runs `prisma migrate deploy` on start.
@@ -127,8 +214,7 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
 - [ ] **8.5 Deploy on push.** Enable auto-deploy on the main branch.
   - _Done when:_ a commit to main deploys without manual steps.
 
----
+## Later (not scheduled)
 
-## Open items
-
-- Test mode defaults: 10 questions, all four types on, split roughly evenly. Users can change the count (5 to 50) and turn types on or off. If a set has fewer than 4 pairs, multiple choice is skipped and the count is capped at the set size. True/false questions are assigned true or false at random, with no minimum or maximum for either.
+- Email verification and password reset: needs a domain and an email service.
+- A separate database for Playwright.

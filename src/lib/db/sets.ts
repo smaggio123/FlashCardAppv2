@@ -3,7 +3,7 @@ import { cache } from "react";
 import { db } from "./client";
 import { NotFoundError, ownedWrite } from "./errors";
 import { assertFolderOwner } from "./folders";
-import type { PairInput } from "./pairs";
+import { savePairs, type PairInput, type SavedPairInput } from "./pairs";
 
 /** Every set the user owns, across all folders, newest first. */
 export function listSets(userId: string) {
@@ -103,13 +103,13 @@ export function deleteSet(userId: string, setId: string) {
 
 /**
  * Saves the set editor: title, folder and the full list of pairs, in order,
- * in one transaction. The pairs on screen replace the stored ones, with
- * positions 0..n-1. Both the set and the target folder must be the user's.
+ * in one transaction. The stored pairs are made to match the ones on screen
+ * (existing pairs keep their ids; see savePairs). Both the set and the target folder must be the user's.
  */
 export async function updateSet(
   userId: string,
   setId: string,
-  data: { title: string; folderId: string; pairs: PairInput[] },
+  data: { title: string; folderId: string; pairs: SavedPairInput[] },
 ) {
   return db.$transaction(async (tx) => {
     const set = await tx.set.findFirst({
@@ -123,15 +123,7 @@ export async function updateSet(
     });
     if (!folder) throw new NotFoundError("Folder");
 
-    await tx.pair.deleteMany({ where: { setId } });
-    await tx.pair.createMany({
-      data: data.pairs.map((pair, position) => ({
-        term: pair.term,
-        definition: pair.definition,
-        position,
-        setId,
-      })),
-    });
+    await savePairs(tx, setId, data.pairs);
     // Always bumps updatedAt, so the set moves up in "All sets".
     return tx.set.update({
       where: { id: setId },

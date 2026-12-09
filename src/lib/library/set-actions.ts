@@ -31,6 +31,7 @@ function readSetForm(formData: FormData) {
   return {
     title: formText(formData, "title"),
     folderId: formText(formData, "folderId"),
+    ids: all("pairId"),
     terms: all("term"),
     definitions: all("definition"),
   };

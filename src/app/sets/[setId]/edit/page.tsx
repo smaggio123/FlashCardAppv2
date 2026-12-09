@@ -65,7 +65,8 @@ async function EditSet({ params }: { params: Params }) {
           title: set.title,
           folderId: set.folder.id,
           version: set.updatedAt.toISOString(),
-          pairs: set.pairs.map(({ term, definition }) => ({
+          pairs: set.pairs.map(({ id, term, definition }) => ({
+            id,
             term,
             definition,
           })),

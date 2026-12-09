@@ -193,9 +193,9 @@ send `\r\n`). Validation lives in `src/lib/library/set-form.ts` (unit
 tested), and saving goes back to the set's folder.
 
 Saving an edit replaces the set's title, folder and pairs in one transaction
-(`updateSet` in `src/lib/db/sets.ts`), so pairs get new IDs on each save.
-Nothing refers to pair IDs yet; if per-pair study progress is added later,
-this should update pairs in place instead.
+(`updateSet` in `src/lib/db/sets.ts`). Pairs keep their IDs: the editor
+sends each row's ID, and the save updates those pairs, creates the new rows
+and deletes the removed ones (`savePairs` in `src/lib/db/pairs.ts`).
 
 Next keeps recently visited pages mounted but hidden, with their state. The
 editor starts fresh after a successful save, and reloads when the saved set

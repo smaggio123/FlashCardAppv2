@@ -105,6 +105,17 @@ export function getSetByTitle(email: string, title: string) {
   });
 }
 
+/** A set's pair IDs, keyed by term. */
+export function getPairIds(setId: string) {
+  return withClient(async (client) => {
+    const { rows } = await client.query<{ id: string; term: string }>(
+      `SELECT id, term FROM pairs WHERE "setId" = $1`,
+      [setId],
+    );
+    return Object.fromEntries(rows.map((row) => [row.term, row.id]));
+  });
+}
+
 /** The ID of the user's set with this title (throws if there isn't one). */
 export function getSetId(email: string, title: string) {
   return withClient(async (client) => {

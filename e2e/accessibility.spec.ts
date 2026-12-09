@@ -181,7 +181,6 @@ test("answer feedback colours, dialogs and menus", async ({
   test.setTimeout(90_000);
   const { folders, setId } = await setUp(page, newUser());
   const mode = (slug: string) => page.goto(`/sets/${setId}/study/${slug}`);
-  const show = (text: string) => page.getByText(text).first();
 
   // Learn: the green "correct" and red "not quite" boxes.
   await mode("learn");

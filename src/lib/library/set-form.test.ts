@@ -15,6 +15,19 @@ const valid: SetFormInput = {
 };
 
 describe("parseSetForm", () => {
+  it("keeps each row's pair id with its row, past dropped blank rows", () => {
+    const result = parseSetForm({
+      ...valid,
+      ids: ["a", "b", ""],
+      terms: ["", "two", "three"],
+      definitions: ["", "dos", "tres"],
+    });
+    expect(result.ok && result.data.pairs).toEqual([
+      { id: "b", term: "two", definition: "dos" },
+      { term: "three", definition: "tres" },
+    ]);
+  });
+
   it("accepts a valid set, trimming every field", () => {
     expect(parseSetForm(valid)).toEqual({
       ok: true,

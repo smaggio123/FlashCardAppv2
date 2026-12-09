@@ -8,6 +8,8 @@ export const MAX_PAIRS = 500;
 export type SetFormInput = {
   title: string;
   folderId: string;
+  /** Per row: the saved pair's id, or "" for a new row. */
+  ids?: string[];
   terms: string[];
   definitions: string[];
 };
@@ -28,7 +30,7 @@ export type SetFormErrors = {
 export type SetFormData = {
   title: string;
   folderId: string;
-  pairs: { term: string; definition: string }[];
+  pairs: { id?: string; term: string; definition: string }[];
 };
 
 const termSchema = z
@@ -80,7 +82,10 @@ export function parseSetForm(
     }
 
     if (row.term || row.definition) rows[index] = row;
-    else pairs.push({ term, definition });
+    else {
+      const id = input.ids?.[index];
+      pairs.push(id ? { id, term, definition } : { term, definition });
+    }
   }
   if (Object.keys(rows).length > 0) errors.rows = rows;
 

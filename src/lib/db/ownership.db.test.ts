@@ -183,6 +183,58 @@ describe("updateSet (the set editor's save)", () => {
     ]);
   });
 
+  it("keeps the ids of pairs that stay, even edited or moved", async () => {
+    const before = (await getSet(alice, aliceSet))!.pairs;
+    const [one, two] = before;
+    await updateSet(alice, aliceSet, {
+      title: "Alice's set",
+      folderId: aliceFolder,
+      pairs: [
+        { id: two.id, term: "two", definition: "zwei" },
+        { term: "new", definition: "nuevo" },
+        { id: one.id, term: "one", definition: one.definition },
+      ],
+    });
+
+    const after = (await getSet(alice, aliceSet))!.pairs;
+    expect(after.map((pair) => pair.term)).toEqual(["two", "new", "one"]);
+    expect(after.map((pair) => pair.position)).toEqual([0, 1, 2]);
+    expect(after[0]).toMatchObject({ id: two.id, definition: "zwei" });
+    expect(after[2].id).toBe(one.id);
+    expect([one.id, two.id]).not.toContain(after[1].id);
+  });
+
+  it("deletes dropped pairs and never touches another set's pair", async () => {
+    const other = await createSet(bob, bobFolder, {
+      title: "Bob's set",
+      pairs: [{ term: "bob", definition: "roberto" }],
+    });
+    const [bobPair] = (await getSet(bob, other.id))!.pairs;
+
+    // Bob's pair id, and the same id twice, count as new pairs.
+    const [kept] = (await getSet(alice, aliceSet))!.pairs;
+    await updateSet(alice, aliceSet, {
+      title: "Alice's set",
+      folderId: aliceFolder,
+      pairs: [
+        { id: bobPair.id, term: "stolen", definition: "x" },
+        { id: kept.id, term: "first", definition: "x" },
+        { id: kept.id, term: "second", definition: "x" },
+      ],
+    });
+
+    const after = (await getSet(alice, aliceSet))!.pairs;
+    expect(after.map((pair) => pair.term)).toEqual([
+      "stolen",
+      "first",
+      "second",
+    ]);
+    expect(after[1].id).toBe(kept.id);
+    expect(after[0].id).not.toBe(bobPair.id);
+    expect(after[2].id).not.toBe(kept.id);
+    expect((await getSet(bob, other.id))!.pairs).toEqual([bobPair]);
+  });
+
   it("another user cannot save over the set", async () => {
     const save = updateSet(bob, aliceSet, {
       title: "Bob was here",

@@ -27,7 +27,7 @@ import {
   type RowErrors,
 } from "@/lib/library/set-form";
 
-type Row = { key: number; term: string; definition: string };
+type Row = { key: number; id?: string; term: string; definition: string };
 type Folder = { id: string; name: string };
 type Direction = "up" | "down";
 
@@ -36,7 +36,7 @@ export type EditableSet = {
   id: string;
   title: string;
   folderId: string;
-  pairs: { term: string; definition: string }[];
+  pairs: { id: string; term: string; definition: string }[];
   /** Changes whenever the saved set does (its updatedAt). */
   version: string;
 };
@@ -54,7 +54,7 @@ const fieldClass =
   "w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30";
 
 function startingRows(set?: EditableSet): Row[] {
-  const pairs =
+  const pairs: Omit<Row, "key">[] =
     set && set.pairs.length > 0
       ? set.pairs
       : Array.from({ length: STARTING_ROWS }, () => ({
@@ -276,6 +276,7 @@ function SetEditorForm({
           return (
             <li key={row.key} className="rounded-lg border bg-card p-3">
               <input type="hidden" name="rowKey" value={row.key} />
+              <input type="hidden" name="pairId" value={row.id ?? ""} />
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-sm font-medium text-muted-foreground">
                   {number}

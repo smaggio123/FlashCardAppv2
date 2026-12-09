@@ -1,8 +1,12 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "./client";
 import { NotFoundError, ownedWrite } from "./errors";
 
 export type PairInput = { term: string; definition: string };
+
+/** A row as saved by the editor: `id` is set for pairs that already exist. */
+export type SavedPairInput = PairInput & { id?: string };
 
 const pairSelect = {
   id: true,
@@ -12,15 +16,59 @@ const pairSelect = {
 } as const;
 
 /**
- * Replaces all of a set's pairs with the given list, in order. This is what
- * the set editor saves: the list on screen becomes the stored list, with
- * positions 0..n-1. Runs in a transaction so readers never see a half-saved
+ * Makes a set's stored pairs match the list: a pair whose id is in the set is
+ * updated in place (so it keeps its id), one without is created, and stored
+ * pairs not in the list are deleted. Positions become 0..n-1. Ids that aren't
+ * this set's, or that appear twice, count as new pairs. The caller checks
+ * ownership of the set.
+ */
+export async function savePairs(
+  tx: Prisma.TransactionClient,
+  setId: string,
+  pairs: SavedPairInput[],
+) {
+  const stored = await tx.pair.findMany({
+    where: { setId },
+    select: pairSelect,
+  });
+  const unused = new Map(stored.map((pair) => [pair.id, pair]));
+  const changed: (typeof stored)[number][] = [];
+  const added: Prisma.PairCreateManyInput[] = [];
+
+  for (const [position, { id, term, definition }] of pairs.entries()) {
+    const old = id === undefined ? undefined : unused.get(id);
+    if (!old) {
+      added.push({ term, definition, position, setId });
+      continue;
+    }
+    unused.delete(old.id);
+    if (
+      old.term !== term ||
+      old.definition !== definition ||
+      old.position !== position
+    ) {
+      changed.push({ id: old.id, term, definition, position });
+    }
+  }
+
+  if (unused.size > 0) {
+    await tx.pair.deleteMany({ where: { id: { in: [...unused.keys()] } } });
+  }
+  for (const { id, ...data } of changed) {
+    await tx.pair.update({ where: { id }, data });
+  }
+  if (added.length > 0) await tx.pair.createMany({ data: added });
+}
+
+/**
+ * Replaces all of a set's pairs with the given list, in order, with
+ * positions 0..n-1 (see savePairs for which keep their ids). Runs in a transaction so readers never see a half-saved
  * set.
  */
 export async function replacePairs(
   userId: string,
   setId: string,
-  pairs: PairInput[],
+  pairs: SavedPairInput[],
 ) {
   return db.$transaction(async (tx) => {
     const set = await tx.set.findFirst({
@@ -29,15 +77,7 @@ export async function replacePairs(
     });
     if (!set) throw new NotFoundError("Set");
 
-    await tx.pair.deleteMany({ where: { setId } });
-    await tx.pair.createMany({
-      data: pairs.map((pair, position) => ({
-        term: pair.term,
-        definition: pair.definition,
-        position,
-        setId,
-      })),
-    });
+    await savePairs(tx, setId, pairs);
     // Touch the set so "recently edited" sorting picks it up.
     await tx.set.update({
       where: { id: setId },
