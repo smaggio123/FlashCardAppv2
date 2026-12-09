@@ -250,6 +250,17 @@ plus a hint count, in `src/lib/study/written.ts` (unit-tested). Learn and
 Written share their progress line, feedback box and results screen
 (`src/components/study/answer-parts.tsx`).
 
+## Copy Area mode
+
+`/sets/[setId]/study/copy-area` shows each term (with its definition
+underneath) for you to type out. The term hides as soon as you type, and
+each keystroke restarts a 1.5-second timer; when you pause that long, the
+term shows again so you can look. Once the box matches (case and extra
+spaces aside), its border turns green, the term stays shown, and **Next**
+(or **Enter**) moves on. The timer is a pure reducer that takes the time
+as input, in `src/lib/study/copy-area.ts` (unit-tested for reset, expiry and
+correct answers); the Playwright test steps through it with a fake clock.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current
@@ -285,7 +296,7 @@ src/components/library/ Library sidebar folder list, set list, folder dialogs
 src/lib/library/    Library server actions and form schemas
 src/app/library/    Library: layout (sidebar, top bar), All sets, folder pages
 src/app/sets/       Set pages: create, edit, overview and study modes
-src/components/study/ Study mode UI (Flashcards, Learn, Written)
+src/components/study/ Study mode UI (Flashcards, Learn, Written, Copy Area)
 src/lib/study/      Study mode logic: pure reducers and answer checking
 src/components/sets/ The set editor
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts

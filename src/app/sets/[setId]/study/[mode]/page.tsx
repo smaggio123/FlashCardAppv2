@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CopyAreaSession } from "@/components/study/copy-area-session";
 import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { LearnSession } from "@/components/study/learn-session";
 import { WrittenSession } from "@/components/study/written-session";
@@ -83,6 +84,8 @@ async function StudyMode({ params }: { params: Params }) {
         <LearnSession key={version} cards={cards} />
       ) : mode.slug === "written" ? (
         <WrittenSession key={version} cards={cards} />
+      ) : mode.slug === "copy-area" ? (
+        <CopyAreaSession key={version} cards={cards} />
       ) : (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {mode.name} isn&apos;t built yet. It arrives in plan step{" "}

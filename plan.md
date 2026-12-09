@@ -87,7 +87,7 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
   - _Done when:_ a Vitest test covers the comparison function.
 - [x] **5.3 Written.** User types the correct term or definition. Hint button. On a wrong answer, the user must copy the correct text before moving on.
   - _Done when:_ the copy-to-continue step is enforced in a Playwright test.
-- [ ] **5.4 Copy Area.** The term disappears while the user types. A timer starts on typing and resets on each keystroke. When the timer ends, the term shows again. A correct answer turns the border green.
+- [x] **5.4 Copy Area.** The term disappears while the user types. A timer starts on typing and resets on each keystroke. When the timer ends, the term shows again. A correct answer turns the border green.
   - _Done when:_ the timer logic is a pure function with unit tests for reset, expiry, and correct-answer behavior. The UI test covers one full cycle.
 - [ ] **5.5 Matching.** Click a term, then a definition. A correct pair fades out. A wrong pair deselects the term and keeps the definition selected. The set advances when all pairs are matched.
   - _Done when:_ matching state is a pure reducer with unit tests.
