@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SetList, SetListSkeleton } from "@/components/library/set-list";
 import { requireUser } from "@/lib/auth/session";
+import { listFolders } from "@/lib/db/folders";
 import { listSets } from "@/lib/db/sets";
 
 export const metadata: Metadata = { title: "Library · Flashcards" };
@@ -21,7 +22,10 @@ async function AllSets() {
   // src/proxy.ts already redirects visitors with no session cookie. This
   // catches the rest: cookies for expired, signed-out or made-up sessions.
   const user = await requireUser("/library");
-  const sets = await listSets(user.id);
+  const [sets, folders] = await Promise.all([
+    listSets(user.id),
+    listFolders(user.id),
+  ]);
 
   return (
     <SetList
@@ -29,8 +33,10 @@ async function AllSets() {
         id: set.id,
         title: set.title,
         pairCount: set._count.pairs,
+        folderId: set.folder.id,
         folderName: set.folder.name,
       }))}
+      folders={folders.map(({ id, name }) => ({ id, name }))}
       emptyMessage="No sets yet."
     />
   );

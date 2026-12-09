@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { FolderActions } from "@/components/library/folder-dialogs";
 import { SetList, SetListSkeleton } from "@/components/library/set-list";
 import { requireUser } from "@/lib/auth/session";
-import { getFolder } from "@/lib/db/folders";
+import { getFolder, listFolders } from "@/lib/db/folders";
 
 export const metadata: Metadata = { title: "Library · Flashcards" };
 
@@ -29,7 +29,10 @@ async function FolderSets({ params }: { params: Params }) {
   const { folderId } = await params;
   const user = await requireUser(`/library/folders/${folderId}`);
   // Another user's folder looks exactly like a missing one.
-  const folder = await getFolder(user.id, folderId);
+  const [folder, folders] = await Promise.all([
+    getFolder(user.id, folderId),
+    listFolders(user.id),
+  ]);
   if (!folder) notFound();
 
   return (
@@ -51,7 +54,9 @@ async function FolderSets({ params }: { params: Params }) {
           id: set.id,
           title: set.title,
           pairCount: set._count.pairs,
+          folderId: folder.id,
         }))}
+        folders={folders.map(({ id, name }) => ({ id, name }))}
         emptyMessage="This folder has no sets yet."
       />
     </>

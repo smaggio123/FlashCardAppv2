@@ -1,19 +1,22 @@
-import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { type FolderOption, SetActions } from "./set-actions";
 
 export type SetListItem = {
   id: string;
   title: string;
   pairCount: number;
+  folderId: string;
   /** Shown in the "All" view, where sets from every folder are mixed. */
   folderName?: string;
 };
 
 export function SetList({
   sets,
+  folders,
   emptyMessage,
 }: {
   sets: SetListItem[];
+  /** The user's folders, for "Move to folder". */
+  folders: FolderOption[];
   emptyMessage: string;
 }) {
   if (sets.length === 0) {
@@ -38,15 +41,7 @@ export function SetList({
               {set.folderName ? ` · ${set.folderName}` : null}
             </p>
           </div>
-          {/* Move, rename and delete arrive with the set menu in step 3.3. */}
-          <Button
-            variant="ghost"
-            size="icon"
-            disabled
-            aria-label={`Actions for ${set.title}`}
-          >
-            <MoreHorizontal aria-hidden />
-          </Button>
+          <SetActions set={set} folders={folders} />
         </li>
       ))}
     </ul>

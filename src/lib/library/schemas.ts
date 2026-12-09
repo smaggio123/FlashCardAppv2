@@ -12,3 +12,14 @@ export const folderNameSchema = z
     FOLDER_NAME_MAX_LENGTH,
     `Keep folder names to ${FOLDER_NAME_MAX_LENGTH} characters or fewer.`,
   );
+
+export const SET_TITLE_MAX_LENGTH = 200;
+
+export const setTitleSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter a title.")
+  .max(
+    SET_TITLE_MAX_LENGTH,
+    `Keep titles to ${SET_TITLE_MAX_LENGTH} characters or fewer.`,
+  );

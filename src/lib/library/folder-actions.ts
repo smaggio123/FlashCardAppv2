@@ -1,40 +1,23 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/db/errors";
 import { createFolder, deleteFolder, renameFolder } from "@/lib/db/folders";
+import { formText, type ActionResult, type NameFormState } from "./form-state";
+import { refreshLibrary } from "./refresh";
 import { folderNameSchema } from "./schemas";
 
-/**
- * Result of a folder form. `error` is shown under the name field; `name`
- * refills it. On success the caller closes its dialog.
- */
-export type FolderFormState =
-  | { ok: true; folderId: string }
-  | { ok: false; error: string; name: string }
-  | undefined;
-
-function text(formData: FormData, field: string) {
-  const value = formData.get(field);
-  return typeof value === "string" ? value : "";
-}
-
-// Folder changes show up in the sidebar on every library page, so refresh
-// the whole /library layout, not just the current page.
-function refreshLibrary() {
-  revalidatePath("/library", "layout");
-}
+const GONE = "This folder no longer exists.";
 
 export async function createFolderAction(
-  _previous: FolderFormState,
+  _previous: NameFormState,
   formData: FormData,
-): Promise<FolderFormState> {
+): Promise<NameFormState> {
   // Server actions are public endpoints: always re-check the session here
   // rather than trusting that the page that rendered the form did.
   const user = await requireUser("/library");
-  const name = text(formData, "name");
+  const name = formText(formData, "name");
   const parsed = folderNameSchema.safeParse(name);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0].message, name };
@@ -42,16 +25,16 @@ export async function createFolderAction(
 
   const folder = await createFolder(user.id, { name: parsed.data });
   refreshLibrary();
-  return { ok: true, folderId: folder.id };
+  return { ok: true, id: folder.id };
 }
 
 export async function renameFolderAction(
-  _previous: FolderFormState,
+  _previous: NameFormState,
   formData: FormData,
-): Promise<FolderFormState> {
+): Promise<NameFormState> {
   const user = await requireUser("/library");
-  const folderId = text(formData, "folderId");
-  const name = text(formData, "name");
+  const folderId = formText(formData, "id");
+  const name = formText(formData, "name");
   const parsed = folderNameSchema.safeParse(name);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0].message, name };
@@ -60,26 +43,22 @@ export async function renameFolderAction(
   try {
     await renameFolder(user.id, folderId, parsed.data);
   } catch (error) {
-    if (error instanceof NotFoundError) {
-      return { ok: false, error: "This folder no longer exists.", name };
-    }
+    if (error instanceof NotFoundError) return { ok: false, error: GONE, name };
     throw error;
   }
   refreshLibrary();
-  return { ok: true, folderId };
+  return { ok: true, id: folderId };
 }
 
 /** Deletes the folder with its sets and pairs, then goes back to All sets. */
 export async function deleteFolderAction(
   folderId: string,
-): Promise<{ error: string } | undefined> {
+): Promise<ActionResult> {
   const user = await requireUser("/library");
   try {
     await deleteFolder(user.id, folderId);
   } catch (error) {
-    if (error instanceof NotFoundError) {
-      return { error: "This folder no longer exists." };
-    }
+    if (error instanceof NotFoundError) return { error: GONE };
     throw error;
   }
   refreshLibrary();

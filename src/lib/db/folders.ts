@@ -1,9 +1,13 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "./client";
 import { NotFoundError, ownedWrite } from "./errors";
 
-/** All of the user's folders, alphabetically, with a count of their sets. */
-export function listFolders(userId: string) {
+/**
+ * All of the user's folders, alphabetically, with a count of their sets.
+ * Cached per request: the sidebar and the page both need it.
+ */
+export const listFolders = cache((userId: string) => {
   return db.folder.findMany({
     where: { userId },
     orderBy: { name: "asc" },
@@ -13,7 +17,7 @@ export function listFolders(userId: string) {
       _count: { select: { sets: true } },
     },
   });
-}
+});
 
 /** One folder with its sets, or null if it isn't the user's. */
 export function getFolder(userId: string, folderId: string) {

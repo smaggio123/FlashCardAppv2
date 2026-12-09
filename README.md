@@ -182,7 +182,8 @@ user's records; another user's record behaves exactly like a missing one
 `server-only`, so importing them into a client component fails the build.
 
 Forms change data through server actions in `src/lib/library/` (folder
-create, rename and delete so far). Each action checks the session itself,
+create, rename and delete; set move, rename and delete). Each action checks
+the session itself,
 since server actions can be called directly, validates input with the zod
 schemas next to it, and then refreshes the `/library` layout so the sidebar
 counts stay current. Deleting a folder also deletes its sets and their pairs

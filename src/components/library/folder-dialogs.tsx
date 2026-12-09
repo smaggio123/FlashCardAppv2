@@ -3,11 +3,9 @@
 import { FolderPlus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
-import { FormField } from "@/components/auth/form-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -25,70 +23,9 @@ import {
   createFolderAction,
   deleteFolderAction,
   renameFolderAction,
-  type FolderFormState,
 } from "@/lib/library/folder-actions";
 import { FOLDER_NAME_MAX_LENGTH } from "@/lib/library/schemas";
-
-type FolderAction = (
-  previous: FolderFormState,
-  formData: FormData,
-) => Promise<FolderFormState>;
-
-/**
- * The name form used by both "New folder" and "Rename". It lives inside the
- * dialog's content, so closing the dialog unmounts it and clears any error.
- */
-function FolderNameForm({
-  action,
-  folderId,
-  initialName = "",
-  submitLabel,
-  pendingLabel,
-  onSuccess,
-}: {
-  action: FolderAction;
-  folderId?: string;
-  initialName?: string;
-  submitLabel: string;
-  pendingLabel: string;
-  onSuccess: (folderId: string) => void;
-}) {
-  const [state, formAction, pending] = useActionState(
-    async (previous: FolderFormState, formData: FormData) => {
-      const result = await action(previous, formData);
-      if (result?.ok) onSuccess(result.folderId);
-      return result;
-    },
-    undefined,
-  );
-  const error = state?.ok === false ? state.error : undefined;
-
-  return (
-    <form action={formAction} noValidate className="grid gap-4">
-      {folderId ? (
-        <input type="hidden" name="folderId" value={folderId} />
-      ) : null}
-      <FormField
-        name="name"
-        label="Folder name"
-        autoComplete="off"
-        autoFocus
-        required
-        maxLength={FOLDER_NAME_MAX_LENGTH}
-        defaultValue={state?.ok === false ? state.name : initialName}
-        error={error}
-      />
-      <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>
-          Cancel
-        </DialogClose>
-        <Button type="submit" disabled={pending}>
-          {pending ? pendingLabel : submitLabel}
-        </Button>
-      </DialogFooter>
-    </form>
-  );
-}
+import { ActionError, CancelButton, NameForm } from "./name-form";
 
 /** Sidebar button that creates a folder and opens it. */
 export function NewFolderButton() {
@@ -105,8 +42,10 @@ export function NewFolderButton() {
           <DialogTitle>New folder</DialogTitle>
           <DialogDescription>Group related sets together.</DialogDescription>
         </DialogHeader>
-        <FolderNameForm
+        <NameForm
           action={createFolderAction}
+          label="Folder name"
+          maxLength={FOLDER_NAME_MAX_LENGTH}
           submitLabel="Create folder"
           pendingLabel="Creating…"
           onSuccess={(folderId) => {
@@ -163,9 +102,11 @@ export function FolderActions({
           <DialogHeader>
             <DialogTitle>Rename folder</DialogTitle>
           </DialogHeader>
-          <FolderNameForm
+          <NameForm
             action={renameFolderAction}
-            folderId={folder.id}
+            id={folder.id}
+            label="Folder name"
+            maxLength={FOLDER_NAME_MAX_LENGTH}
             initialName={folder.name}
             submitLabel="Save"
             pendingLabel="Saving…"
@@ -208,15 +149,9 @@ function DeleteFolderConfirmation({
             : `This also deletes ${sets} and all of their terms. This can't be undone.`}
         </DialogDescription>
       </DialogHeader>
-      {state?.error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {state.error}
-        </p>
-      ) : null}
+      <ActionError state={state} />
       <DialogFooter>
-        <DialogClose render={<Button type="button" variant="outline" />}>
-          Cancel
-        </DialogClose>
+        <CancelButton />
         <Button type="submit" variant="destructive" disabled={pending}>
           {pending ? "Deleting…" : "Delete folder"}
         </Button>
