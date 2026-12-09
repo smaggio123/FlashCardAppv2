@@ -90,9 +90,13 @@ export function FlashcardDeck({ cards }: { cards: Flashcard[] }) {
       <button
         type="button"
         onClick={() => dispatch({ type: "flip" })}
-        aria-label={`${side}: ${state.flipped ? card.definition : card.term}. Click to flip.`}
         className="group h-72 rounded-xl [perspective:1200px] focus-visible:outline-none sm:h-80"
       >
+        {/* The name comes from this text, not from an aria-label: a label
+            would have to repeat the faces' visible text to be allowed. */}
+        <span className="sr-only">
+          {`${side}: ${state.flipped ? card.definition : card.term}. Click to flip.`}
+        </span>
         {/* A new element per card: moving shows the next card term-side up
             at once, instead of animating back over and revealing its
             definition on the way. */}

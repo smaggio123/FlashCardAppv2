@@ -382,6 +382,28 @@ is wider than the screen, listing the elements that stick out.
 request that returns 500). A test that expects the browser to log errors on
 purpose says so with the `allowConsoleErrors` fixture.
 
+## Accessibility
+
+`e2e/accessibility.spec.ts` runs [axe](https://github.com/dequelabs/axe-core)
+(WCAG 2.0 and 2.1, levels A and AA) on every kind of page and on the states
+that change colours or open overlays: sign-up with errors, the library with
+its drawer open, the set pages and editor (also with errors), every study
+mode before and after answering (green and red feedback, a wrong pair in
+Matching, a flipped card), test results, the folder menu and the delete and
+move dialogs. It fails on any serious or critical problem and prints what
+and where. Set `AXE_VERBOSE=1` to print every finding, whatever its
+severity. It waits for fades to finish first, since axe reads colours as
+they are at that instant.
+
+`e2e/keyboard.spec.ts` tabs through the pages and checks that whatever
+takes focus shows a ring or outline (including the hidden radios in Test
+mode, whose labels show it, and a flashcard, whose faces do), and drives
+Matching, Test, Written and Copy Area from the keyboard alone.
+
+What an automated check can't tell is whether a page _makes sense_ to a
+screen reader or by keyboard. This has not been tried with a real screen
+reader.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current
