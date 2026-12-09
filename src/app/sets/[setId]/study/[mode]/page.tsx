@@ -7,6 +7,7 @@ import { CopyAreaSession } from "@/components/study/copy-area-session";
 import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { LearnSession } from "@/components/study/learn-session";
 import { MatchingGame } from "@/components/study/matching-game";
+import { TestSetup } from "@/components/study/test-setup";
 import { WrittenSession } from "@/components/study/written-session";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { getSet } from "@/lib/db/sets";
@@ -28,8 +29,7 @@ export async function generateMetadata({
   };
 }
 
-// One page for every study mode. Modes not built yet show a placeholder
-// until their Phase 5/6 step, so the overview's links lead somewhere real.
+// One page for every study mode.
 export default function StudyModePage({ params }: { params: Params }) {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 p-6">
@@ -90,10 +90,7 @@ async function StudyMode({ params }: { params: Params }) {
       ) : mode.slug === "matching" ? (
         <MatchingGame key={version} cards={cards} />
       ) : (
-        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-          {mode.name} isn&apos;t built yet. It arrives in plan step{" "}
-          {mode.planStep}.
-        </p>
+        <TestSetup key={version} cards={cards} />
       )}
     </>
   );

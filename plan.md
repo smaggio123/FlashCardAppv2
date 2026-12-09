@@ -96,7 +96,7 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
 
 ## Phase 6: Test mode
 
-- [ ] **6.1 Question generator.** Builds a test from a set. Question types: true/false, multiple choice, matching, written. Pick the mix and count in settings.
+- [x] **6.1 Question generator.** Builds a test from a set. Question types: true/false, multiple choice, matching, written. Pick the mix and count in settings.
   - _Done when:_ a Vitest test checks that the generator returns the requested count and types.
 - [ ] **6.2 True/false and multiple choice.** Four options for multiple choice, using pairs from the same set as distractors.
   - _Done when:_ distractors never include the correct answer.

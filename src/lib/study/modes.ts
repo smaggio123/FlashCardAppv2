@@ -8,37 +8,31 @@ export const STUDY_MODES = [
     slug: "flashcards",
     name: "Flashcards",
     description: "Flip through cards one at a time.",
-    planStep: "5.1",
   },
   {
     slug: "learn",
     name: "Learn",
     description: "See the definition, type the term.",
-    planStep: "5.2",
   },
   {
     slug: "copy-area",
     name: "Copy Area",
     description: "Type the definition while it's hidden.",
-    planStep: "5.4",
   },
   {
     slug: "written",
     name: "Written",
     description: "Type answers, and copy out any you miss.",
-    planStep: "5.3",
   },
   {
     slug: "matching",
     name: "Matching",
     description: "Match terms to their definitions.",
-    planStep: "5.5",
   },
   {
     slug: "test",
     name: "Test",
     description: "A mixed quiz with a score at the end.",
-    planStep: "6.1",
   },
 ] as const;
 

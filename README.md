@@ -209,9 +209,8 @@ Clicking a set in the library (anywhere on its row) opens `/sets/[setId]`:
 its title, term count, Edit and Delete buttons, a link to each study mode,
 and every term with its definition in order. Creating or saving a set also
 lands here. The study modes are listed in `src/lib/study/modes.ts`; each
-links to `/sets/[setId]/study/[mode]`, which shows a placeholder until its
-Phase 5/6 step is built. An unknown mode, or another user's set, shows the
-not-found page.
+links to `/sets/[setId]/study/[mode]`. An unknown mode, or another user's
+set, shows the not-found page.
 
 ## Flashcards mode
 
@@ -294,6 +293,24 @@ pairs-per-round choice is remembered in this browser
 The game is a pure reducer in `src/lib/study/matching.ts` (unit-tested);
 shuffling takes its random source as input, and happens after the page
 loads so the server and browser don't disagree.
+
+## Test mode
+
+`/sets/[setId]/study/test` starts with settings: how many questions of each
+type (true/false, multiple choice, matching, written; 0 to 50 each). A set
+starts with up to 10 questions split over the types it can make. Types
+other than written need at least two different definitions, so they're
+turned off for tiny sets. **Generate test** builds the questions and shows
+a preview; taking the test, grading and results come in later steps
+(6.2 to 6.4).
+
+The generator is in `src/lib/study/test-generator.ts` (unit-tested). It
+returns exactly the requested count of each type, in a random order. With
+more questions than cards, every card is used once before any repeats, and
+never twice in a row. Multiple-choice options are the answer plus up to
+three other definitions, none reading the same as the answer or each other.
+A false true/false statement pairs the term with another card's definition.
+Matching questions group up to 4 pairs. Written questions ask for the term.
 
 ## Library search
 
