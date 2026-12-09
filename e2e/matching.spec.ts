@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { addLibrary, getSetId } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, signUp } from "./helpers";
+import { expectSignedInAs, signUp, type User } from "./helpers";
 
 const terms = (page: Page) => page.getByRole("group", { name: "Terms" });
 const definitions = (page: Page) =>
@@ -30,15 +30,11 @@ async function matchAll(page: Page) {
   }
 }
 
-test("match pairs over two rounds, with a wrong pair on the way", async ({
-  page,
-  newUser,
-}) => {
-  const user = newUser();
+async function openMatching(page: Page, user: User, pairs: number) {
   await signUp(page, user);
   await expectSignedInAs(page, user.name);
   await addLibrary(user.email, [
-    { name: "Languages", sets: [{ title: "Deck", pairs: 8 }] },
+    { name: "Languages", sets: [{ title: "Deck", pairs }] },
   ]);
   const setId = await getSetId(user.email, "Deck");
   await page.goto(`/sets/${setId}`);
@@ -47,6 +43,13 @@ test("match pairs over two rounds, with a wrong pair on the way", async ({
     .getByRole("link", { name: "Matching" })
     .click();
   await expect(page).toHaveURL(`/sets/${setId}/study/matching`);
+}
+
+test("match pairs over two rounds, with a wrong pair on the way", async ({
+  page,
+  newUser,
+}) => {
+  await openMatching(page, newUser(), 8);
 
   // 8 pairs make two rounds of 4.
   await expect(page.getByText("Round 1 of 2")).toBeVisible();
@@ -96,4 +99,93 @@ test("match pairs over two rounds, with a wrong pair on the way", async ({
   await page.getByRole("button", { name: "Play again" }).click();
   await expect(page.getByText("Round 1 of 2")).toBeVisible();
   await expect(page.getByText("0 of 4 matched")).toBeVisible();
+});
+
+test("settings change the pairs used in the next round", async ({
+  page,
+  newUser,
+}) => {
+  await openMatching(page, newUser(), 8);
+  const settings = page.getByRole("region", { name: "Matching settings" });
+  const status = page.getByRole("main").getByRole("status");
+
+  // 8 pairs: two rounds of 4.
+  await expect(page.getByText("Round 1 of 2")).toBeVisible();
+  const inRound = await termNumbers(page);
+  expect(inRound).toHaveLength(4);
+  const later = ["1", "2", "3", "4", "5", "6", "7", "8"].filter(
+    (n) => !inRound.includes(n),
+  );
+
+  // Open settings mid-round: 2 pairs per round, and leave one of the
+  // pairs that haven't come up out.
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await settings.getByLabel("Pairs per round").selectOption("2");
+  const left = later[0];
+  await settings
+    .getByRole("checkbox", { name: new RegExp(`^Term ${left} `) })
+    .uncheck();
+  await expect(settings.getByText("(7 of 8)")).toBeVisible();
+
+  // The round under way is untouched, but the plan has changed: the other
+  // 3 pairs now make rounds of 2 and 1.
+  await expect(page.getByText("Round 1 of 3")).toBeVisible();
+  await expect(settings).toContainText("The next round will have 2 pairs.");
+  await expect(terms(page).getByRole("button")).toHaveCount(4);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(settings).toBeHidden();
+
+  await matchAll(page);
+  await expect(status).toHaveText("Round complete! Next round coming up.");
+  await expect(page.getByText("Round 2 of 3")).toBeVisible();
+  await expect(terms(page).getByRole("button")).toHaveCount(2);
+  expect(await termNumbers(page)).not.toContain(left);
+
+  await matchAll(page);
+  await expect(page.getByText("Round 3 of 3")).toBeVisible();
+  await expect(terms(page).getByRole("button")).toHaveCount(1);
+  expect(await termNumbers(page)).not.toContain(left);
+
+  await matchAll(page);
+  await expect(
+    page.getByText("You matched all 7 pairs with no mistakes."),
+  ).toBeVisible();
+
+  // The size is remembered across visits; the included pairs are not, so a
+  // new game has all 8 again (4 rounds of 2).
+  await page.reload();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(settings.getByLabel("Pairs per round")).toHaveValue("2");
+  await expect(page.getByText("Round 1 of 4")).toBeVisible();
+  await expect(terms(page).getByRole("button")).toHaveCount(2);
+});
+
+test("one pair always stays included, and Select all brings the rest back", async ({
+  page,
+  newUser,
+}) => {
+  await openMatching(page, newUser(), 3);
+  const settings = page.getByRole("region", { name: "Matching settings" });
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const boxes = settings.getByRole("checkbox");
+
+  await boxes.nth(0).uncheck();
+  await boxes.nth(1).uncheck();
+  await expect(settings.getByText("(1 of 3)")).toBeVisible();
+  await expect(boxes.nth(2)).toBeDisabled();
+  await expect(
+    settings.getByRole("button", { name: "Select all" }),
+  ).toBeEnabled();
+
+  // Nothing is left to pick after the current round, so the game ends
+  // after it.
+  await expect(settings).toContainText(
+    "No pairs are left after this round, so the game will end.",
+  );
+
+  await settings.getByRole("button", { name: "Select all" }).click();
+  await expect(settings.getByText("(3 of 3)")).toBeVisible();
+  await expect(
+    settings.getByRole("button", { name: "Select all" }),
+  ).toBeDisabled();
 });

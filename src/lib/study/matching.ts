@@ -6,12 +6,19 @@ import { normalizeAnswer } from "./answers";
  * round). A correct pair is matched and fades out. A wrong pair deselects
  * the term and keeps the definition selected, so another term can be
  * tried against it. When every pair in the round is matched, the game
- * moves on to the next round; after the last, it's finished.
+ * moves on to the next round; when no pairs are left, it's finished.
  *
- * Cards are referred to by index. Shuffling happens in `planMatching`,
- * which takes the random source, so the reducer itself stays pure.
+ * Settings choose which pairs are included and how many go in a round.
+ * They apply from the next round: each round is picked, when it starts,
+ * from the included pairs not yet matched. The shuffled orders are fixed
+ * up front (`shuffleOrders` takes the random source), so the reducer
+ * itself stays pure.
+ *
+ * Cards are referred to by index.
  */
 export const PAIRS_PER_ROUND = 6;
+export const MIN_PER_ROUND = 2;
+export const MAX_PER_ROUND = 12;
 
 export type Side = "term" | "definition";
 
@@ -22,19 +29,32 @@ export type MatchingRound = {
   definitions: number[];
 };
 
-export type MatchingPlan = {
-  rounds: MatchingRound[];
+/** Two shuffles of every card: the order terms come up, and definitions. */
+export type Shuffle = { terms: number[]; definitions: number[] };
+
+export type MatchingSettings = {
+  /** Pairs in a round, at most (rounds are evened out below this). */
+  perRound: number;
+  /** Per card: whether it's included. */
+  included: boolean[];
+};
+
+export type MatchingState = MatchingSettings & {
   /**
    * Per card, a key shared by cards with the same term and definition, so
    * exact duplicates count as each other's match.
    */
   keys: number[];
-};
-
-export type MatchingState = {
-  plan: MatchingPlan;
-  /** Index into plan.rounds; equal to its length once finished. */
-  round: number;
+  /** Cards in the order they're picked for rounds. */
+  termOrder: number[];
+  /** Per card, its place in the definitions column's shuffle. */
+  definitionRank: number[];
+  /** Cards matched in earlier rounds. */
+  done: number[];
+  /** The round being played; null once finished. */
+  current: MatchingRound | null;
+  /** 1 for the first round, counting up. */
+  roundNumber: number;
   /** Cards whose term / definition is matched this round. */
   matchedTerms: number[];
   matchedDefinitions: number[];
@@ -51,10 +71,14 @@ export type MatchingAction =
   | { type: "clearWrong" }
   /** After a round is complete. */
   | { type: "nextRound" }
-  /** A new game, e.g. reshuffled. */
-  | { type: "restart"; plan: MatchingPlan };
+  /** Settings: they apply from the next round. */
+  | { type: "setPerRound"; perRound: number }
+  | { type: "toggleCard"; card: number }
+  | { type: "includeAll" }
+  /** A new game with new shuffles, keeping the settings. */
+  | { type: "restart"; shuffle: Shuffle };
 
-/** Keys for `MatchingPlan.keys`: equal for cards with the same text. */
+/** Keys for `MatchingState.keys`: equal for cards with the same text. */
 export function pairKeys(cards: { term: string; definition: string }[]) {
   const seen = new Map<string, number>();
   return cards.map((card, index) => {
@@ -77,6 +101,17 @@ export function shuffle<T>(items: readonly T[], random: () => number): T[] {
   return result;
 }
 
+export function shuffleOrders(total: number, random: () => number): Shuffle {
+  const cards = Array.from({ length: total }, (_, i) => i);
+  return { terms: shuffle(cards, random), definitions: shuffle(cards, random) };
+}
+
+/** A whole number of pairs per round, within the limits. */
+export function clampPerRound(perRound: number) {
+  if (!Number.isFinite(perRound)) return PAIRS_PER_ROUND;
+  return Math.min(Math.max(Math.round(perRound), MIN_PER_ROUND), MAX_PER_ROUND);
+}
+
 /**
  * Round sizes for `total` pairs, at most `perRound` each, as even as
  * possible: 8 pairs at 6 per round is 4 + 4, not 6 + 2.
@@ -89,30 +124,24 @@ export function roundSizes(total: number, perRound: number) {
   return Array.from({ length: count }, (_, i) => base + (i < extra ? 1 : 0));
 }
 
-/** Shuffles the cards into rounds, and each round's two columns. */
-export function planMatching(
+export function startMatching(
   keys: number[],
-  perRound: number,
-  random: () => number,
-): MatchingPlan {
-  const order = shuffle(
-    keys.map((_, i) => i),
-    random,
-  );
-  const rounds: MatchingRound[] = [];
-  let start = 0;
-  for (const size of roundSizes(keys.length, perRound)) {
-    const cards = order.slice(start, start + size);
-    start += size;
-    rounds.push({ terms: cards, definitions: shuffle(cards, random) });
-  }
-  return { rounds, keys };
-}
-
-export function startMatching(plan: MatchingPlan): MatchingState {
-  return {
-    plan,
-    round: 0,
+  shuffle: Shuffle,
+  settings: { perRound?: number; included?: boolean[] } = {},
+): MatchingState {
+  const definitionRank: number[] = [];
+  shuffle.definitions.forEach((card, place) => {
+    definitionRank[card] = place;
+  });
+  const state: MatchingState = {
+    perRound: clampPerRound(settings.perRound ?? PAIRS_PER_ROUND),
+    included: settings.included ?? keys.map(() => true),
+    keys,
+    termOrder: shuffle.terms,
+    definitionRank,
+    done: [],
+    current: null,
+    roundNumber: 1,
     matchedTerms: [],
     matchedDefinitions: [],
     selectedTerm: null,
@@ -120,21 +149,59 @@ export function startMatching(plan: MatchingPlan): MatchingState {
     wrong: null,
     mistakes: 0,
   };
+  return { ...state, current: pickRound(state) };
 }
 
-export function currentRound(state: MatchingState): MatchingRound | undefined {
-  return state.plan.rounds[state.round];
+/** Included cards not yet matched, in the order rounds pick them. */
+function pool(state: MatchingState, besides: number[] = []) {
+  return state.termOrder.filter(
+    (card) =>
+      state.included[card] &&
+      !state.done.includes(card) &&
+      !besides.includes(card),
+  );
+}
+
+/** The next round from the pool, or null if it's empty. */
+function pickRound(state: MatchingState): MatchingRound | null {
+  const cards = pool(state);
+  if (cards.length === 0) return null;
+  const terms = cards.slice(0, roundSizes(cards.length, state.perRound)[0]);
+  const definitions = [...terms].sort(
+    (a, b) => state.definitionRank[a] - state.definitionRank[b],
+  );
+  return { terms, definitions };
+}
+
+/**
+ * How many rounds the game has under the current settings: those played,
+ * this one, and the ones the rest of the pool makes.
+ */
+export function roundsTotal(state: MatchingState) {
+  if (!state.current) return state.roundNumber - 1;
+  const rest = pool(state, state.current.terms).length;
+  return state.roundNumber + roundSizes(rest, state.perRound).length;
+}
+
+/** How many pairs the next round will have, under the current settings. */
+export function nextRoundSize(state: MatchingState) {
+  const rest = state.current ? pool(state, state.current.terms) : pool(state);
+  return roundSizes(rest.length, state.perRound)[0] ?? 0;
+}
+
+export function includedCount(state: MatchingState) {
+  return state.included.filter(Boolean).length;
 }
 
 export function isRoundComplete(state: MatchingState) {
-  const round = currentRound(state);
   return (
-    round !== undefined && state.matchedTerms.length === round.terms.length
+    state.current !== null &&
+    state.matchedTerms.length === state.current.terms.length
   );
 }
 
 export function isFinished(state: MatchingState) {
-  return state.round >= state.plan.rounds.length;
+  return state.current === null;
 }
 
 export function matchingReducer(
@@ -146,24 +213,48 @@ export function matchingReducer(
       return select(state, action.side, action.card);
     case "clearWrong":
       return state.wrong === null ? state : { ...state, wrong: null };
-    case "nextRound":
-      if (!isRoundComplete(state)) return state;
+    case "nextRound": {
+      if (!state.current || !isRoundComplete(state)) return state;
+      const done = [...state.done, ...state.current.terms];
+      const next = { ...state, done };
       return {
-        ...state,
-        round: state.round + 1,
+        ...next,
+        current: pickRound(next),
+        roundNumber: state.roundNumber + 1,
         matchedTerms: [],
         matchedDefinitions: [],
         selectedTerm: null,
         selectedDefinition: null,
         wrong: null,
       };
+    }
+    case "setPerRound": {
+      const perRound = clampPerRound(action.perRound);
+      return perRound === state.perRound ? state : { ...state, perRound };
+    }
+    case "toggleCard": {
+      if (action.card < 0 || action.card >= state.included.length) {
+        return state;
+      }
+      // At least one pair stays included.
+      if (state.included[action.card] && includedCount(state) === 1) {
+        return state;
+      }
+      const included = [...state.included];
+      included[action.card] = !included[action.card];
+      return { ...state, included };
+    }
+    case "includeAll":
+      return state.included.every(Boolean)
+        ? state
+        : { ...state, included: state.included.map(() => true) };
     case "restart":
-      return startMatching(action.plan);
+      return startMatching(state.keys, action.shuffle, state);
   }
 }
 
 function select(state: MatchingState, side: Side, card: number) {
-  const round = currentRound(state);
+  const round = state.current;
   const matched =
     side === "term" ? state.matchedTerms : state.matchedDefinitions;
   if (
@@ -189,7 +280,7 @@ function select(state: MatchingState, side: Side, card: number) {
   };
   if (term === null || definition === null) return next;
 
-  if (state.plan.keys[term] === state.plan.keys[definition]) {
+  if (state.keys[term] === state.keys[definition]) {
     return {
       ...next,
       matchedTerms: [...state.matchedTerms, term],
