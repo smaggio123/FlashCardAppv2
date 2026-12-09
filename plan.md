@@ -85,7 +85,7 @@ Each mode is a route under `/sets/[setId]/study/[mode]`.
   - _Done when:_ arrow keys and space bar both work.
 - [x] **5.2 Learn.** Shows the definition, user types the term. A "Show" button reveals the answer. Typed answers are compared case-insensitively with trimmed whitespace.
   - _Done when:_ a Vitest test covers the comparison function.
-- [ ] **5.3 Written.** User types the correct term or definition. Hint button. On a wrong answer, the user must copy the correct text before moving on.
+- [x] **5.3 Written.** User types the correct term or definition. Hint button. On a wrong answer, the user must copy the correct text before moving on.
   - _Done when:_ the copy-to-continue step is enforced in a Playwright test.
 - [ ] **5.4 Copy Area.** The term disappears while the user types. A timer starts on typing and resets on each keystroke. When the timer ends, the term shows again. A correct answer turns the border green.
   - _Done when:_ the timer logic is a pure function with unit tests for reset, expiry, and correct-answer behavior. The UI test covers one full cycle.

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { LearnSession } from "@/components/study/learn-session";
+import { WrittenSession } from "@/components/study/written-session";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { getSet } from "@/lib/db/sets";
 import { findStudyMode } from "@/lib/study/modes";
@@ -80,6 +81,8 @@ async function StudyMode({ params }: { params: Params }) {
         <FlashcardDeck key={version} cards={cards} />
       ) : mode.slug === "learn" ? (
         <LearnSession key={version} cards={cards} />
+      ) : mode.slug === "written" ? (
+        <WrittenSession key={version} cards={cards} />
       ) : (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           {mode.name} isn&apos;t built yet. It arrives in plan step{" "}

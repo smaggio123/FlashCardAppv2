@@ -237,6 +237,19 @@ spelling count. After the last card you get your score and the missed
 terms, then **Practice missed** (a round of just those) or **Start over**.
 The round flow is a pure reducer in `src/lib/study/learn.ts`.
 
+## Written mode
+
+`/sets/[setId]/study/written` works like Learn, with two differences.
+**Answer with** picks whether you type the term (shown the definition) or
+the definition (shown the term); switching starts a new round. Instead of
+Show there's **Hint**, which shows one more letter of the answer each time,
+with the rest as underscores (`Bo_____`); spaces and punctuation always
+show, and the last letter never does. A wrong answer has to be copied out
+before moving on, exactly as in Learn. The round state is Learn's reducer
+plus a hint count, in `src/lib/study/written.ts` (unit-tested). Learn and
+Written share their progress line, feedback box and results screen
+(`src/components/study/answer-parts.tsx`).
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current
@@ -271,7 +284,9 @@ src/components/auth/ Sign-up, login and logout UI
 src/components/library/ Library sidebar folder list, set list, folder dialogs
 src/lib/library/    Library server actions and form schemas
 src/app/library/    Library: layout (sidebar, top bar), All sets, folder pages
-src/app/sets/       Set pages: create and edit; overview and study modes later
+src/app/sets/       Set pages: create, edit, overview and study modes
+src/components/study/ Study mode UI (Flashcards, Learn, Written)
+src/lib/study/      Study mode logic: pure reducers and answer checking
 src/components/sets/ The set editor
 src/lib/            Shared logic; unit tests sit next to the code as *.test.ts
 src/lib/db/         Data-access layer (the only code that queries Prisma)
