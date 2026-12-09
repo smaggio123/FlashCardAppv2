@@ -58,7 +58,15 @@ test("edits to a set persist after reload", async ({ page, newUser }) => {
   await field(page, "Definition 3").fill("New definition");
   await page.getByRole("button", { name: "Save changes" }).click();
 
-  // Saving goes to the set's (new) folder.
+  // Saving opens the set's overview, which links to its (new) folder.
+  await expect(page).toHaveURL(/\/sets\/(?!new$)[^/]+$/);
+  await expect(
+    page.getByRole("heading", { name: "Numbers, edited" }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Science" })
+    .filter({ visible: true })
+    .click();
   await expect(page).toHaveURL(`/library/folders/${folderIds.Science}`);
   await expect(setRows(page)).toHaveText([/Numbers, edited\s*3 terms/]);
 
@@ -115,7 +123,8 @@ test("editor forms start fresh after saving", async ({ page, newUser }) => {
   await field(page, "Term 1").fill("a");
   await field(page, "Definition 1").fill("b");
   await page.getByRole("button", { name: "Create set" }).click();
-  await expect(setRows(page).filter({ hasText: "First" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "First" })).toBeVisible();
+  await page.goto("/library");
   await page.getByRole("link", { name: "Create set" }).click();
   await expect(page.getByRole("heading", { name: "Create set" })).toBeVisible();
   await expect(field(page, "Title")).toHaveValue("");
@@ -127,7 +136,8 @@ test("editor forms start fresh after saving", async ({ page, newUser }) => {
   await openSetMenuItem(page, "Numbers", "Edit");
   await field(page, "Definition 1").fill("Edited once");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page).toHaveURL(/\/library\/folders\//);
+  await expect(page).toHaveURL(/\/sets\/(?!new$)[^/]+$/);
+  await page.goto("/library");
   await openSetMenuItem(page, "Numbers", "Rename");
   await field(page, "Title").fill("Numbers renamed");
   await page.getByRole("button", { name: "Save" }).click();

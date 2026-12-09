@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "./client";
 import { NotFoundError, ownedWrite } from "./errors";
 import { assertFolderOwner } from "./folders";
@@ -19,8 +20,11 @@ export function listSets(userId: string) {
   });
 }
 
-/** One set with its folder and pairs in order, or null if it isn't the user's. */
-export function getSet(userId: string, setId: string) {
+/**
+ * One set with its folder and pairs in order, or null if it isn't the
+ * user's. Cached per request: a page and its metadata can both ask for it.
+ */
+export const getSet = cache((userId: string, setId: string) => {
   return db.set.findFirst({
     where: { id: setId, folder: { userId } },
     select: {
@@ -34,7 +38,7 @@ export function getSet(userId: string, setId: string) {
       },
     },
   });
-}
+});
 
 /** Creates a set in one of the user's folders, with optional starting pairs. */
 export async function createSet(

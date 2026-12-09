@@ -203,6 +203,16 @@ updates in place; from the edit page you land in the set's folder.
 `e2e/delete-set.spec.ts` checks the set and pair rows are gone from the
 database.
 
+## Set overview
+
+Clicking a set in the library (anywhere on its row) opens `/sets/[setId]`:
+its title, term count, Edit and Delete buttons, a link to each study mode,
+and every term with its definition in order. Creating or saving a set also
+lands here. The study modes are listed in `src/lib/study/modes.ts`; each
+links to `/sets/[setId]/study/[mode]`, which shows a placeholder until its
+Phase 5/6 step is built. An unknown mode, or another user's set, shows the
+not-found page.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current

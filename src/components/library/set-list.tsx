@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { filterSets } from "@/lib/library/filter-sets";
 import { useLibrarySearch } from "./library-search";
 import { type FolderOption, SetActions } from "./set-actions";
@@ -45,16 +46,25 @@ export function SetList({
           {shown.map((set) => (
             <li
               key={set.id}
-              className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3"
+              className="relative flex items-center gap-3 rounded-lg border bg-card px-4 py-3 transition-colors focus-within:ring-3 focus-within:ring-ring/50 hover:border-foreground/30 hover:bg-accent/50"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{set.title}</p>
+                {/* The link's ::after covers the whole row, so the row is
+                    clickable; the menu button sits above it. */}
+                <Link
+                  href={`/sets/${set.id}`}
+                  className="block truncate font-medium outline-none after:absolute after:inset-0 after:rounded-lg"
+                >
+                  {set.title}
+                </Link>
                 <p className="text-sm text-muted-foreground">
                   {set.pairCount} {set.pairCount === 1 ? "term" : "terms"}
                   {set.folderName ? ` · ${set.folderName}` : null}
                 </p>
               </div>
-              <SetActions set={set} folders={folders} />
+              <div className="relative z-10">
+                <SetActions set={set} folders={folders} />
+              </div>
             </li>
           ))}
         </ul>

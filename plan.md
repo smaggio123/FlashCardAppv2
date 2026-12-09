@@ -74,7 +74,7 @@ Rebuild of the Spring Boot + React flashcard app as a single Next.js project.
   - _Done when:_ edits persist after reload.
 - [x] **4.3 Delete set.** Confirmation dialog, cascades to its pairs.
   - _Done when:_ Playwright test confirms the set and its pairs are gone.
-- [ ] **4.4 Set overview page.** Title, study-mode buttons (Flashcards, Learn, Copy Area, Written, Matching, Test), and the term list.
+- [x] **4.4 Set overview page.** Title, study-mode buttons (Flashcards, Learn, Copy Area, Written, Matching, Test), and the term list.
   - _Done when:_ each button links to its mode's route.
 
 ## Phase 5: Study modes

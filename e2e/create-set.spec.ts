@@ -50,10 +50,17 @@ test("a set with 3 pairs saves and reloads with the same content", async ({
   await fillRow(page, 3, "Earth", "Our home\nThird from the Sun");
   await page.getByRole("button", { name: "Create set" }).click();
 
-  // Back in the folder, which lists the new set.
+  // Saving opens the new set's overview, which links back to its folder.
+  await expect(page).toHaveURL(/\/sets\/(?!new$)[^/]+$/);
+  await expect(page.getByRole("heading", { name: "Planets" })).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Terms" }).getByRole("listitem"),
+  ).toHaveCount(3);
+  await page
+    .getByRole("link", { name: "Science" })
+    .filter({ visible: true })
+    .click();
   await expect(page).toHaveURL(`/library/folders/${folderIds.Science}`);
-  await expect(setRows(page)).toHaveText([/Planets\s*3 terms/]);
-  await page.reload();
   await expect(setRows(page)).toHaveText([/Planets\s*3 terms/]);
 
   expect(await getSetByTitle(user.email, "Planets")).toEqual({
@@ -111,7 +118,7 @@ test("adding and removing rows, and fixing errors before saving", async ({
   await field(page, "Definition 1").fill("two");
   await page.getByRole("button", { name: "Create set" }).click();
 
-  await expect(page).toHaveURL(/\/library\/folders\//);
+  await expect(page).toHaveURL(/\/sets\/(?!new$)[^/]+$/);
   expect((await getSetByTitle(user.email, "Numbers"))?.pairs).toEqual([
     { term: "deux", definition: "two" },
     { term: "trois", definition: "three" },

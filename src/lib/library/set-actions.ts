@@ -35,7 +35,7 @@ function readSetForm(formData: FormData) {
   };
 }
 
-/** Saves a new set, then shows it in its folder. */
+/** Saves a new set, then opens its overview page. */
 export async function createSetAction(
   _previous: SetEditorState,
   formData: FormData,
@@ -45,8 +45,9 @@ export async function createSetAction(
   if (!parsed.ok) return { errors: parsed.errors };
 
   const { title, folderId, pairs } = parsed.data;
+  let setId: string;
   try {
-    await createSet(user.id, folderId, { title, pairs });
+    ({ id: setId } = await createSet(user.id, folderId, { title, pairs }));
   } catch (error) {
     if (error instanceof NotFoundError) {
       return { errors: { folderId: "That folder no longer exists." } };
@@ -54,12 +55,12 @@ export async function createSetAction(
     throw error;
   }
   refreshLibrary();
-  redirect(`/library/folders/${folderId}`);
+  redirect(`/sets/${setId}`);
 }
 
 /**
  * Saves an edited set (title, folder and the pairs in their on-screen
- * order), then shows it in its folder. Bound to the set's ID by the editor.
+ * order), then opens its overview page. Bound to the set's ID by the editor.
  */
 export async function updateSetAction(
   setId: string,
@@ -84,7 +85,7 @@ export async function updateSetAction(
     throw error;
   }
   refreshLibrary();
-  redirect(`/library/folders/${parsed.data.folderId}`);
+  redirect(`/sets/${setId}`);
 }
 
 export async function renameSetAction(
