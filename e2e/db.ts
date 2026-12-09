@@ -100,3 +100,36 @@ export function getSetByTitle(email: string, title: string) {
     return { folder: sets[0].folder, pairs };
   });
 }
+
+/** The ID of the user's set with this title (throws if there isn't one). */
+export function getSetId(email: string, title: string) {
+  return withClient(async (client) => {
+    const { rows } = await client.query<{ id: string }>(
+      `SELECT s.id FROM sets s
+         JOIN folders f ON f.id = s."folderId"
+         JOIN users u ON u.id = f."userId"
+        WHERE u.email = $1 AND s.title = $2`,
+      [email, title],
+    );
+    if (rows.length !== 1) throw new Error(`Expected one set "${title}"`);
+    return rows[0].id;
+  });
+}
+
+/** How many rows a set has in the database: the set itself and its pairs. */
+export function countSetRows(setId: string) {
+  return withClient(async (client) => {
+    const sets = await client.query<{ count: string }>(
+      `SELECT count(*) FROM sets WHERE id = $1`,
+      [setId],
+    );
+    const pairs = await client.query<{ count: string }>(
+      `SELECT count(*) FROM pairs WHERE "setId" = $1`,
+      [setId],
+    );
+    return {
+      sets: Number(sets.rows[0].count),
+      pairs: Number(pairs.rows[0].count),
+    };
+  });
+}

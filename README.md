@@ -194,6 +194,15 @@ Next keeps recently visited pages mounted but hidden, with their state. The
 editor starts fresh after a successful save, and reloads when the saved set
 has changed since; an unsaved draft is kept if you navigate away.
 
+## Deleting sets
+
+**Delete** in a set's library menu, or **Delete set** on its edit page, asks
+for confirmation (saying how many terms go with it) and then deletes the set.
+The database cascades the delete to its pairs. From the library the list
+updates in place; from the edit page you land in the set's folder.
+`e2e/delete-set.spec.ts` checks the set and pair rows are gone from the
+database.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current

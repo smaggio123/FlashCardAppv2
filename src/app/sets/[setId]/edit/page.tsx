@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DeleteSetButton } from "@/components/sets/delete-set-button";
 import { SetEditor } from "@/components/sets/set-editor";
 import { requireUser } from "@/lib/auth/session";
 import { listFolders } from "@/lib/db/folders";
@@ -49,7 +50,12 @@ async function EditSet({ params }: { params: Params }) {
       >
         <ArrowLeft aria-hidden className="size-4" /> {set.folder.name}
       </Link>
-      <h1 className="mb-6 text-2xl font-semibold">Edit set</h1>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Edit set</h1>
+        <DeleteSetButton
+          set={{ id: set.id, title: set.title, pairCount: set.pairs.length }}
+        />
+      </div>
       <SetEditor
         folders={folders.map(({ id, name }) => ({ id, name }))}
         defaultFolderId={set.folder.id}

@@ -85,10 +85,15 @@ export async function moveSet(
   );
 }
 
-/** Deletes the set and, by cascade, its pairs. */
-export async function deleteSet(userId: string, setId: string) {
-  await ownedWrite("Set", () =>
-    db.set.delete({ where: { id: setId, folder: { userId } } }),
+/**
+ * Deletes the set and, by cascade, its pairs. Returns the folder it was in.
+ */
+export function deleteSet(userId: string, setId: string) {
+  return ownedWrite("Set", () =>
+    db.set.delete({
+      where: { id: setId, folder: { userId } },
+      select: { folderId: true },
+    }),
   );
 }
 

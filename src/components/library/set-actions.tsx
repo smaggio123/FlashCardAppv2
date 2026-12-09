@@ -191,9 +191,19 @@ function MoveSetForm({
   );
 }
 
-function DeleteSetConfirmation({ set }: { set: SetActionsSet }) {
+/**
+ * The "Delete set?" dialog body. `thenOpenFolder` is for the set's own
+ * pages: after deleting, go to its folder instead of staying put.
+ */
+export function DeleteSetConfirmation({
+  set,
+  thenOpenFolder = false,
+}: {
+  set: Pick<SetActionsSet, "id" | "title" | "pairCount">;
+  thenOpenFolder?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(
-    () => deleteSetAction(set.id),
+    () => deleteSetAction(set.id, { thenOpenFolder }),
     undefined,
   );
   const terms =

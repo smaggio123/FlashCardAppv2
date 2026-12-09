@@ -128,14 +128,23 @@ export async function moveSetAction(
   refreshLibrary();
 }
 
-/** Deletes the set and, by cascade, its pairs. */
-export async function deleteSetAction(setId: string): Promise<ActionResult> {
+/**
+ * Deletes the set and, by cascade, its pairs. From the library the list
+ * just updates in place; from the set's own pages (`thenOpenFolder`) it
+ * goes to the folder the set was in, since the current page is gone.
+ */
+export async function deleteSetAction(
+  setId: string,
+  options: { thenOpenFolder?: boolean } = {},
+): Promise<ActionResult> {
   const user = await requireUser("/library");
+  let folderId: string;
   try {
-    await deleteSet(user.id, setId);
+    ({ folderId } = await deleteSet(user.id, setId));
   } catch (error) {
     if (error instanceof NotFoundError) return { error: GONE };
     throw error;
   }
   refreshLibrary();
+  if (options.thenOpenFolder) redirect(`/library/folders/${folderId}`);
 }
