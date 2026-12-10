@@ -68,3 +68,11 @@ export class DefaultFolderError extends Error {
     this.name = "DefaultFolderError";
   }
 }
+
+/** Thrown when a folder holds sets the caller didn't know about. */
+export class FolderChangedError extends Error {
+  constructor() {
+    super("The folder has sets that weren't accounted for");
+    this.name = "FolderChangedError";
+  }
+}

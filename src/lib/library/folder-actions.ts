@@ -5,9 +5,15 @@ import { requireUser } from "@/lib/auth/session";
 import {
   DefaultFolderError,
   DuplicateNameError,
+  FolderChangedError,
   NotFoundError,
 } from "@/lib/db/errors";
-import { createFolder, deleteFolder, renameFolder } from "@/lib/db/folders";
+import {
+  createFolder,
+  deleteFolder,
+  renameFolder,
+  type SetChoices,
+} from "@/lib/db/folders";
 import { TRY_AGAIN, logFailure } from "@/lib/failure";
 import { formText, type ActionResult, type NameFormState } from "./form-state";
 import { refreshLibrary } from "./refresh";
@@ -70,18 +76,30 @@ export async function renameFolderAction(
 }
 
 /**
- * Deletes the folder with its sets and pairs. With `leave`, then goes to All
- * sets (for when the deleted folder is the page being shown).
+ * Deletes the folder, moving or deleting each of its sets as `choices` says
+ * (see deleteFolder). With `leave`, then goes to All sets (for when the deleted folder is the page being shown).
  */
 export async function deleteFolderAction(
   folderId: string,
   leave: boolean,
+  choices: SetChoices,
 ): Promise<ActionResult> {
   const user = await requireUser("/library");
   try {
-    await deleteFolder(user.id, folderId);
+    await deleteFolder(user.id, folderId, choices);
   } catch (error) {
-    if (error instanceof NotFoundError) return { error: GONE };
+    if (error instanceof NotFoundError) {
+      if (error.what !== "Target folder") return { error: GONE };
+      refreshLibrary();
+      return { error: "A folder you chose no longer exists. Choose again." };
+    }
+    if (error instanceof FolderChangedError) {
+      // Bring the list up to date, so the new sets can be decided on.
+      refreshLibrary();
+      return {
+        error: "This folder's sets changed. Check the list, then try again.",
+      };
+    }
     if (error instanceof DefaultFolderError) {
       return { error: "This folder can't be deleted." };
     }

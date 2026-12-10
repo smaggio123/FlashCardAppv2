@@ -197,6 +197,12 @@ Each folder has a "…" menu (Rename, Delete) in the sidebar and beside the
 folder page's heading. Deleting the folder on screen goes to All sets;
 deleting another from the sidebar leaves you where you are.
 
+The Delete dialog lists the folder's sets (each name opens the set in a new
+tab) and asks, set by set, whether to move it to another folder or delete it.
+Moving is preselected. The moves and the delete happen in one transaction, and
+a set added to the folder since the dialog was filled stops it rather than
+being deleted unseen.
+
 ## Creating and editing sets
 
 `/sets/new` (the **Create set** button in the library top bar) and
@@ -443,8 +449,8 @@ create, rename and delete; set move, rename and delete). Each action checks
 the session itself,
 since server actions can be called directly, validates input with the zod
 schemas next to it, and then refreshes the `/library` layout so the sidebar
-counts stay current. Deleting a folder also deletes its sets and their pairs
-(the database cascades), so the app asks for confirmation first.
+counts stay current. Deleting a folder moves or deletes each of its sets, as
+chosen in its dialog (see above); a deleted set takes its pairs with it.
 
 ## Project layout
 

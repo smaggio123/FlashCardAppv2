@@ -9,8 +9,8 @@ import { FolderActions } from "./folder-dialogs";
 export type FolderNavItem = {
   id: string;
   name: string;
-  setCount: number;
   isDefault: boolean;
+  sets: { id: string; title: string }[];
 };
 
 /**
@@ -46,10 +46,11 @@ export function FolderNav({
             active={pathname === href}
             icon={<Folder aria-hidden />}
             label={folder.name}
-            count={folder.setCount}
+            count={folder.sets.length}
             menu={
               <FolderActions
                 folder={folder}
+                otherFolders={folders.filter((other) => other.id !== folder.id)}
                 label={`Folder options for ${folder.name}`}
                 size="icon-sm"
                 // Deleting another folder shouldn't move you off this page.

@@ -78,7 +78,7 @@ describe("folders", () => {
     await renameFolder(alice, aliceFolder, "Renamed");
     expect((await getFolder(alice, aliceFolder))?.name).toBe("Renamed");
 
-    await deleteFolder(alice, aliceFolder);
+    await deleteFolder(alice, aliceFolder, { [aliceSet]: null });
     expect(await getFolder(alice, aliceFolder)).toBeNull();
     // Cascade removes the set too.
     expect(await getSet(alice, aliceSet)).toBeNull();
@@ -95,7 +95,9 @@ describe("folders", () => {
     await expect(renameFolder(bob, aliceFolder, "Hacked")).rejects.toThrow(
       NotFoundError,
     );
-    await expect(deleteFolder(bob, aliceFolder)).rejects.toThrow(NotFoundError);
+    await expect(
+      deleteFolder(bob, aliceFolder, { [aliceSet]: null }),
+    ).rejects.toThrow(NotFoundError);
 
     expect(await aliceSnapshot()).toEqual(before);
   });

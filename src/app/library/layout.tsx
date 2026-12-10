@@ -49,10 +49,10 @@ async function Sidebar() {
   const items = folders.map((folder) => ({
     id: folder.id,
     name: folder.name,
-    setCount: folder._count.sets,
+    sets: folder.sets,
     isDefault: folder.isDefault,
   }));
-  const totalSets = items.reduce((sum, folder) => sum + folder.setCount, 0);
+  const totalSets = items.reduce((sum, folder) => sum + folder.sets.length, 0);
 
   return (
     <>

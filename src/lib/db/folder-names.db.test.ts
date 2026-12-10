@@ -33,12 +33,14 @@ describe("the default folder", () => {
     });
 
     await renameFolder(user, id, "Inbox");
-    await expect(deleteFolder(user, id)).rejects.toThrow(DefaultFolderError);
+    await expect(deleteFolder(user, id, {})).rejects.toThrow(
+      DefaultFolderError,
+    );
     expect(await listFolders(user)).toMatchObject([
       { name: "Inbox", isDefault: true },
     ]);
     // To anyone else it simply doesn't exist.
-    await expect(deleteFolder(await createUser(), id)).rejects.toThrow(
+    await expect(deleteFolder(await createUser(), id, {})).rejects.toThrow(
       NotFoundError,
     );
   });

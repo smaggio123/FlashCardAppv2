@@ -45,9 +45,10 @@ async function FolderSets({ params }: { params: Params }) {
           folder={{
             id: folder.id,
             name: folder.name,
-            setCount: folder.sets.length,
             isDefault: folder.isDefault,
+            sets: folder.sets.map(({ id, title }) => ({ id, title })),
           }}
+          otherFolders={folders.filter((other) => other.id !== folder.id)}
         />
       </div>
       <SetList

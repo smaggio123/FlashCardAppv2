@@ -58,7 +58,7 @@ test("create, rename and delete a folder", async ({ page, newUser }) => {
   await expectFolders(page, ["All0", "My sets0"]);
 });
 
-test("deleting a folder also deletes its sets, after confirming", async ({
+test("deleting a folder moves or deletes each of its sets", async ({
   page,
   newUser,
 }) => {
@@ -83,23 +83,39 @@ test("deleting a folder also deletes its sets, after confirming", async ({
   const deleteDialog = page.getByRole("dialog", {
     name: "Delete “Languages”?",
   });
-  await expect(deleteDialog).toContainText(
-    "This also deletes its 2 sets and all of their terms.",
-  );
+  // Each set is kept (moved to the default folder) unless chosen otherwise.
+  await expect(deleteDialog).toContainText("2 sets will be moved.");
   await deleteDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(deleteDialog).toBeHidden();
   await expectFolders(page, ["All3", "Languages2", "My sets0", "Science1"]);
 
-  // Confirming removes the folder and its sets; the other folder stays.
+  // Move one set and delete the other.
   await folderMenu(page, "Languages").click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
+  const choice = (title: string) =>
+    deleteDialog.getByLabel(`What to do with ${title}`);
+  await choice("French basics").selectOption({ label: "Move to Science" });
+  await choice("Spanish numbers").selectOption({ label: "Delete set" });
+  await expect(deleteDialog).toContainText(
+    "1 set will be moved, 1 set will be deleted.",
+  );
+
+  // A set's name opens it in a new tab, leaving the dialog where it was.
+  const [tab] = await Promise.all([
+    page.waitForEvent("popup"),
+    deleteDialog.getByRole("link", { name: /French basics/ }).click(),
+  ]);
+  await expect(
+    tab.getByRole("heading", { name: "French basics" }),
+  ).toBeVisible();
+  await tab.close();
   await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
 
   await expect(page).toHaveURL("/library");
-  await expectFolders(page, ["All1", "My sets0", "Science1"]);
+  await expectFolders(page, ["All2", "My sets0", "Science2"]);
   await expect(
     page.getByRole("list", { name: "Sets" }).getByRole("listitem"),
-  ).toHaveText([/Chemical elements/]);
+  ).toHaveText([/French basics/, /Chemical elements/]);
 });
 
 test("folder names must be unique, ignoring case", async ({
@@ -194,7 +210,10 @@ test("rename and delete a folder from the sidebar", async ({
   await options("Tongues").click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   const deleteDialog = page.getByRole("dialog", { name: "Delete “Tongues”?" });
-  await expect(deleteDialog).toContainText("its 1 set");
+  await deleteDialog
+    .getByLabel("What to do with French basics")
+    .selectOption({ label: "Delete set" });
+  await expect(deleteDialog).toContainText("1 set will be deleted.");
   await deleteDialog.getByRole("button", { name: "Delete folder" }).click();
   await expect(deleteDialog).toBeHidden();
   await expect(page).toHaveURL(`/library/folders/${ids.Science}`);

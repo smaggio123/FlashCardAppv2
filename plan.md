@@ -137,7 +137,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 - [x] **10.1 Folder menu in the sidebar.** "…" to the right of the set count (rename, delete).
   - _Done when:_ both work from the sidebar, on desktop and phone.
-- [ ] **10.2 Delete-folder dialog.** Lists the sets as links that open in a new tab; choose per set whether to move it (and where) or delete it.
+- [x] **10.2 Delete-folder dialog.** Lists the sets as links that open in a new tab; choose per set whether to move it (and where) or delete it.
   - _Done when:_ Playwright covers a mix of moved and deleted sets.
 - [ ] **10.3 Sort by last opened.**
   - _Done when:_ opening a set moves it to the top.
