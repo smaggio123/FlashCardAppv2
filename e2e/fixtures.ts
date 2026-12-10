@@ -8,6 +8,9 @@ import { E2E_EMAIL_DOMAIN } from "./cleanup";
  *   Next reports render problems (such as prerender errors) this way, so
  *   they can't slip past a passing test.
  * - `newUser()` makes unique sign-up details that the cleanup step removes.
+ * - Next's dev tools badge is hidden. It isn't part of the app, can be dragged
+ *   to any corner (the running dev server remembers which), and on a phone
+ *   screen can then cover a button the test needs.
  */
 /**
  * Console errors that aren't the app's fault. Keep this list short and
@@ -54,6 +57,13 @@ export const test = base.extend<{
         if (message.type() === "error") record(message.text());
       });
       page.on("pageerror", (error) => record(error.message));
+      await page.addInitScript(() => {
+        document.addEventListener("DOMContentLoaded", () => {
+          const style = document.createElement("style");
+          style.textContent = "nextjs-portal { display: none !important }";
+          document.head.append(style);
+        });
+      });
       await provide(errors);
       const unexpected = errors.filter(
         (text) => !allowed.some((pattern) => pattern.test(text)),

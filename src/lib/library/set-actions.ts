@@ -1,11 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth/session";
+import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/db/errors";
 import {
   createSet,
   deleteSet,
+  markSetOpened,
   moveSet,
   renameSet,
   updateSet,
@@ -155,4 +156,18 @@ export async function deleteSetAction(
   }
   refreshLibrary();
   if (options.thenOpenFolder) redirect(`/library/folders/${folderId}`);
+}
+
+/**
+ * Notes that a set was opened. Runs in the background from the set's pages,
+ * so it never redirects or reports anything: a failure only affects ordering.
+ */
+export async function markSetOpenedAction(setId: string): Promise<void> {
+  const user = await getCurrentUser();
+  if (!user) return;
+  try {
+    await markSetOpened(user.id, setId);
+  } catch (error) {
+    logFailure("markSetOpened", error);
+  }
 }

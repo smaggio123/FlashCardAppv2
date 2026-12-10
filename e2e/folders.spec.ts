@@ -113,9 +113,10 @@ test("deleting a folder moves or deletes each of its sets", async ({
 
   await expect(page).toHaveURL("/library");
   await expectFolders(page, ["All2", "My sets0", "Science2"]);
-  await expect(
-    page.getByRole("list", { name: "Sets" }).getByRole("listitem"),
-  ).toHaveText([/French basics/, /Chemical elements/]);
+  const left = page.getByRole("list", { name: "Sets" }).getByRole("listitem");
+  await expect(left).toHaveCount(2);
+  await expect(left.filter({ hasText: "French basics" })).toBeVisible();
+  await expect(left.filter({ hasText: "Chemical elements" })).toBeVisible();
 });
 
 test("folder names must be unique, ignoring case", async ({

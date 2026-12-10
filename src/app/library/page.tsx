@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SetList, SetListSkeleton } from "@/components/library/set-list";
+import { RefreshAfterOpening } from "@/components/sets/mark-opened";
 import { requireUser } from "@/lib/auth/session";
 import { listFolders } from "@/lib/db/folders";
 import { listSets } from "@/lib/db/sets";
@@ -10,6 +11,7 @@ export const metadata: Metadata = { title: "Library · Flashcards" };
 export default function LibraryPage() {
   return (
     <>
+      <RefreshAfterOpening />
       <h1 className="mb-4 text-2xl font-semibold">All sets</h1>
       <Suspense fallback={<SetListSkeleton />}>
         <AllSets />

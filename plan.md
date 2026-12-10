@@ -139,7 +139,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
   - _Done when:_ both work from the sidebar, on desktop and phone.
 - [x] **10.2 Delete-folder dialog.** Lists the sets as links that open in a new tab; choose per set whether to move it (and where) or delete it.
   - _Done when:_ Playwright covers a mix of moved and deleted sets.
-- [ ] **10.3 Sort by last opened.**
+- [x] **10.3 Sort by last opened.**
   - _Done when:_ opening a set moves it to the top.
 - [ ] **10.4 Search in the URL**, cleared when switching folders.
   - _Done when:_ a refresh keeps the search.

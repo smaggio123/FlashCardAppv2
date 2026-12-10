@@ -109,3 +109,30 @@ test("another user's folder shows the not-found page", async ({
   ).toBeAttached();
   await expect(page.getByText("Secret set")).toHaveCount(0);
 });
+
+test("All sets lists the last opened set first", async ({ page, newUser }) => {
+  const user = newUser();
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+  await addLibrary(user.email, [
+    {
+      name: "Languages",
+      sets: [
+        { title: "Opened later", pairs: 1 },
+        { title: "Newest", pairs: 1 },
+      ],
+    },
+  ]);
+  await page.reload();
+  await expect(setRows(page)).toHaveText([/Newest/, /Opened later/]);
+
+  // Opening a set (the save runs in the background), then Back.
+  const saved = page.waitForResponse((r) => r.request().method() === "POST");
+  await page.getByRole("link", { name: "Opened later" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Opened later" }),
+  ).toBeVisible();
+  await saved;
+  await page.goBack();
+  await expect(setRows(page)).toHaveText([/Opened later/, /Newest/]);
+});

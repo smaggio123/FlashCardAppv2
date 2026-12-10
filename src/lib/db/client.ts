@@ -9,11 +9,16 @@ function createClient() {
 }
 
 // Reuse one client across hot reloads in development so we don't open a new
-// connection pool every time a file changes.
+// connection pool every time a file changes. A client made before the last
+// `prisma generate` is of the old class and doesn't know the new columns, so
+// it isn't reused.
 const globalForPrisma = globalThis as unknown as {
   prisma?: ReturnType<typeof createClient>;
 };
 
-export const db = globalForPrisma.prisma ?? createClient();
+export const db =
+  globalForPrisma.prisma instanceof PrismaClient
+    ? globalForPrisma.prisma
+    : createClient();
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;

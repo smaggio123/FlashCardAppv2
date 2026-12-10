@@ -73,6 +73,8 @@ model Set {
   folderId  String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // When the owner last viewed or studied it; orders "All sets".
+  lastOpenedAt DateTime @default(now())
 
   folder Folder @relation(fields: [folderId], references: [id], onDelete: Cascade)
   pairs  Pair[]

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { MarkOpened } from "@/components/sets/mark-opened";
 import { CopyAreaSession } from "@/components/study/copy-area-session";
 import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { LearnSession } from "@/components/study/learn-session";
@@ -59,6 +60,7 @@ async function StudyMode({ params }: { params: Params }) {
 
   return (
     <>
+      <MarkOpened setId={set.id} />
       <Link
         href={`/sets/${set.id}`}
         className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

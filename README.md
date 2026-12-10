@@ -203,6 +203,11 @@ Moving is preselected. The moves and the delete happen in one transaction, and
 a set added to the folder since the dialog was filled stops it rather than
 being deleted unseen.
 
+**All sets** lists the last opened set first (folder pages stay alphabetical).
+Viewing or studying a set counts as opening it; editing, renaming and moving
+don't. The visit is saved from the browser (`MarkOpened`) without touching the
+set's `updatedAt`.
+
 ## Creating and editing sets
 
 `/sets/new` (the **Create set** button in the library top bar) and

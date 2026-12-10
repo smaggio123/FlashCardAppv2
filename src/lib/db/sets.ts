@@ -5,11 +5,11 @@ import { NotFoundError, ownedWrite } from "./errors";
 import { assertFolderOwner } from "./folders";
 import { savePairs, type PairInput, type SavedPairInput } from "./pairs";
 
-/** Every set the user owns, across all folders, newest first. */
+/** Every set the user owns, across all folders, last opened first. */
 export function listSets(userId: string) {
   return db.set.findMany({
     where: { folder: { userId } },
-    orderBy: { updatedAt: "desc" },
+    orderBy: [{ lastOpenedAt: "desc" }, { updatedAt: "desc" }],
     select: {
       id: true,
       title: true,
@@ -39,6 +39,20 @@ export const getSet = cache((userId: string, setId: string) => {
     },
   });
 });
+
+/**
+ * Records that the owner has just opened the set; does nothing for anyone
+ * else's. Plain SQL so that `updatedAt` stays put: it means the content
+ * changed, and the editor and study modes start afresh when it does.
+ */
+export async function markSetOpened(userId: string, setId: string) {
+  await db.$executeRaw`
+    UPDATE sets SET "lastOpenedAt" = (now() AT TIME ZONE 'UTC')
+    FROM folders
+    WHERE sets.id = ${setId}
+      AND folders.id = sets."folderId"
+      AND folders."userId" = ${userId}`;
+}
 
 /** Creates a set in one of the user's folders, with optional starting pairs. */
 export async function createSet(

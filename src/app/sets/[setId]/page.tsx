@@ -14,6 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteSetButton } from "@/components/sets/delete-set-button";
+import { MarkOpened } from "@/components/sets/mark-opened";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { getSet } from "@/lib/db/sets";
@@ -83,6 +84,7 @@ async function SetOverview({ params }: { params: Params }) {
 
   return (
     <>
+      <MarkOpened setId={set.id} />
       <Link
         href={`/library/folders/${set.folder.id}`}
         className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
