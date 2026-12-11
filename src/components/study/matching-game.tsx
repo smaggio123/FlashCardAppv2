@@ -227,7 +227,7 @@ function Settings({
 
           <div className="flex items-center gap-2">
             <label htmlFor={selectId} className="text-sm font-medium">
-              Pairs per round
+              Max pairs used per round
             </label>
             <select
               id={selectId}

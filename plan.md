@@ -163,7 +163,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
   - _Done when:_ unit tests cover the reveal steps and the cap.
 - [x] **12.4 Copy Area:** pause about a second after typing before the countdown shows; type term or definition; timer saved to the account.
   - _Done when:_ timer tests cover the pause, and the setting survives a new login.
-- [ ] **12.5 Matching:** label "Max pairs used per round".
+- [x] **12.5 Matching:** label "Max pairs used per round".
   - _Done when:_ the settings panel shows it.
 
 ## Phase 13: Test mode

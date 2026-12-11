@@ -120,7 +120,7 @@ test("settings change the pairs used in the next round", async ({
   // Open settings mid-round: 2 pairs per round, and leave one of the
   // pairs that haven't come up out.
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await settings.getByLabel("Pairs per round").selectOption("2");
+  await settings.getByLabel("Max pairs used per round").selectOption("2");
   const left = later[0];
   await settings
     .getByRole("checkbox", { name: new RegExp(`^Term ${left} `) })
@@ -155,7 +155,9 @@ test("settings change the pairs used in the next round", async ({
   // new game has all 8 again (4 rounds of 2).
   await page.reload();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(settings.getByLabel("Pairs per round")).toHaveValue("2");
+  await expect(settings.getByLabel("Max pairs used per round")).toHaveValue(
+    "2",
+  );
   await expect(page.getByText("Round 1 of 4")).toBeVisible();
   await expect(terms(page).getByRole("button")).toHaveCount(2);
 });
