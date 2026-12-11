@@ -21,6 +21,7 @@ test("a shared set can be viewed and studied by a visitor, and copied by another
   page,
   newUser,
 }) => {
+  test.slow(); // a long story: owner, visitor and a second account
   const owner = newUser();
   const other = newUser();
   const setId = await ownerWithSet(page, owner);
@@ -98,6 +99,7 @@ test("a shared set can be viewed and studied by a visitor, and copied by another
   // A visitor signs up from the set, comes back to it, and saves a copy.
   await page.goto(link);
   await page.getByRole("link", { name: "Log in to save a copy" }).click();
+  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
   await page.getByRole("main").getByRole("link", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/\/signup\?callbackUrl=/);
   await field(page, "Email").fill(other.email);

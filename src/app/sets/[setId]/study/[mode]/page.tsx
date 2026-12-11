@@ -1,3 +1,4 @@
+import { DynamicMarker } from "@/components/dynamic-marker";
 import { ThemeSwitch } from "@/components/theme";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
@@ -50,6 +51,7 @@ export default function StudyModePage({
       >
         <StudyMode params={params} searchParams={searchParams} />
       </Suspense>
+      <DynamicMarker />
     </main>
   );
 }

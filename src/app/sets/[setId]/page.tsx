@@ -1,3 +1,4 @@
+import { DynamicMarker } from "@/components/dynamic-marker";
 import { ThemeSwitch } from "@/components/theme";
 import {
   ArrowLeft,
@@ -76,6 +77,7 @@ export default function SetOverviewPage({ params }: { params: Params }) {
       >
         <SetOverview params={params} />
       </Suspense>
+      <DynamicMarker />
     </main>
   );
 }
