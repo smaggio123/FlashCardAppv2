@@ -10,8 +10,9 @@ const SPEED = 10;
 /**
  * Drag to reorder, for a list whose items carry `data-row-key`. Pointer
  * events, so it works with a mouse, pen or finger (the handle needs
- * `touch-none`). The list reorders as the pointer moves: `onMove` is told the
- * dragged row's new index. Escape puts it back where it started.
+ * `touch-none`). The row itself follows the pointer up and down, and the list
+ * makes room for it as it goes: `onMove` is told the dragged row's new index.
+ * Escape puts it back where it started.
  */
 export function useRowDrag(
   listRef: RefObject<HTMLElement | null>,
@@ -30,19 +31,41 @@ export function useRowDrag(
 
     const pointer = event.pointerId;
     const items = () => [...list.children] as HTMLElement[];
-    const start = items().findIndex((item) => item.dataset.rowKey === `${key}`);
+    const isDragged = (item: HTMLElement) => item.dataset.rowKey === `${key}`;
+    const start = items().findIndex(isDragged);
+    const row = items()[start];
+    // Where on the row it was picked up, and how far it is drawn from the
+    // place it has in the list.
+    const box = row.getBoundingClientRect();
+    const grab = event.clientY - box.top;
+    let offset = 0;
     let y = event.clientY;
     let frame = 0;
     setDragging(key);
 
-    // The row goes after every other row whose middle is above the pointer.
+    function follow() {
+      const home = row.getBoundingClientRect().top - offset;
+      offset = y - grab - home;
+      row.style.transform = `translateY(${offset}px)`;
+    }
+
+    // The row takes another's place once its leading edge passes the middle
+    // of that one.
     function place() {
-      const above = items().filter((item) => {
-        if (item.dataset.rowKey === `${key}`) return false;
-        const box = item.getBoundingClientRect();
-        return box.top + box.height / 2 < y;
-      });
-      onMove(key, above.length);
+      const all = items();
+      const others = all.filter((item) => !isDragged(item));
+      const middle = (item: HTMLElement) => {
+        const { top, height } = item.getBoundingClientRect();
+        return top + height / 2;
+      };
+      const from = all.findIndex(isDragged);
+      const top = y - grab;
+      let to = from;
+      while (to < others.length && top + box.height > middle(others[to])) to++;
+      if (to === from) {
+        while (to > 0 && top < middle(others[to - 1])) to--;
+      }
+      if (to !== from) onMove(key, to);
     }
     function scroll() {
       const by = y < EDGE ? -SPEED : y > window.innerHeight - EDGE ? SPEED : 0;
@@ -50,6 +73,8 @@ export function useRowDrag(
         window.scrollBy(0, by);
         place();
       }
+      // Every frame: the row's place changes as the list reorders.
+      follow();
       frame = requestAnimationFrame(scroll);
     }
 
@@ -60,6 +85,7 @@ export function useRowDrag(
     function end() {
       listeners.abort();
       cancelAnimationFrame(frame);
+      row.style.transform = "";
       setDragging(null);
     }
     window.addEventListener(
@@ -68,6 +94,7 @@ export function useRowDrag(
         if (move.pointerId !== pointer) return;
         y = move.clientY;
         place();
+        follow();
       },
       { signal },
     );

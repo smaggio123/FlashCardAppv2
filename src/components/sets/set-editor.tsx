@@ -371,7 +371,8 @@ function SetEditorForm({
               data-row-key={row.key}
               className={cn(
                 "rounded-lg border bg-card p-3",
-                dragging === row.key && "border-ring ring-3 ring-ring/50",
+                dragging === row.key &&
+                  "relative z-10 border-ring shadow-xl ring-3 ring-ring/50",
               )}
             >
               <input type="hidden" name="rowKey" value={row.key} />

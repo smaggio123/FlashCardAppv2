@@ -77,7 +77,20 @@ test("a dragged order is saved", async ({ page, newUser }) => {
   await expectTerms(page, ["one", "two", "three"]);
   await page.mouse.up();
 
-  await dragRow(page, 1, { y: await bottomOf(page, 2) });
+  // The card comes along with the pointer; one card's height down swaps it
+  // with the next.
+  const card = page
+    .getByRole("list", { name: "Terms" })
+    .getByRole("listitem")
+    .filter({ has: page.locator('input[name="term"]') });
+  const before = (await card.first().boundingBox())!;
+  const grip = (await page.getByTitle("Drag row 1").boundingBox())!;
+  const from = grip.y + grip.height / 2;
+  await dragRow(page, 1, { y: from + before.height });
+  await expectTerms(page, ["two", "one", "three"]);
+  await expect
+    .poll(async () => (await card.nth(1).boundingBox())!.y - before.y)
+    .toBeCloseTo(before.height, 0);
   await page.mouse.up();
   await expectTerms(page, ["two", "one", "three"]);
   // Letting go ends it: moving on changes nothing.
