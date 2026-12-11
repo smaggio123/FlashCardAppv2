@@ -41,6 +41,7 @@ export function getFolder(userId: string, folderId: string) {
           id: true,
           title: true,
           updatedAt: true,
+          lastOpenedAt: true,
           _count: { select: { pairs: true } },
         },
       },

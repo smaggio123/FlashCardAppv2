@@ -203,8 +203,11 @@ Moving is preselected. The moves and the delete happen in one transaction, and
 a set added to the folder since the dialog was filled stops it rather than
 being deleted unseen.
 
-**All sets** lists the last opened set first (folder pages stay alphabetical).
-Viewing or studying a set counts as opening it; editing, renaming and moving
+All sets and folder pages share a **Sort** button: **Last viewed** (the
+default), **Last edited** (which includes renaming and moving) or **Name**. The arrow on the left of the
+button points up for ascending and down for descending, and clicking it
+reverses the order (as the menu also can). The
+choice is remembered in the browser (`src/lib/library/sort-sets.ts`). Viewing or studying a set counts as opening it; editing, renaming and moving
 don't. The visit is saved from the browser (`MarkOpened`) without touching the
 set's `updatedAt`.
 

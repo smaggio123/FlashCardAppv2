@@ -22,7 +22,7 @@ export function MarkOpened({ setId }: { setId: string }) {
 }
 
 /**
- * On "All sets": reloads the list if a set was opened since it was fetched,
+ * On the library's set lists: reloads the list if a set was opened since it was fetched,
  * so Back doesn't show the old order from memory.
  */
 export function RefreshAfterOpening() {

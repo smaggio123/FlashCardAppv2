@@ -37,6 +37,8 @@ async function AllSets() {
         pairCount: set._count.pairs,
         folderId: set.folder.id,
         folderName: set.folder.name,
+        openedAt: set.lastOpenedAt.toISOString(),
+        editedAt: set.updatedAt.toISOString(),
       }))}
       folders={folders.map(({ id, name }) => ({ id, name }))}
       emptyMessage="No sets yet."

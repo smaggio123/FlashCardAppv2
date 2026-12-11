@@ -4,8 +4,10 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { filterSets } from "@/lib/library/filter-sets";
+import { sortSets } from "@/lib/library/sort-sets";
 import { useLibrarySearch } from "./library-search";
 import { type FolderOption, SetActions } from "./set-actions";
+import { SetSortMenu, useSetSort } from "./set-sort";
 
 export type SetListItem = {
   id: string;
@@ -14,9 +16,15 @@ export type SetListItem = {
   folderId: string;
   /** Shown in the "All" view, where sets from every folder are mixed. */
   folderName?: string;
+  /** ISO timestamps, for sorting. */
+  openedAt: string;
+  editedAt: string;
 };
 
-/** The page's sets, narrowed by whatever is typed in the top-bar search. */
+/**
+ * The page's sets in the chosen order, narrowed by whatever is typed in the
+ * top-bar search.
+ */
 export function SetList({
   sets,
   folders,
@@ -35,7 +43,8 @@ export function SetList({
 }) {
   const query = useLibrarySearch();
   const searching = query.trim() !== "";
-  const shown = filterSets(sets, query);
+  const order = useSetSort();
+  const shown = sortSets(filterSets(sets, query), order.sort, order.reversed);
 
   if (sets.length === 0) {
     return (
@@ -59,6 +68,11 @@ export function SetList({
           ? `${shown.length} ${shown.length === 1 ? "set matches" : "sets match"}`
           : ""}
       </p>
+      {sets.length > 1 ? (
+        <div className="mb-2 flex justify-end">
+          <SetSortMenu choice={order} />
+        </div>
+      ) : null}
       {shown.length === 0 ? (
         <EmptyMessage>No sets match “{query.trim()}”.</EmptyMessage>
       ) : (

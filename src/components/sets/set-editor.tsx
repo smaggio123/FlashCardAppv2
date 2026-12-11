@@ -145,7 +145,20 @@ function SetEditorForm({
   // Every field is controlled: React resets uncontrolled fields after a form
   // action runs, which would wipe the title when a save fails validation.
   const [title, setTitle] = useState(set?.title ?? "");
-  const [folderId, setFolderId] = useState(set?.folderId ?? defaultFolderId);
+  // A saved set shows its own folder. A new one follows the folder the user
+  // came from, unless they pick another during this visit: the kept draft must
+  // not bring an old choice back the next time Create set is opened.
+  const [pickedFolderId, setFolderId] = useState<string | null>(
+    set?.folderId ?? null,
+  );
+  const folderId = pickedFolderId ?? defaultFolderId;
+  const isNew = set === undefined;
+  useLayoutEffect(
+    () => () => {
+      if (isNew) setFolderId(null);
+    },
+    [isNew],
+  );
 
   const focusKey = useRef<number | null>(null);
   // After a move, keep keyboard focus on the moved row's arrow button.

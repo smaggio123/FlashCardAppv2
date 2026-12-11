@@ -183,3 +183,48 @@ test("a folder can be made from the create page, keeping the draft", async ({
   await expect(page.getByRole("heading", { name: "Drafted" })).toBeVisible();
   expect((await getSetByTitle(user.email, "Drafted"))?.folder).toBe("Fresh");
 });
+
+test("Create set preselects the folder open at the time, each time", async ({
+  page,
+  newUser,
+}) => {
+  const user = newUser();
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+  const ids = await addLibrary(user.email, [
+    { name: "Languages", sets: [] },
+    { name: "Science", sets: [] },
+  ]);
+  await page.reload();
+  const create = page.getByRole("link", { name: "Create set", exact: true });
+  const chosen = field(page, "Folder").locator("option:checked");
+  const backToLibrary = async () => {
+    await page.getByRole("link", { name: "Library" }).click();
+    await expect(page.getByRole("heading", { name: "All sets" })).toBeVisible();
+  };
+  const openFolder = async (name: string) => {
+    await openSidebar(page);
+    await page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  };
+
+  // Moving between pages inside the app, so Next keeps the form around.
+  await openFolder("Languages");
+  await create.click();
+  await expect(chosen).toHaveText("Languages");
+  await field(page, "Title").fill("Draft");
+  await backToLibrary();
+
+  await openFolder("Science");
+  await create.click();
+  await expect(chosen).toHaveText("Science");
+  // Only the folder follows; what was typed is still there.
+  await expect(field(page, "Title")).toHaveValue("Draft");
+
+  // A folder picked by hand doesn't carry over to the next visit either.
+  await field(page, "Folder").selectOption(ids.Languages);
+  await backToLibrary();
+  await openFolder("Science");
+  await create.click();
+  await expect(chosen).toHaveText("Science");
+});

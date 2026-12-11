@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FolderActions } from "@/components/library/folder-dialogs";
 import { SetList, SetListSkeleton } from "@/components/library/set-list";
+import { RefreshAfterOpening } from "@/components/sets/mark-opened";
 import { requireUser } from "@/lib/auth/session";
 import { getFolder, listFolders } from "@/lib/db/folders";
 
@@ -37,6 +38,7 @@ async function FolderSets({ params }: { params: Params }) {
 
   return (
     <>
+      <RefreshAfterOpening />
       <div className="mb-4 flex items-center gap-2">
         <h1 className="min-w-0 truncate text-2xl font-semibold">
           {folder.name}
@@ -57,6 +59,8 @@ async function FolderSets({ params }: { params: Params }) {
           title: set.title,
           pairCount: set._count.pairs,
           folderId: folder.id,
+          openedAt: set.lastOpenedAt.toISOString(),
+          editedAt: set.updatedAt.toISOString(),
         }))}
         folders={folders.map(({ id, name }) => ({ id, name }))}
         emptyMessage="This folder has no sets yet."
