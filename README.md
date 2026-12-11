@@ -298,11 +298,12 @@ The round flow is a pure reducer in `src/lib/study/learn.ts`.
 ## Written mode
 
 `/sets/[setId]/study/written` works like Learn, with two differences.
-**Answer with** picks whether you type the term (shown the definition) or
-the definition (shown the term); switching starts a new round. Instead of
-Show there's **Hint**, which shows one more letter of the answer each time,
-with the rest as underscores (`Bo_____`); spaces and punctuation always
-show, and the last letter never does. A wrong answer has to be copied out
+**Answer with** picks whether you type the definition (shown the term, the
+default) or the term; switching starts a new round. Instead of
+Show there's **Hint**, which shows more of the answer each time, with the
+rest as underscores (`bo_____`): two letters of a single word, or about a
+quarter (one to three words) of a longer answer. Hints stop at about 60%;
+spaces and punctuation always show. A wrong answer has to be copied out
 before moving on, exactly as in Learn. The round state is Learn's reducer
 plus a hint count, in `src/lib/study/written.ts` (unit-tested). Learn and
 Written share their progress line, feedback box and results screen

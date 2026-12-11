@@ -10,11 +10,29 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 const status = (page: Page) => page.getByRole("main").getByRole("status");
 
-async function openWritten(page: Page, user: User, pairs: number) {
+/** Opens Written on a new set, switched to typing the term. */
+async function openWritten(
+  page: Page,
+  user: User,
+  pairs: number,
+  term?: string,
+) {
   await signUp(page, user);
   await expectSignedInAs(page, user.name);
   await addLibrary(user.email, [
-    { name: "Languages", sets: [{ title: "Deck", pairs }] },
+    {
+      name: "Languages",
+      sets: [
+        {
+          title: "Deck",
+          pairs,
+          pairText: (n) => ({
+            term: term ?? `Term ${n}`,
+            definition: `Definition ${n}`,
+          }),
+        },
+      ],
+    },
   ]);
   const setId = await getSetId(user.email, "Deck");
   await page.goto(`/sets/${setId}`);
@@ -23,6 +41,12 @@ async function openWritten(page: Page, user: User, pairs: number) {
     .getByRole("link", { name: "Written" })
     .click();
   await expect(page).toHaveURL(`/sets/${setId}/study/written`);
+  // The box takes focus once the page is interactive.
+  await expect(page.getByLabel("Type the definition")).toBeFocused();
+  await page
+    .getByRole("group", { name: "Answer with" })
+    .getByText("Term", { exact: true })
+    .click();
   await expect(prompt(page, "Definition")).toContainText("Definition 1");
 }
 
@@ -75,25 +99,21 @@ test("a wrong answer must be copied out before moving on", async ({
   ).toHaveText([/Term 1\s*Definition 1/]);
 });
 
-test("Hint shows the answer a letter at a time, never all of it", async ({
+test("Hint shows more of the answer each time, never all of it", async ({
   page,
   newUser,
 }) => {
-  await openWritten(page, newUser(), 1);
+  await openWritten(page, newUser(), 1, "bonjour");
   const hint = button(page, "Hint");
 
   await hint.click();
-  await expect(page.getByText("Hint: T___ _")).toBeVisible();
+  await expect(page.getByText("Hint: bo_____")).toBeVisible();
   await expect(page.getByLabel("Type the term")).toBeFocused();
   await hint.click();
-  await hint.click();
-  await expect(page.getByText("Hint: Ter_ _")).toBeVisible();
-  // "Term 1" has five letters and digits; the last is never shown.
-  await hint.click();
-  await expect(page.getByText("Hint: Term _")).toBeVisible();
+  await expect(page.getByText("Hint: bonj___")).toBeVisible();
   await expect(hint).toBeDisabled();
 
-  await page.keyboard.type("Term 1");
+  await page.keyboard.type("bonjour");
   await page.keyboard.press("Enter");
   await expect(status(page)).toHaveText("Correct!");
   await expect(page.getByText(/^Hint:/)).toHaveCount(0);

@@ -29,12 +29,12 @@ import type { Flashcard } from "./flashcard-deck";
 
 /**
  * Written mode: pick whether to answer with the term or the definition,
- * then type it for each card. Hint shows the answer a letter at a time.
+ * then type it for each card. Hint shows a bit more of the answer each time.
  * After a miss, the right answer has to be typed out before moving on.
  * Switching sides starts a new round.
  */
 export function WrittenSession({ cards }: { cards: Flashcard[] }) {
-  const [side, setSide] = useState<AnswerSide>("term");
+  const [side, setSide] = useState<AnswerSide>("definition");
   return (
     <div className="grid grid-cols-1 gap-4">
       <AnswerWithPicker value={side} onPick={setSide} />
@@ -129,7 +129,7 @@ function WrittenRound({
               "border-green-600 bg-green-50 focus-visible:ring-green-600/30 dark:bg-green-950",
           )}
         />
-        {/* Live, so each new letter is read out. */}
+        {/* Live, so each new hint is read out. */}
         <p
           id={hintId}
           aria-live="polite"

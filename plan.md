@@ -159,7 +159,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
   - _Done when:_ a full round and a missed-only round pass in Playwright.
 - [x] **12.2 Learn:** shuffle, answer with term or definition, "I was right".
   - _Done when:_ reducer tests cover all three.
-- [ ] **12.3 Written:** each hint reveals about a quarter of the answer (1 to 3 words, or 2 letters of a single word), stopping around 60%. Written and Learn default to typing the definition.
+- [x] **12.3 Written:** each hint reveals about a quarter of the answer (1 to 3 words, or 2 letters of a single word), stopping around 60%. Written and Learn default to typing the definition.
   - _Done when:_ unit tests cover the reveal steps and the cap.
 - [ ] **12.4 Copy Area:** pause about a second after typing before the countdown shows; type term or definition; timer saved to the account.
   - _Done when:_ timer tests cover the pause, and the setting survives a new login.

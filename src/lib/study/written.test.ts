@@ -69,36 +69,59 @@ describe("writtenReducer", () => {
   });
 });
 
-describe("hintText", () => {
-  it("shows the first letters and hides the rest", () => {
+/** The hint after each press of the button, to the last one. */
+const steps = (answer: string) =>
+  Array.from({ length: maxHints(answer) }, (_, i) => hintText(answer, i + 1));
+
+describe("hints", () => {
+  it("hide every letter before the first one", () => {
     expect(hintText("bonjour", 0)).toBe("_______");
-    expect(hintText("bonjour", 2)).toBe("bo_____");
+    expect(hintText("Le chat!", 0)).toBe("__ ____!");
   });
 
-  it("always shows spaces and punctuation, and skips them when counting", () => {
-    expect(hintText("Le chat", 3)).toBe("Le c___");
-    expect(hintText("s'il vous plaît", 4)).toBe("s'il v___ _____");
-    expect(hintText("1-2, go!", 1)).toBe("1-_, __!");
+  it("show a single word two letters at a time, up to about 60%", () => {
+    expect(steps("bonjour")).toEqual(["bo_____", "bonj___"]);
+    expect(steps("extraordinary")).toEqual([
+      "ex___________",
+      "extr_________",
+      "extrao_______",
+      "extraord_____",
+    ]);
+    // The last step stops at the cap.
+    expect(steps("merci")).toEqual(["me___", "mer__"]);
   });
 
-  it("tidies whitespace like answer checking does", () => {
+  it("show several words a quarter at a time", () => {
+    expect(steps("the cat sat down")).toEqual([
+      "the ___ ___ ____",
+      "the cat ___ ____",
+    ]);
+    expect(steps("one two three four five six seven eight")).toEqual([
+      "one two _____ ____ ____ ___ _____ _____",
+      "one two three four ____ ___ _____ _____",
+      "one two three four five ___ _____ _____",
+    ]);
+  });
+
+  it("show at most three words at a time", () => {
+    const answer = Array(20).fill("a").join(" ");
+    const shown = steps(answer).map((text) => text.split("a").length - 1);
+    expect(shown).toEqual([3, 6, 9, 12]);
+  });
+
+  it("always show spaces and punctuation, and tidy whitespace", () => {
+    expect(hintText("s'il vous plaît", 1)).toBe("s'il ____ _____");
+    expect(hintText("1-2,   go!", 1)).toBe("1-2, __!");
     expect(hintText("  a   b\nc ", 1)).toBe("a _ _");
   });
-});
 
-describe("maxHints", () => {
-  it("is every letter but the last", () => {
-    expect(maxHints("bonjour")).toBe(6);
-    expect(maxHints("Le chat!")).toBe(5);
-  });
-
-  it("is zero for one letter, or none", () => {
+  it("give none for one letter, or none", () => {
     expect(maxHints("a")).toBe(0);
     expect(maxHints("?!")).toBe(0);
   });
 
-  it("never reveals the whole answer", () => {
-    for (const answer of ["bonjour", "Le chat", "été"]) {
+  it("never reveal the whole answer", () => {
+    for (const answer of ["on", "bonjour", "Le chat", "été", "a b c"]) {
       expect(hintText(answer, maxHints(answer))).toContain("_");
     }
   });
