@@ -23,10 +23,19 @@ const TYPES = ["True / false", "Multiple choice", "Matching", "Written"];
 const field = (page: Page, name: string) =>
   page.getByRole("spinbutton", { name: new RegExp(`^${name}`) });
 
-/** Set the count of each type (the others to 0), then start the test. */
+const askFor = (page: Page, side: "term" | "definition") =>
+  page.getByRole("combobox", { name: `Written asking for the ${side}` });
+
+/**
+ * Set the count of each type (the others to 0), then start the test. Any
+ * written questions ask for the term.
+ */
 async function startWith(page: Page, counts: Record<string, number>) {
   for (const name of TYPES) {
     await field(page, name).fill(String(counts[name] ?? 0));
+  }
+  if (counts.Written) {
+    await askFor(page, "term").selectOption(String(counts.Written));
   }
   await page.getByRole("button", { name: "Start test" }).click();
 }
@@ -55,20 +64,28 @@ const choose = (page: Page, label: string) =>
     .filter({ hasText: new RegExp(`^${label}$`) })
     .click();
 
-/** Make every pair still showing in a matching question. */
+/** Link every term in a matching question to its own definition. */
 async function matchAll(page: Page) {
-  // Matched pairs fade out before they hide, so skip the disabled ones.
-  const names = await terms(page)
-    .locator("button:not(:disabled)")
-    .allTextContents();
+  const names = await terms(page).getByRole("button").allTextContents();
   for (const name of names) {
-    const n = name.replace("Term ", "");
-    await terms(page).getByRole("button", { name, exact: true }).click();
-    await definitions(page)
-      .getByRole("button", { name: `Definition ${n}`, exact: true })
-      .click();
+    // A linked button's text starts with its link number.
+    const n = name.replace(/^.*Term /, "");
+    await term(page, n).click();
+    await definition(page, n).click();
   }
 }
+
+const term = (page: Page, n: string) =>
+  terms(page).getByRole("button", { name: new RegExp(`Term ${n}$`) });
+const definition = (page: Page, n: string) =>
+  definitions(page).getByRole("button", {
+    name: new RegExp(`Definition ${n}$`),
+  });
+/** The numbers of the terms shown, in order. */
+const termNumbers = async (page: Page) =>
+  (await terms(page).getByRole("button").allTextContents()).map((name) =>
+    name.replace(/^.*Term /, ""),
+  );
 
 test("choose a mix, then answer all four kinds of question", async ({
   page,
@@ -119,12 +136,12 @@ test("choose a mix, then answer all four kinds of question", async ({
         .nth(n % 2)
         .click();
     } else if (
-      await page.getByText("Match each term with its definition").isVisible()
+      await page.getByText("Link each term to its definition").isVisible()
     ) {
       seen.matching++;
       await expect(terms(page).getByRole("button")).toHaveCount(4);
       await matchAll(page);
-      await expect(status(page)).toHaveText("All pairs matched!");
+      await expect(status(page)).toHaveText("4 of 4 linked");
     } else {
       seen.written++;
       await expect(page.getByLabel("Type the term")).toBeFocused();
@@ -186,87 +203,65 @@ test("written questions: a blank answer doesn't count, and Enter moves on", asyn
   ).toBeVisible();
 });
 
-test("matching questions play like Matching mode and record their mistakes", async ({
+test("matching links can be changed, and nothing is marked until the end", async ({
   page,
   newUser,
 }) => {
   await openTest(page, newUser(), 8);
   await startWith(page, { Matching: 2 });
+  const [first, second, third] = await termNumbers(page);
 
-  // Four pairs a question. A wrong pair keeps the definition selected, as
-  // in Matching mode.
+  // A wrong link is taken like any other, and everything stays on screen.
+  await term(page, first).click();
+  await expect(term(page, first)).toHaveAttribute("aria-pressed", "true");
+  await definition(page, second).click();
+  await expect(status(page)).toHaveText("1 of 4 linked");
   await expect(terms(page).getByRole("button")).toHaveCount(4);
-  const names = await terms(page).getByRole("button").allTextContents();
-  const [first, second] = names.map((name) => name.replace("Term ", ""));
-  await terms(page)
-    .getByRole("button", { name: `Term ${first}`, exact: true })
-    .click();
-  await definitions(page)
-    .getByRole("button", { name: `Definition ${second}`, exact: true })
-    .click();
-  await expect(status(page)).toHaveText(
-    "Not a match. Try another term for that definition.",
-  );
-  await expect(
-    definitions(page).getByRole("button", {
-      name: `Definition ${second}`,
-      exact: true,
-    }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(definitions(page).getByRole("button")).toHaveCount(4);
   await expect(unansweredButton(page, 1)).toBeVisible();
 
-  await terms(page)
-    .getByRole("button", { name: `Term ${second}`, exact: true })
-    .click();
-  await expect(unansweredButton(page, 1)).toBeVisible();
-  await matchAll(page);
-  await expect(status(page)).toHaveText("All pairs matched!");
+  // Using that definition again moves it (picked first this time).
+  await definition(page, second).click();
+  await term(page, second).click();
+  await expect(status(page)).toHaveText("1 of 4 linked");
+  await expect(term(page, first)).not.toContainText("Link");
+
+  // By keyboard.
+  await term(page, third).press("Enter");
+  await definition(page, third).press("Space");
+  await expect(status(page)).toHaveText("2 of 4 linked");
+
+  await page.getByRole("button", { name: "Clear links" }).click();
+  await expect(status(page)).toHaveText("0 of 4 linked");
+
+  // Two swapped, two right; kept while away on another question.
+  await term(page, first).click();
+  await definition(page, second).click();
+  await term(page, second).click();
+  await definition(page, first).click();
+  const [, , , fourth] = await termNumbers(page);
+  for (const n of [third, fourth]) {
+    await term(page, n).click();
+    await definition(page, n).click();
+  }
   await expect(answeredButton(page, 1)).toBeVisible();
   await next(page).click();
-
-  await expect(header(page)).toHaveText("Question 2 of 2");
   await matchAll(page);
-  await next(page).click();
-  await expect(
-    page.getByRole("heading", { name: "Test finished" }),
-  ).toBeVisible();
-});
-
-test("a finished matching question shows its result when you go back", async ({
-  page,
-  newUser,
-}) => {
-  await openTest(page, newUser(), 8);
-  await startWith(page, { Matching: 2 });
-
-  // Question 1 with one mistake, question 2 clean.
-  const [first, second] = (
-    await terms(page).getByRole("button").allTextContents()
-  ).map((name) => name.replace("Term ", ""));
-  await terms(page)
-    .getByRole("button", { name: `Term ${first}`, exact: true })
-    .click();
-  await definitions(page)
-    .getByRole("button", { name: `Definition ${second}`, exact: true })
-    .click();
-  await terms(page)
-    .getByRole("button", { name: `Term ${second}`, exact: true })
-    .click();
-  await matchAll(page);
-  await next(page).click();
-  await matchAll(page);
-
   await previous(page).click();
-  await expect(header(page)).toHaveText("Question 1 of 2");
+  await expect(status(page)).toHaveText("4 of 4 linked");
+  await next(page).click();
+  await next(page).click();
+  await expect(status(page)).toHaveText("You got 6 of 8 points.");
+
+  // Copy Area gets only the two wrong pairs.
+  await page.getByRole("link", { name: "Focus on incorrect" }).click();
+  await expect(page.getByText("Only the 2 cards you missed.")).toBeVisible();
   await expect(
-    page.getByText("You matched all 4 pairs with 1 mistake."),
+    page.getByText("Card 1 of 2", { exact: true }).filter({ visible: true }),
   ).toBeVisible();
-  await expect(terms(page)).toHaveCount(0);
-  await next(page).click();
-  await expect(header(page)).toHaveText("Question 2 of 2");
-  await next(page).click();
+  await page.getByRole("link", { name: "Copy every card" }).click();
   await expect(
-    page.getByRole("heading", { name: "Test finished" }),
+    page.getByText("Card 1 of 8", { exact: true }).filter({ visible: true }),
   ).toBeVisible();
 });
 
@@ -340,6 +335,7 @@ test("a one-pair set can only be tested with written questions", async ({
   await expect(field(page, "Written")).toHaveValue("1");
   await expect(status(page)).toHaveText("1 question in all");
 
+  await askFor(page, "term").selectOption("1");
   await page.getByRole("button", { name: "Start test" }).click();
   await expect(header(page)).toHaveText("Question 1 of 1");
   await expect(page.getByLabel("Type the term")).toBeFocused();
@@ -358,50 +354,43 @@ test("a one-pair set can only be tested with written questions", async ({
 async function answerQuestion(page: Page, right: boolean) {
   const number = (text: string | null) => text!.replace(/^\D+/, "");
   if (await page.getByText("Choose its definition").isVisible()) {
-    const term = await page
+    const shown = await page
       .getByRole("region", { name: "Term" })
       .locator("p")
       .textContent();
-    const rightLabel = `Definition ${number(term)}`;
+    const rightLabel = `Definition ${number(shown)}`;
     const options = await choices(page).allTextContents();
     const pick = right ? rightLabel : options.find((o) => o !== rightLabel)!;
     await choose(page, pick);
   } else if (
     await page.getByText("Does this definition match the term?").isVisible()
   ) {
-    const [term, definition] = await page
+    const [one, other] = await page
       .getByRole("region", { name: "Statement" })
       .locator("p")
       .allTextContents();
-    const isTrue = number(term) === number(definition);
+    const isTrue = number(one) === number(other);
     await choose(page, isTrue === right ? "True" : "False");
   } else if (
-    await page.getByText("Match each term with its definition").isVisible()
+    await page.getByText("Link each term to its definition").isVisible()
   ) {
-    if (!right) {
-      const [first, second] = (
-        await terms(page).getByRole("button").allTextContents()
-      ).map((name) => number(name));
-      await terms(page)
-        .getByRole("button", { name: `Term ${first}`, exact: true })
-        .click();
-      await definitions(page)
-        .getByRole("button", { name: `Definition ${second}`, exact: true })
-        .click();
-      // The wrong pair leaves that definition selected; make its pair.
-      await terms(page)
-        .getByRole("button", { name: `Term ${second}`, exact: true })
-        .click();
-    }
     await matchAll(page);
+    if (!right) {
+      // Swap one pair for another: both of those are then wrong.
+      const [first, second] = await termNumbers(page);
+      await term(page, first).click();
+      await definition(page, second).click();
+      await term(page, second).click();
+      await definition(page, first).click();
+    }
   } else {
-    const definition = await page
+    const shown = await page
       .getByRole("region", { name: "Definition" })
       .locator("p")
       .textContent();
     await page
       .getByLabel("Type the term")
-      .fill(right ? `Term ${number(definition)}` : "no idea");
+      .fill(right ? `Term ${number(shown)}` : "no idea");
   }
   await next(page).click();
 }
@@ -445,7 +434,7 @@ test("wrong answers are scored and shown with the right answers", async ({
 
   await expect(status(page)).toHaveText(/^You got \d+ of 10 points\.$/);
   await expect(page.getByText(/^\d+%$/)).toBeVisible();
-  // (A matching question with one slip is part marks, so also "incorrect".)
+  // (A matching question with a swap is part marks, so also "incorrect".)
   const incorrect = page.getByRole("article", { name: /: incorrect$/ });
   await expect(incorrect).toHaveCount(3);
   await expect(page.getByRole("article", { name: /: correct$/ })).toHaveCount(
@@ -456,9 +445,7 @@ test("wrong answers are scored and shown with the right answers", async ({
   // mistakes and pairs instead).
   for (const article of await incorrect.all()) {
     const text = (await article.textContent()) ?? "";
-    expect(text).toMatch(
-      /Correct answer|4 of 4 pairs matched, with 1 mistake: 3 of 4 points/,
-    );
+    expect(text).toMatch(/Correct answer|2 of 4 pairs right/);
   }
 });
 
@@ -511,46 +498,58 @@ test("questions can be jumped to and skipped, with a warning to finish", async (
   await expect(page.getByText("No answer")).toHaveCount(4);
 });
 
-test("leaving resumes the test; cancelling it goes back to the settings", async ({
+test("leaving ends the test, after asking", async ({ page, newUser }) => {
+  await openTest(page, newUser(), 8);
+  await startWith(page, { Written: 2 });
+  await page.getByLabel("Type the term").fill("half done");
+  const back = page.getByRole("main").getByRole("link", { name: "Deck" });
+
+  // Saying no stays put, with the answer.
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toContain("It will end");
+    void dialog.dismiss();
+  });
+  await back.click();
+  await expect(page.getByLabel("Type the term")).toHaveValue("half done");
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await back.click();
+  await expect(page).toHaveURL(/\/sets\/[^/]+$/);
+  await page
+    .getByRole("navigation", { name: "Study modes" })
+    .getByRole("link", { name: /^Test/ })
+    .click();
+  await expect(field(page, "Written")).toBeVisible();
+  await expect(header(page)).toHaveCount(0);
+});
+
+test("cancelling a test goes back to the settings", async ({
   page,
   newUser,
 }) => {
   await openTest(page, newUser(), 8);
-  await startWith(page, { Matching: 1, Written: 1 });
-  await expect(header(page)).toHaveText("Question 1 of 2");
-  // A typed answer and part of a matching question, in either order.
-  const matchingFirst = await terms(page).isVisible();
-  if (!matchingFirst) {
-    await page.getByLabel("Type the term").fill("half done");
-    await next(page).click();
-  }
-  const [name] = await terms(page).getByRole("button").allTextContents();
-  await terms(page).getByRole("button", { name, exact: true }).click();
-  await definitions(page)
-    .getByRole("button", {
-      name: name.replace("Term", "Definition"),
-      exact: true,
-    })
-    .click();
-  const left = terms(page).locator("button:not(:disabled)");
-  await expect(left).toHaveCount(3);
-
-  const url = page.url();
-  await page.goto("/library");
-  await page.goto(url);
-  await expect(header(page)).toHaveText(
-    `Question ${matchingFirst ? 1 : 2} of 2`,
-  );
-  await expect(left).toHaveCount(3);
-  if (!matchingFirst) await expect(answeredButton(page, 1)).toBeVisible();
-
+  await startWith(page, { Written: 2 });
   const dialog = page.getByRole("dialog", { name: "Cancel this test?" });
   await page.getByRole("button", { name: "Cancel test" }).click();
   await dialog.getByRole("button", { name: "Cancel test" }).click();
   await expect(field(page, "Written")).toBeVisible();
-  await page.reload();
-  await expect(field(page, "Written")).toBeVisible();
   await expect(header(page)).toHaveCount(0);
+});
+
+test("written questions can ask for either side", async ({ page, newUser }) => {
+  await openTest(page, newUser(), 6);
+  for (const name of TYPES) {
+    await field(page, name).fill(name === "Written" ? "3" : "0");
+  }
+  await askFor(page, "definition").selectOption("3");
+  // The other drop-down has nothing left to claim.
+  await expect(askFor(page, "term").locator("option")).toHaveCount(1);
+  await page.getByRole("button", { name: "Start test" }).click();
+  for (let n = 1; n <= 3; n++) {
+    await expect(header(page)).toHaveText(`Question ${n} of 3`);
+    await expect(page.getByLabel("Type the definition")).toBeVisible();
+    if (n < 3) await next(page).click();
+  }
 });
 
 test("matching questions can have a chosen number of pairs, a point each", async ({
@@ -573,6 +572,9 @@ test("matching questions can have a chosen number of pairs, a point each", async
   await matchAll(page);
   await next(page).click();
   await expect(status(page)).toHaveText("You got 6 of 6 points.");
+  await expect(
+    page.getByRole("link", { name: "Focus on incorrect" }),
+  ).toHaveCount(0);
 });
 
 test("running out of time shows the results", async ({ page, newUser }) => {

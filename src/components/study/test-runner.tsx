@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { specialLetters } from "@/lib/study/answers";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,12 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  isRoundComplete,
-  matchingForQuestion,
-  matchingReducer,
-  pairKeys,
-} from "@/lib/study/matching";
 import {
   type Answer,
   type TestRunState,
@@ -36,26 +30,27 @@ import { cn } from "@/lib/utils";
 import { answerInputProps } from "./answer-parts";
 import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
-import { MatchingBoard, NOT_A_MATCH } from "./matching-board";
+import { LinkingBoard } from "./linking-board";
 import { TestResults } from "./test-results";
 
 /**
  * Taking a test, one question at a time (see src/lib/study/test-run.ts).
  * Any question can be jumped to, skipped or changed until the test is
- * finished. Nothing is marked while answering (matching questions aside,
- * which play like Matching mode); the end shows the score and a review.
+ * finished. Nothing is marked while answering; the end shows the score and
+ * a review.
  */
 export function TestRunner({
   run,
   cards,
+  setId,
   dispatch,
 }: {
   run: TestRunState;
   cards: Flashcard[];
+  setId: string;
   dispatch: (action: TestSessionAction) => void;
 }) {
   const question = currentQuestion(run);
-  const keys = useMemo(() => pairKeys(cards), [cards]);
   const [asking, setAsking] = useState<"finish" | "cancel" | null>(null);
 
   if (!question) {
@@ -63,6 +58,7 @@ export function TestRunner({
       <TestResults
         score={scoreTest(run.questions, run.answers, cards)}
         cards={cards}
+        setId={setId}
         onRetry={() => dispatch({ type: "restart", now: Date.now() })}
         onExit={() => dispatch({ type: "exit" })}
       />
@@ -133,7 +129,6 @@ export function TestRunner({
         key={run.position}
         question={question}
         cards={cards}
-        keys={keys}
         answer={answer}
         onAnswer={(a) => dispatch({ type: "answer", answer: a })}
         onNext={next}
@@ -221,14 +216,12 @@ function TimeLeft({ run }: { run: TestRunState }) {
 function QuestionView({
   question,
   cards,
-  keys,
   answer,
   onAnswer,
   onNext,
 }: {
   question: Question;
   cards: Flashcard[];
-  keys: number[];
   answer: Answer | null;
   onAnswer: (answer: Answer) => void;
   /** Enter in a written answer. */
@@ -318,12 +311,11 @@ function QuestionView({
       );
     case "matching":
       return (
-        <MatchingQuestion
+        <LinkingBoard
           question={question}
           cards={cards}
-          keys={keys}
-          answer={answer?.type === "matching" ? answer : null}
-          onAnswer={onAnswer}
+          links={answer?.type === "matching" ? answer.links : []}
+          onChange={(links) => onAnswer({ type: "matching", links })}
         />
       );
   }
@@ -381,99 +373,6 @@ function WrittenQuestion({
         />
         <AccentKeys letters={letters} inputRef={inputRef} onType={onAnswer} />
       </form>
-    </div>
-  );
-}
-
-/**
- * Match terms to definitions with the Matching mode board and rules. The
- * question is answered once every pair is made, and the answer is the
- * wrong pairs along the way. Coming back to a finished question shows its
- * result rather than the board again.
- */
-function MatchingQuestion({
-  question,
-  cards,
-  keys,
-  answer,
-  onAnswer,
-}: {
-  question: Extract<Question, { type: "matching" }>;
-  cards: Flashcard[];
-  keys: number[];
-  answer: Extract<Answer, { type: "matching" }> | null;
-  onAnswer: (answer: Answer) => void;
-}) {
-  const [state, dispatch] = useReducer(matchingReducer, undefined, () => {
-    const fresh = matchingForQuestion(
-      keys,
-      question.cards,
-      question.definitions,
-    );
-    // Pick up where it was left.
-    return answer
-      ? {
-          ...fresh,
-          matchedTerms: answer.terms,
-          matchedDefinitions: answer.definitions,
-          mistakes: answer.mistakes,
-        }
-      : fresh;
-  });
-  // Whether it was already finished when the question came up.
-  const [revisited] = useState(
-    answer !== null && answer.terms.length === question.cards.length,
-  );
-  const complete = isRoundComplete(state);
-
-  // Record progress as pairs are made or missed.
-  const changed =
-    state.matchedTerms.length !== (answer?.terms.length ?? 0) ||
-    state.mistakes !== (answer?.mistakes ?? 0);
-  useEffect(() => {
-    if (!changed) return;
-    onAnswer({
-      type: "matching",
-      terms: state.matchedTerms,
-      definitions: state.matchedDefinitions,
-      mistakes: state.mistakes,
-    });
-  }, [
-    changed,
-    state.matchedTerms,
-    state.matchedDefinitions,
-    state.mistakes,
-    onAnswer,
-  ]);
-
-  if (revisited && answer) {
-    return (
-      <div className="grid grid-cols-1 gap-2 rounded-xl border bg-card p-6">
-        <h2 className="font-medium">Matched</h2>
-        <p role="status" className="text-sm text-muted-foreground">
-          You matched all {question.cards.length} pairs
-          {answer.mistakes === 0
-            ? " with no mistakes"
-            : ` with ${answer.mistakes} ${answer.mistakes === 1 ? "mistake" : "mistakes"}`}
-          .
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-1 gap-3">
-      <p className="text-sm font-medium">Match each term with its definition</p>
-      <p
-        role="status"
-        className={cn(
-          "min-h-5 text-sm font-medium",
-          complete ? "text-green-700 dark:text-green-400" : "text-destructive",
-        )}
-      >
-        {complete ? "All pairs matched!" : state.wrong ? NOT_A_MATCH : ""}
-      </p>
-      <MatchingBoard state={state} cards={cards} dispatch={dispatch} />
     </div>
   );
 }

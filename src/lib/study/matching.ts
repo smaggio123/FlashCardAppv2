@@ -297,25 +297,3 @@ function select(state: MatchingState, side: Side, card: number) {
     mistakes: state.mistakes + 1,
   };
 }
-
-/**
- * A one-round game for a Test question: just these cards, with their
- * definitions in this order. It's the same game as Matching mode, so it
- * plays and counts mistakes identically; the question is done when
- * `isRoundComplete` and its score is `mistakes`.
- */
-export function matchingForQuestion(
-  keys: number[],
-  cards: number[],
-  definitions: number[],
-): MatchingState {
-  const rest = keys.map((_, i) => i).filter((i) => !cards.includes(i));
-  return startMatching(
-    keys,
-    { terms: [...cards, ...rest], definitions: [...definitions, ...rest] },
-    {
-      perRound: cards.length,
-      included: keys.map((_, i) => cards.includes(i)),
-    },
-  );
-}

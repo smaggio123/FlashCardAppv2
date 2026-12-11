@@ -5,13 +5,11 @@ import type { Question } from "./test-generator";
  * Taking a test: one question at a time, answers kept as they're given
  * (nothing is marked until the end). The user can move to any question,
  * answer or skip it, and change answers, until the test is finished: by
- * them, or by the optional time limit. A test stays under way (and is saved,
- * see `parseSavedTest`) until it's finished or cancelled.
+ * them, or by the optional time limit. Leaving the page ends it.
  *
- * Matching and written questions are graded the way their study modes
- * are: a written answer by `isCorrectAnswer` (the same check Learn and
- * Written use), and a matching question by the pairs made and the mistakes
- * counted by the matching reducer on the way.
+ * A written answer is graded by `isCorrectAnswer` (the same check Learn
+ * and Written use). A matching question is answered by linking terms to
+ * definitions; links can be changed until the end.
  */
 export type Answer =
   | { type: "trueFalse"; value: boolean }
@@ -19,16 +17,25 @@ export type Answer =
   | { type: "multipleChoice"; choice: number }
   /** What was typed (it counts as answered once it isn't blank). */
   | { type: "written"; text: string }
-  /**
-   * The cards whose terms and definitions have been matched so far, and the
-   * wrong pairs on the way.
-   */
-  | {
-      type: "matching";
-      terms: number[];
-      definitions: number[];
-      mistakes: number;
-    };
+  /** Each linked term and definition, as card indexes. */
+  | { type: "matching"; links: Link[] };
+
+export type Link = [term: number, definition: number];
+
+/**
+ * Links a term to a definition. Whatever either was linked to before is
+ * freed, since each can only be used once.
+ */
+export function addLink(
+  links: Link[],
+  term: number,
+  definition: number,
+): Link[] {
+  return [
+    ...links.filter(([t, d]) => t !== term && d !== definition),
+    [term, definition],
+  ];
+}
 
 export type TestRunState = {
   questions: Question[];
@@ -82,7 +89,7 @@ export function isAnswerComplete(question: Question, answer: Answer | null) {
   if (answer.type === "matching") {
     return (
       question.type === "matching" &&
-      answer.terms.length === question.cards.length
+      answer.links.length === question.cards.length
     );
   }
   return true;
@@ -126,12 +133,11 @@ export function fitsQuestion(answer: Answer, question: Question) {
     case "matching":
       return (
         answer.type === "matching" &&
-        answer.terms.length === answer.definitions.length &&
-        [...answer.terms, ...answer.definitions].every((card) =>
-          question.cards.includes(card),
-        ) &&
-        Number.isInteger(answer.mistakes) &&
-        answer.mistakes >= 0
+        answer.links.flat().every((card) => question.cards.includes(card)) &&
+        new Set(answer.links.map(([term]) => term)).size ===
+          answer.links.length &&
+        new Set(answer.links.map(([, definition]) => definition)).size ===
+          answer.links.length
       );
   }
 }
@@ -194,37 +200,5 @@ export function testRunReducer(
       return state.deadline !== null && action.now >= state.deadline
         ? { ...state, finished: true }
         : state;
-  }
-}
-
-/**
- * A test saved by this app, or null for anything else. `signature` stands
- * for the cards it was made from: after the set changes, an old test no
- * longer fits and is dropped.
- */
-export function saveTest(state: TestRunState, signature: string) {
-  return JSON.stringify({ signature, state });
-}
-
-export function parseSavedTest(
-  text: string | null,
-  signature: string,
-): TestRunState | null {
-  if (!text) return null;
-  try {
-    const saved = JSON.parse(text);
-    if (saved?.signature !== signature) return null;
-    const state = saved.state as TestRunState;
-    const fits =
-      Array.isArray(state.questions) &&
-      Array.isArray(state.answers) &&
-      state.answers.length === state.questions.length &&
-      Number.isInteger(state.position) &&
-      state.position >= 0 &&
-      state.position < state.questions.length &&
-      !state.finished;
-    return fits ? state : null;
-  } catch {
-    return null;
   }
 }

@@ -18,8 +18,7 @@ export const NOT_A_MATCH = "Not a match. Try another term for that definition.";
 /**
  * The two columns of a matching round: terms on the left, definitions on
  * the right, played by `matchingReducer` (see src/lib/study/matching.ts).
- * Shared by Matching mode and Test mode's matching questions, so they
- * look and play the same. The state's current round is what's shown.
+ * The state's current round is what's shown.
  */
 export function MatchingBoard({
   state,

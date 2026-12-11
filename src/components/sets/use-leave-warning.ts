@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { setPopGuard } from "@/lib/pop-guard";
 
-const QUESTION = "Leave without saving? Your changes will be lost.";
+const UNSAVED = "Leave without saving? Your changes will be lost.";
 
 /** The part of the Navigation API used here; older browsers lack it. */
 function historyIndex() {
@@ -19,14 +19,18 @@ function historyIndex() {
  * leave from within the app. (Without the Navigation API, Back and Forward
  * aren't caught.)
  */
-export function useLeaveWarning(dirty: boolean, onLeave: () => void) {
-  const state = useRef({ dirty, onLeave });
+export function useLeaveWarning(
+  dirty: boolean,
+  onLeave: () => void,
+  question = UNSAVED,
+) {
+  const state = useRef({ dirty, onLeave, question });
   // Where this page sits in the history, to find the way back to it. Noted
   // while there is typing to lose: on arriving, the page can be on screen
   // before the router has added its history entry.
   const home = useRef<number>(undefined);
   useEffect(() => {
-    state.current = { dirty, onLeave };
+    state.current = { dirty, onLeave, question };
     if (dirty) home.current = historyIndex();
   });
 
@@ -38,7 +42,7 @@ export function useLeaveWarning(dirty: boolean, onLeave: () => void) {
     let leaving = false;
 
     function confirmLeave() {
-      if (!window.confirm(QUESTION)) return false;
+      if (!window.confirm(state.current.question)) return false;
       state.current.onLeave();
       return true;
     }

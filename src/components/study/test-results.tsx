@@ -1,7 +1,13 @@
-import { ArrowLeft, Check, RotateCcw, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Check, RotateCcw, Target, X } from "lucide-react";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { QUESTION_TYPES } from "@/lib/study/test-generator";
-import type { QuestionResult, TestScore } from "@/lib/study/test-score";
+import {
+  type QuestionResult,
+  type TestScore,
+  isRightLink,
+  missedCards,
+} from "@/lib/study/test-score";
 import { cn } from "@/lib/utils";
 import type { Flashcard } from "./flashcard-deck";
 
@@ -12,17 +18,20 @@ import type { Flashcard } from "./flashcard-deck";
 export function TestResults({
   score,
   cards,
+  setId,
   onRetry,
   onExit,
 }: {
   score: TestScore;
   cards: Flashcard[];
+  setId: string;
   /** The same questions again. */
   onRetry: () => void;
   /** Back to the settings, for a new test. */
   onExit: () => void;
 }) {
   const { points, maxPoints, percent } = score;
+  const missed = missedCards(score.results, cards).map((i) => cards[i].id);
   return (
     <div className="grid grid-cols-1 gap-6">
       <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-6">
@@ -39,6 +48,14 @@ export function TestResults({
           <Button variant="outline" onClick={onExit}>
             <ArrowLeft aria-hidden /> Back to settings
           </Button>
+          {missed.length > 0 && (
+            <Link
+              href={`/sets/${setId}/study/copy-area?focus=${missed.join(",")}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <Target aria-hidden /> Focus on incorrect
+            </Link>
+          )}
         </div>
       </div>
 
@@ -140,18 +157,21 @@ function ReviewItem({
       break;
     }
     case "matching": {
-      const made = answer?.type === "matching" ? answer : null;
+      const links = answer?.type === "matching" ? answer.links : [];
       lines.push({
         label: "Result",
-        text: made
-          ? `${made.terms.length} of ${question.cards.length} pairs matched, with ${made.mistakes} ${made.mistakes === 1 ? "mistake" : "mistakes"}: ${points} of ${maxPoints} points`
-          : "No answer",
+        text: `${points} of ${maxPoints} pairs right`,
       });
-      lines.push({
-        label: "Pairs",
-        text: question.cards
-          .map((card) => `${cards[card].term} = ${cards[card].definition}`)
-          .join("\n"),
+      question.cards.forEach((card, i) => {
+        const link = links.find(([term]) => term === card);
+        const right = link && isRightLink(link, question, cards);
+        const chosen = link ? cards[link[1]].definition : "not linked";
+        lines.push({
+          label: `Pair ${i + 1}`,
+          text: right
+            ? `${cards[card].term} = ${chosen}`
+            : `${cards[card].term}: you chose ${link ? `“${chosen}”` : "nothing"}. Correct: ${cards[card].definition}`,
+        });
       });
       break;
     }

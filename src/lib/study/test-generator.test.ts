@@ -187,10 +187,29 @@ describe("question details", () => {
     expect(small.type === "matching" && small.cards).toHaveLength(3);
   });
 
-  it("written questions ask for the term", () => {
-    for (const q of generateTest(set, mix({ written: 5 }), seeded(12))) {
-      expect(q).toMatchObject({ type: "written", answerWith: "term" });
-    }
+  it("written questions ask for the sides wanted, the rest at random", () => {
+    const sides = (written: { term: number; definition: number }) =>
+      generateTest(set, mix({ written: 10 }), seeded(12), { written }).map(
+        (q) => (q.type === "written" ? q.answerWith : null),
+      );
+    const count = (list: (string | null)[], side: string) =>
+      list.filter((s) => s === side).length;
+
+    const both = sides({ term: 3, definition: 7 });
+    expect(count(both, "term")).toBe(3);
+    expect(count(both, "definition")).toBe(7);
+    expect(count(sides({ term: 10, definition: 0 }), "term")).toBe(10);
+    expect(count(sides({ term: 0, definition: 10 }), "definition")).toBe(10);
+
+    const some = sides({ term: 2, definition: 1 });
+    expect(count(some, "term")).toBeGreaterThanOrEqual(2);
+    expect(count(some, "definition")).toBeGreaterThanOrEqual(1);
+
+    const random = sides({ term: 0, definition: 0 });
+    expect(count(random, "term")).toBeGreaterThan(0);
+    expect(count(random, "definition")).toBeGreaterThan(0);
+    // Asking for more than there are keeps to the number of questions.
+    expect(sides({ term: 20, definition: 20 })).toHaveLength(10);
   });
 
   it("only uses cards that exist", () => {

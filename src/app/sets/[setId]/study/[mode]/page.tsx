@@ -18,6 +18,7 @@ import { getCopyAreaSeconds } from "@/lib/db/users";
 import { findStudyMode } from "@/lib/study/modes";
 
 type Params = Promise<{ setId: string; mode: string }>;
+type SearchParams = Promise<{ focus?: string | string[] }>;
 
 export async function generateMetadata({
   params,
@@ -34,19 +35,31 @@ export async function generateMetadata({
 }
 
 // One page for every study mode.
-export default function StudyModePage({ params }: { params: Params }) {
+export default function StudyModePage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 p-6">
       <Suspense
         fallback={<div className="h-40 animate-pulse rounded-lg bg-muted" />}
       >
-        <StudyMode params={params} />
+        <StudyMode params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function StudyMode({ params }: { params: Params }) {
+async function StudyMode({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   const { setId, mode: slug } = await params;
   // Flashcards used to be a mode of their own; now they're on the set page.
   if (slug === "flashcards") redirect(`/sets/${setId}`);
@@ -66,6 +79,11 @@ async function StudyMode({ params }: { params: Params }) {
       matchAccents,
     }),
   );
+
+  // Copy Area can be limited to some cards ("Focus on incorrect").
+  const { focus } = mode.slug === "copy-area" ? await searchParams : {};
+  const wanted = new Set(typeof focus === "string" ? focus.split(",") : []);
+  const focused = cards.filter((card) => wanted.has(card.id));
 
   return (
     <>
@@ -105,20 +123,29 @@ async function StudyMode({ params }: { params: Params }) {
       ) : mode.slug === "written" ? (
         <WrittenSession key={version} cards={cards} />
       ) : mode.slug === "copy-area" ? (
-        <CopyAreaSession
-          key={version}
-          cards={cards}
-          savedSeconds={user ? await getCopyAreaSeconds(user.id) : null}
-        />
+        <>
+          {focused.length > 0 && (
+            <p className="mb-4 text-sm text-muted-foreground">
+              Only the {focused.length}{" "}
+              {focused.length === 1 ? "card" : "cards"} you missed.{" "}
+              <Link
+                href={`/sets/${set.id}/study/copy-area`}
+                className="underline underline-offset-3"
+              >
+                Copy every card
+              </Link>
+            </p>
+          )}
+          <CopyAreaSession
+            key={`${version}:${focused.map((card) => card.id).join()}`}
+            cards={focused.length > 0 ? focused : cards}
+            savedSeconds={user ? await getCopyAreaSeconds(user.id) : null}
+          />
+        </>
       ) : mode.slug === "matching" ? (
         <MatchingGame key={version} cards={cards} />
       ) : (
-        <TestSetup
-          key={version}
-          cards={cards}
-          setId={set.id}
-          viewerId={user?.id ?? "guest"}
-        />
+        <TestSetup key={version} cards={cards} setId={set.id} />
       )}
     </>
   );

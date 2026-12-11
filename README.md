@@ -358,32 +358,32 @@ loads so the server and browser don't disagree.
 
 `/sets/[setId]/study/test` starts with settings: how many questions of each
 type (0 to 50 each), the pairs in each matching question (2 to 12, by
-default 4), and an optional **Time limit** in minutes. A set starts with up
-to 10 questions split over all four types (true/false, multiple choice,
-matching, written). Types that need at least two different definitions are
-off for tiny sets, so a one-pair set can only be given written questions.
+default 4), how many written questions must ask for the term or the
+definition (any others are random), and an optional **Time limit** in
+minutes. A set starts with up to 10 questions split over all four types
+(true/false, multiple choice, matching, written). Types that need at least two
+different definitions are off for tiny sets, so a one-pair set can only be
+given written questions.
 
 Numbered buttons show which questions are answered and jump to any of them;
 **Previous** and **Next** step through. Questions can be skipped: **Finish
 test** warns first if any aren't answered. True/false shows a term with a
 definition and asks whether they match. Multiple choice shows a term with
-four definitions to choose from. Written shows a definition and a box to
-type its term in (a blank box doesn't count as answered). Matching is the
-Matching mode board, with the same rules (a wrong pair flashes red, the
-mistakes are counted); the board is shared (`matching-board.tsx`), so the
-two always look and play alike.
+four definitions to choose from. Written shows one side of a card and a box
+to type the other in (a blank box doesn't count as answered). Matching shows
+terms and definitions to link (`linking-board.tsx`): everything stays on
+screen, linked items share a number, links can be changed, and nothing is
+marked until the end.
 
-A test stays under way until it's finished or cancelled (**Cancel test**
-asks first): it's saved in this browser (`localStorage`), so leaving and
-coming back carries on where you were. Editing the set's cards drops it. With
-a time limit the clock keeps running while you're away, and the test ends at
-zero.
+**Cancel test** (which asks first) goes back to the settings. Leaving the page
+also ends the test, after the browser or the app asks; nothing is saved. With
+a time limit the test ends at zero.
 
 **Results.** The score is in points: one for each true/false, multiple choice
-and written question, and for matching a point per pair made, less one for
-each wrong pair tried (never below zero). A review lists every question with
+and written question, and for matching a point per right link. A review lists every question with
 what you answered and the right answer for the ones you missed. **Try
-again** repeats the same questions; **Back to settings** makes a new test.
+again** repeats the same questions; **Back to settings** makes a new test;
+**Focus on incorrect** opens Copy Area with just the cards you missed.
 Grading is in `src/lib/study/test-score.ts` (pure and unit-tested): written
 answers use the same comparison Learn and Written use. Results aren't saved.
 
@@ -395,7 +395,6 @@ never twice in a row. Multiple-choice options are the answer plus up to
 three other definitions from the same set, none reading the same as the
 answer or each other, so the right answer is never listed twice. A false
 true/false statement pairs the term with another card's definition.
-Written questions ask for the term.
 
 ## Responsive layout
 

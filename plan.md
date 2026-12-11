@@ -201,6 +201,41 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 - [ ] **17.1 Go through new follow-ups** and plan any changes before deploying.
   - _Done when:_ followup.md has nothing left to decide.
 
+## Phase 18: Test mode changes
+
+- [x] **18.1 Settings layout.** "Pairs in each matching question" sits between "Matching" and "Written". The time limit input is on the same line as "Time limit", with "Minutes" to its right.
+  - _Done when:_ the settings match this on desktop and phone.
+- [x] **18.2 Leaving ends the test.** Replaces the resume behaviour from 13.1. Leaving the test page asks to confirm, then throws the test away (no score). Refresh and closing the tab show the browser's own warning.
+  - _Done when:_ Playwright covers staying and leaving, and coming back shows the settings.
+- [x] **18.3 Matching by linking.** The user links each term to a definition. Every option stays on screen and links can be changed. Nothing is marked until the test is graded, with a point for each correct link (this replaces the minus-per-wrong-try scoring).
+  - _Done when:_ tests cover linking, relinking and scoring, and it works by keyboard and touch.
+- [x] **18.4 Written question direction.** Drop-downs set how many written questions must ask for the term and how many for the definition; any left over are random.
+  - _Done when:_ generator tests cover each combination.
+- [x] **18.5 "Focus on incorrect".** A button on the results opens Copy Area with only the missed and unanswered cards (for matching, only the wrong pairs).
+  - _Done when:_ Playwright shows only the missed cards, and normal Copy Area progress is untouched.
+
+## Phase 19: Sharing changes
+
+- [ ] **19.1 Share dialog.** The button reads "Make private" or "Make set public". "Copy link" is disabled while the set is private and never makes it public. "Make set public" turns into "Make public" (red) and "Cancel" (normal).
+  - _Done when:_ Playwright covers confirming and cancelling.
+- [ ] **19.2 Secret share links.** The link uses a random token instead of the set's ID, and a set gets a new one each time it's made public, so old links stay dead.
+  - _Done when:_ database tests show an old link doesn't work after private then public.
+- [ ] **19.3 "Save a copy" dialog**, with the title and folder filled in and editable.
+  - _Done when:_ the copy is saved with the chosen title and folder.
+- [ ] **19.4 Keep the set through sign-up.** Signing up from a shared set returns to it, as logging in does.
+  - _Done when:_ Playwright covers a visitor who signs up and saves a copy.
+- [ ] **19.5 Check it's still shared.** While a visitor has a shared set open, ask the server now and then (about every 30 seconds, and when the tab is shown again), and say so if it's no longer shared.
+  - _Done when:_ Playwright shows the message after the owner makes the set private.
+
+## Phase 20: Accounts and study modes
+
+- [ ] **20.1 No duplicate "+" addresses.** Sign-up is refused if an account has the same address once any "+..." part is removed, including the plain address.
+  - _Done when:_ tests cover `a@x.com`, `a+one@x.com` and `a+two@x.com`; existing accounts can still log in.
+- [ ] **20.2 Written "Start over?" warning** when switching "Answer with" part way through.
+  - _Done when:_ it behaves like Learn's.
+- [ ] **20.3 Copy Area length in the browser too.** Visitors keep theirs in local storage, and an account with none saved picks up the browser's value.
+  - _Done when:_ the length survives a refresh when signed out.
+
 ## Phase 8: Deploy to Coolify
 
 - [ ] **8.1 Production Dockerfile.** Multi-stage build, Next.js `output: "standalone"`, runs `prisma migrate deploy` on start.

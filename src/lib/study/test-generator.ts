@@ -24,7 +24,7 @@ export type Question =
   | { type: "multipleChoice"; card: number; options: number[] }
   /** Match these cards' terms (in order) to their definitions (shuffled). */
   | { type: "matching"; cards: number[]; definitions: number[] }
-  /** Type the answer for a card: its term, given the definition. */
+  /** Type one side of a card, given the other. */
   | { type: "written"; card: number; answerWith: AnswerSide };
 
 /** How many questions of each type to make. */
@@ -53,7 +53,7 @@ export const QUESTION_TYPES: {
   {
     type: "written",
     name: "Written",
-    description: "Type the term for a definition.",
+    description: "Type the term or the definition.",
   },
 ];
 
@@ -149,6 +149,25 @@ function makeDeck(count: number, random: () => number) {
   };
 }
 
+/** How many written questions must ask for each side; the rest are random. */
+export type WrittenSides = Record<AnswerSide, number>;
+
+/** The side each written question asks for, in order. */
+function writtenSides(
+  count: number,
+  wanted: WrittenSides,
+  random: () => number,
+): AnswerSide[] {
+  const fixed: AnswerSide[] = [
+    ...Array<AnswerSide>(wanted.term).fill("term"),
+    ...Array<AnswerSide>(wanted.definition).fill("definition"),
+  ].slice(0, count);
+  while (fixed.length < count) {
+    fixed.push(random() < 0.5 ? "term" : "definition");
+  }
+  return shuffle(fixed, random);
+}
+
 /**
  * Builds a test with exactly `mix` questions of each type, in random order.
  * Throws if the mix asks for a type the set can't make (see
@@ -158,7 +177,10 @@ export function generateTest(
   cards: CardText[],
   mix: TestMix,
   random: () => number,
-  { matchingPairs = MATCHING_GROUP }: { matchingPairs?: number } = {},
+  {
+    matchingPairs = MATCHING_GROUP,
+    written = { term: 0, definition: 0 },
+  }: { matchingPairs?: number; written?: WrittenSides } = {},
 ): Question[] {
   const available = availableTypes(cards);
   for (const { type, name } of QUESTION_TYPES) {
@@ -185,6 +207,8 @@ export function generateTest(
     ),
     random,
   );
+
+  const sides = writtenSides(mix.written, written, random);
 
   return types.map((type): Question => {
     switch (type) {
@@ -218,7 +242,7 @@ export function generateTest(
         return { type, cards: group, definitions: shuffle(group, random) };
       }
       case "written":
-        return { type, card: nextCard(), answerWith: "term" };
+        return { type, card: nextCard(), answerWith: sides.pop()! };
     }
   });
 }

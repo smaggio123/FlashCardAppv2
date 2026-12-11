@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { isCorrectAnswer } from "./answers";
-import {
-  type MatchingState,
-  type Side,
-  isRoundComplete,
-  matchingForQuestion,
-  matchingReducer,
-} from "./matching";
 import type { Question } from "./test-generator";
 import {
   type Answer,
@@ -16,8 +9,7 @@ import {
   currentQuestion,
   fitsQuestion,
   isAnswered,
-  parseSavedTest,
-  saveTest,
+  addLink,
   secondsRemaining,
   unansweredCount,
   isWrittenCorrect,
@@ -49,12 +41,10 @@ const run = (state: TestRunState, ...actions: TestRunAction[]) =>
 const start = () => startTestRun(questions);
 const finish: TestRunAction = { type: "finish" };
 const isTestFinished = (state: TestRunState) => state.finished;
-/** A matching answer with these cards' pairs made. */
-const pairs = (made: number[], mistakes = 0): Answer => ({
+/** A matching answer with these cards linked to themselves. */
+const pairs = (linked: number[]): Answer => ({
   type: "matching",
-  terms: made,
-  definitions: made,
-  mistakes,
+  links: linked.map((card): [number, number] => [card, card]),
 });
 
 describe("testRunReducer", () => {
@@ -142,10 +132,15 @@ describe("testRunReducer", () => {
     const matching = startTestRun([questions[3]]);
     for (const answer of [
       { type: "written", text: "x" },
-      pairs([0], -1),
-      pairs([0], 1.5),
       pairs([4]),
-      { type: "matching", terms: [0], definitions: [], mistakes: 0 },
+      pairs([0, 0]),
+      {
+        type: "matching",
+        links: [
+          [0, 1],
+          [1, 1],
+        ],
+      },
     ] as Answer[]) {
       expect(run(matching, { type: "answer", answer })).toBe(matching);
     }
@@ -157,9 +152,9 @@ describe("written and matching answers", () => {
     type: "answer",
     answer: { type: "written", text },
   });
-  const matched = (made: number[], mistakes = 0): TestRunAction => ({
+  const matched = (linked: number[]): TestRunAction => ({
     type: "answer",
-    answer: pairs(made, mistakes),
+    answer: pairs(linked),
   });
 
   it("counts a written answer once it isn't blank", () => {
@@ -184,13 +179,29 @@ describe("written and matching answers", () => {
     expect(isAnswered(run(typed, written("")))).toBe(false);
   });
 
-  it("counts a matching question as answered once every pair is made", () => {
+  it("counts a matching question as answered once every term is linked", () => {
     const only = startTestRun([questions[3]]);
     expect(isAnswered(only)).toBe(false);
-    const part = run(only, matched([0], 1));
-    expect(part.answers[0]).toEqual(pairs([0], 1));
+    const part = run(only, matched([0]));
+    expect(part.answers[0]).toEqual(pairs([0]));
     expect(isAnswered(part)).toBe(false);
-    expect(isAnswered(run(part, matched([0, 1], 2)))).toBe(true);
+    expect(isAnswered(run(part, matched([0, 1])))).toBe(true);
+  });
+
+  it("moves a link when its term or definition is used again", () => {
+    expect(addLink([], 0, 1)).toEqual([[0, 1]]);
+    expect(addLink([[0, 1]], 0, 0)).toEqual([[0, 0]]);
+    expect(addLink([[0, 1]], 1, 1)).toEqual([[1, 1]]);
+    expect(
+      addLink(
+        [
+          [0, 0],
+          [1, 1],
+        ],
+        0,
+        1,
+      ),
+    ).toEqual([[0, 1]]);
   });
 });
 
@@ -232,53 +243,6 @@ describe("grading matches the study modes", () => {
       true,
     );
     expect(writtenExpected(written(1, "term"), cards)).toBe("Le chat");
-  });
-
-  it("a matching question's mistakes are the matching game's, played by its reducer", () => {
-    // The same clicks in the game and in a question give the same count.
-    const keys = [0, 1, 2, 3, 4];
-    const clicks = (state: MatchingState, ...picks: [Side, number][]) =>
-      picks.reduce(
-        (s, [side, card]) => matchingReducer(s, { type: "select", side, card }),
-        state,
-      );
-    const question = matchingForQuestion(keys, [3, 1, 4], [4, 3, 1]);
-    expect(question.current).toEqual({
-      terms: [3, 1, 4],
-      definitions: [4, 3, 1],
-    });
-    const played = clicks(
-      question,
-      ["term", 3],
-      ["definition", 1], // wrong
-      ["definition", 1], // deselect
-      ["term", 3],
-      ["definition", 3],
-      ["term", 1],
-      ["definition", 4], // wrong
-      ["term", 4],
-      ["term", 1],
-      ["definition", 1],
-      ["term", 4],
-      ["definition", 4],
-    );
-    expect(isRoundComplete(played)).toBe(true);
-    expect(played.mistakes).toBe(2);
-
-    // Cards outside the question can't be picked.
-    expect(clicks(question, ["term", 0])).toBe(question);
-    // A clean run has no mistakes, so it counts as right.
-    const clean = clicks(
-      question,
-      ["term", 3],
-      ["definition", 3],
-      ["term", 1],
-      ["definition", 1],
-      ["term", 4],
-      ["definition", 4],
-    );
-    expect(isRoundComplete(clean)).toBe(true);
-    expect(clean.mistakes).toBe(0);
   });
 });
 
@@ -323,21 +287,5 @@ describe("time limit", () => {
   it("gives the full time again on a retry", () => {
     const again = run(timed(), finish, { type: "restart", now: 500_000 });
     expect(secondsRemaining(again, 500_000)).toBe(60);
-  });
-});
-
-describe("a saved test", () => {
-  const state = run(start(), tf(true), next);
-
-  it("comes back as it was, for the same cards", () => {
-    expect(parseSavedTest(saveTest(state, "v1"), "v1")).toEqual(state);
-  });
-
-  it("is dropped if the cards changed, it's finished, or it's nonsense", () => {
-    expect(parseSavedTest(saveTest(state, "v1"), "v2")).toBeNull();
-    expect(parseSavedTest(saveTest(run(state, finish), "v1"), "v1")).toBeNull();
-    for (const text of [null, "", "{", "{}", "null", '{"signature":"v1"}']) {
-      expect(parseSavedTest(text, "v1")).toBeNull();
-    }
   });
 });

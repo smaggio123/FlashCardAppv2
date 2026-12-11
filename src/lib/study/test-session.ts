@@ -6,35 +6,33 @@ import {
 
 /**
  * Test mode as a whole: the setup screen (`run` is null) or a test, which
- * may be finished and showing its results. `ready` is false until the
- * browser has been checked for a saved test.
+ * may be finished and showing its results.
  */
-export type TestSession = { ready: boolean; run: TestRunState | null };
+export type TestSession = { run: TestRunState | null };
 
 export type TestSessionAction =
   | TestRunAction
-  /** What was saved in the browser, if anything. */
-  | { type: "restore"; run: TestRunState | null }
   | { type: "start"; run: TestRunState }
   /** Back to the setup screen: cancels a test, or leaves its results. */
-  | { type: "exit" };
+  | { type: "exit" }
+  /** The page was left: a test under way is thrown away, results stay. */
+  | { type: "abandon" };
 
 export function testSessionReducer(
   session: TestSession,
   action: TestSessionAction,
 ): TestSession {
   switch (action.type) {
-    case "restore":
-      // A test already on screen wins over what was saved.
-      return { ready: true, run: session.run ?? action.run };
     case "start":
-      return { ready: true, run: action.run };
+      return { run: action.run };
     case "exit":
-      return { ready: true, run: null };
+      return { run: null };
+    case "abandon":
+      return session.run && !session.run.finished ? { run: null } : session;
     default: {
       if (!session.run) return session;
       const run = testRunReducer(session.run, action);
-      return run === session.run ? session : { ...session, run };
+      return run === session.run ? session : { run };
     }
   }
 }

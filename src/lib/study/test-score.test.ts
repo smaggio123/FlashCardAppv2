@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateTest } from "./test-generator";
 import type { Question } from "./test-generator";
-import { questionPoints, scoreTest } from "./test-score";
+import { missedCards, questionPoints, scoreTest } from "./test-score";
 import type { Answer } from "./test-run";
 
 const cards = [
@@ -38,13 +38,12 @@ const gradeQuestion = (
   questionPoints(question, answer, set) ===
   (question.type === "matching" ? question.cards.length : 1);
 
-/** A matching answer with the first `pairs` of the question's cards made. */
-const made = (mistakes: number, pairs = 3): Answer => ({
+/** A matching answer linking each term to the definition given. */
+const linked = (...links: [number, number][]): Answer => ({
   type: "matching",
-  terms: [0, 1, 2].slice(0, pairs),
-  definitions: [0, 1, 2].slice(0, pairs),
-  mistakes,
+  links,
 });
+const allRight = linked([0, 0], [1, 1], [2, 2]);
 
 describe("questionPoints", () => {
   it("true/false is right when the answer matches whether it's true", () => {
@@ -85,13 +84,20 @@ describe("questionPoints", () => {
     );
   });
 
-  it("matching gives a point a pair, less one a mistake, never below 0", () => {
-    expect(questionPoints(matching, made(0), cards)).toBe(3);
-    expect(questionPoints(matching, made(1), cards)).toBe(2);
-    expect(questionPoints(matching, made(5), cards)).toBe(0);
-    // Left part way: the pairs made still count.
-    expect(questionPoints(matching, made(0, 2), cards)).toBe(2);
-    expect(questionPoints(matching, made(1, 0), cards)).toBe(0);
+  it("matching gives a point for each right link", () => {
+    expect(questionPoints(matching, allRight, cards)).toBe(3);
+    expect(
+      questionPoints(matching, linked([0, 1], [1, 0], [2, 2]), cards),
+    ).toBe(1);
+    expect(questionPoints(matching, linked([0, 0]), cards)).toBe(1);
+    expect(questionPoints(matching, linked(), cards)).toBe(0);
+  });
+
+  it("doesn't care which of two identical cards a term is linked to", () => {
+    const twins = [cards[0], cards[0], cards[2]];
+    expect(
+      questionPoints(matching, linked([0, 1], [1, 0], [2, 2]), twins),
+    ).toBe(3);
   });
 
   it("no answer, or the wrong kind of answer, is wrong", () => {
@@ -118,7 +124,7 @@ describe("scoreTest", () => {
         { type: "trueFalse", value: true },
         { type: "multipleChoice", choice: 1 },
         { type: "written", text: "été" },
-        made(0),
+        allRight,
       ],
       cards,
     );
@@ -142,7 +148,7 @@ describe("scoreTest", () => {
       { type: "trueFalse", value: true },
       { type: "multipleChoice", choice: 2 },
       { type: "written", text: "été" },
-      made(0),
+      allRight,
     ];
     expect(scoreTest(questions, right, cards)).toMatchObject({
       points: 6,
@@ -188,14 +194,40 @@ describe("scoreTest", () => {
         case "matching":
           return {
             type: "matching",
-            terms: q.cards,
-            definitions: q.cards,
-            mistakes: 0,
+            links: q.cards.map((card): [number, number] => [card, card]),
           };
       }
     });
     const score = scoreTest(test, correct, cards);
     expect(score.results.every((r) => r.correct)).toBe(true);
     expect(score.percent).toBe(100);
+  });
+});
+
+describe("missedCards", () => {
+  const questions = [trueFalse(0, 0), multipleChoice, written, matching];
+
+  it("lists each missed or unanswered card once", () => {
+    const score = scoreTest(
+      questions,
+      [
+        { type: "trueFalse", value: false },
+        { type: "multipleChoice", choice: 2 },
+        null,
+        linked([0, 0], [1, 2], [2, 1]),
+      ],
+      cards,
+    );
+    expect(missedCards(score.results, cards)).toEqual([0, 1, 2]);
+  });
+
+  it("for matching, only the pairs that were wrong or not linked", () => {
+    const score = scoreTest([matching], [linked([0, 0], [2, 1])], cards);
+    expect(missedCards(score.results, cards)).toEqual([1, 2]);
+  });
+
+  it("is empty for a perfect test", () => {
+    const score = scoreTest([matching], [allRight], cards);
+    expect(missedCards(score.results, cards)).toEqual([]);
   });
 });
