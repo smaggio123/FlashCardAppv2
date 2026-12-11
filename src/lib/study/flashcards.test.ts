@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type DeckAction,
   type DeckState,
+  atStart,
   cardsMarked,
   deckActionForKey,
   deckReducer,
@@ -71,7 +72,7 @@ describe("deckReducer", () => {
   it("keeps the shuffle and side choices for later rounds", () => {
     const state = run(
       startDeck(3),
-      { type: "setDefinitionFirst", definitionFirst: true },
+      { type: "setDefinitionFirst", definitionFirst: true, order: [0, 1, 2] },
       { type: "setShuffled", shuffled: true, order: [2, 0, 1] },
       known,
       { type: "start", order: [1, 0] },
@@ -79,14 +80,36 @@ describe("deckReducer", () => {
     expect(state).toMatchObject({ shuffled: true, definitionFirst: true });
   });
 
-  it("restarts the round when shuffling, but not when changing sides", () => {
+  it("starts the round again when shuffling", () => {
     const marked = run(startDeck(3), known);
-    expect(
-      run(marked, { type: "setDefinitionFirst", definitionFirst: true }),
-    ).toMatchObject({ position: 1, marks: { 0: "known" } });
     expect(
       run(marked, { type: "setShuffled", shuffled: true, order: [2, 1, 0] }),
     ).toMatchObject({ position: 0, marks: {} });
+  });
+
+  it("starts over with every card when changing sides", () => {
+    const secondRound = run(startDeck(3), known, missed, known, {
+      type: "start",
+      order: [1],
+    });
+    expect(
+      run(secondRound, {
+        type: "setDefinitionFirst",
+        definitionFirst: true,
+        order: [0, 1, 2],
+      }),
+    ).toMatchObject({ order: [0, 1, 2], marks: {}, definitionFirst: true });
+  });
+
+  it("is at the start only when starting over would lose nothing", () => {
+    expect(atStart(startDeck(3))).toBe(true);
+    expect(atStart(run(startDeck(3), flip))).toBe(true);
+    expect(atStart(run(startDeck(3), next))).toBe(false);
+    expect(atStart(run(startDeck(3), known, previous))).toBe(false);
+    expect(atStart(run(startDeck(3), { type: "start", order: [1] }))).toBe(
+      false,
+    );
+    expect(atStart(run(startDeck(1), { type: "finish" }))).toBe(false);
   });
 
   it("does nothing with an empty deck", () => {

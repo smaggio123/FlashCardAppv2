@@ -9,11 +9,27 @@ import {
   Shuffle,
   X,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   type DeckAction,
   type DeckState,
+  atStart,
   cardsMarked,
   deckActionForKey,
   deckReducer,
@@ -94,6 +110,7 @@ export function FlashcardDeck({
     }),
   );
   const rootRef = useRef<HTMLElement>(null);
+  const [confirmingSwap, setConfirmingSwap] = useState(false);
   // Changes with the cards' text and order, not with their answer checks.
   const signature = JSON.stringify(
     cards.map((card) => [card.id, card.term, card.definition]),
@@ -159,6 +176,12 @@ export function FlashcardDeck({
   const startRound = (round: number[]) =>
     dispatch({ type: "start", order: roundOrder(round, state.shuffled) });
   const everyCard = cards.map((_, i) => i);
+  const swapSides = (order: number[]) =>
+    dispatch({
+      type: "setDefinitionFirst",
+      definitionFirst: !state.definitionFirst,
+      order,
+    });
 
   return (
     <section
@@ -188,17 +211,41 @@ export function FlashcardDeck({
             variant={state.definitionFirst ? "default" : "outline"}
             size="sm"
             aria-pressed={state.definitionFirst}
-            onClick={() =>
-              dispatch({
-                type: "setDefinitionFirst",
-                definitionFirst: !state.definitionFirst,
-              })
-            }
+            onClick={() => {
+              // Free before any progress; otherwise ask first.
+              if (atStart(state)) swapSides(state.order);
+              else setConfirmingSwap(true);
+            }}
           >
             Definition first
           </Button>
         </div>
       </div>
+
+      <Dialog open={confirmingSwap} onOpenChange={setConfirmingSwap}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Start over?</DialogTitle>
+            <DialogDescription>
+              Switching to {state.definitionFirst ? "term" : "definition"} will
+              reset your progress. You&apos;ll start over with every card.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
+            <Button
+              onClick={() => {
+                swapSides(roundOrder(everyCard, state.shuffled));
+                setConfirmingSwap(false);
+              }}
+            >
+              Start over
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {state.done ? (
         <DeckResults

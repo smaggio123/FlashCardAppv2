@@ -265,7 +265,8 @@ one card at a time. Click the card, press **Space** or **Enter**, or use
 cards. Once turned, a card can be marked **Got it** or **Missed it**. After
 the last one the results offer **Study missed** or **Start over**.
 **Shuffle** mixes the cards (starting the round again) and **Definition
-first** swaps the sides. The round is kept in the browser tab, not in the
+first** swaps the sides: freely on the first card of a fresh round, and
+otherwise after a warning, since it starts over with every card. The round is kept in the browser tab, not in the
 account, and starts over if the cards are edited. The rules are a pure
 reducer in `src/lib/study/flashcards.ts` with unit tests;
 `e2e/flashcards.spec.ts` drives it. The keys only act while the cards are on

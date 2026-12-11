@@ -37,7 +37,8 @@ export type DeckAction =
   | { type: "start"; order: number[] }
   /** Starts the round again, in the order given. */
   | { type: "setShuffled"; shuffled: boolean; order: number[] }
-  | { type: "setDefinitionFirst"; definitionFirst: boolean };
+  /** Swaps the sides, starting over with every card in the order given. */
+  | { type: "setDefinitionFirst"; definitionFirst: boolean; order: number[] };
 
 export function startDeck(count: number): DeckState {
   return {
@@ -88,8 +89,7 @@ export function deckReducer(state: DeckState, action: DeckAction): DeckState {
       return { ...round(action.order), shuffled: action.shuffled };
     case "setDefinitionFirst":
       return {
-        ...state,
-        ...unturned,
+        ...round(action.order),
         definitionFirst: action.definitionFirst,
       };
   }
@@ -117,6 +117,19 @@ export function deckReducer(state: DeckState, action: DeckAction): DeckState {
     case "finish":
       return { ...state, done: true };
   }
+}
+
+/**
+ * Whether nothing is lost by starting over: on the first card of a round of
+ * every card, with none marked.
+ */
+export function atStart(state: DeckState) {
+  return (
+    !state.done &&
+    state.position === 0 &&
+    state.order.length === state.count &&
+    Object.keys(state.marks).length === 0
+  );
 }
 
 /** The action a key press means, if any. Up and down are left to scrolling. */

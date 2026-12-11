@@ -187,3 +187,38 @@ test("the old flashcards address goes to the set page", async ({
   await expect(page).toHaveURL(`/sets/${setId}`);
   await expect(card(page, "Term", "Term 1")).toBeVisible();
 });
+
+test("changing sides part way asks, and starts fully over", async ({
+  page,
+  newUser,
+}) => {
+  await openFlashcards(page, newUser(), 3);
+  const swap = button(page, "Definition first");
+  const dialog = page.getByRole("dialog", { name: "Start over?" });
+
+  // On the first card it just swaps, and back.
+  await swap.click();
+  await expect(card(page, "Definition", "Definition 1")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await swap.click();
+  await expect(card(page, "Term", "Term 1")).toBeVisible();
+
+  // A round of the missed card, even on its first card, asks.
+  for (const name of ["Got it", "Missed it", "Got it"]) {
+    await button(page, "Flip").click();
+    await button(page, name).click();
+  }
+  await button(page, "Study missed (1)").click();
+  await swap.click();
+  await expect(dialog).toContainText(
+    "Switching to definition will reset your progress. You'll start over with every card.",
+  );
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(card(page, "Term", "Term 2")).toBeVisible();
+  await expect(position(page)).toHaveText("Card 1 of 1");
+
+  await swap.click();
+  await dialog.getByRole("button", { name: "Start over" }).click();
+  await expect(position(page)).toHaveText("Card 1 of 3");
+  await expect(card(page, "Definition", "Definition 1")).toBeVisible();
+});
