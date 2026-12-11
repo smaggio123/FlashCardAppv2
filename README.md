@@ -275,11 +275,16 @@ they used to be, redirects to the set page.
 
 ## Learn mode
 
-`/sets/[setId]/study/learn` shows each definition in turn; type the term
-and press **Enter** (or **Check**). **Show** gives up and reveals it. After
-a correct answer, **Enter** continues. After a wrong answer or Show, you
-must type the term out (the box turns green once it matches), and only a
-matching copy moves on. Answers are compared by `isCorrectAnswer` in
+`/sets/[setId]/study/learn` shows one side of each card in turn; type the
+other and press **Enter** (or **Check**). **Answer with** picks the side you
+type, the definition by default; switching part way asks first, since it
+starts over. **Shuffle** mixes the cards and starts the round again. **Show**
+gives up and reveals the answer. After a correct answer, **Enter**
+continues. After a wrong answer or Show, you must type the answer out (the
+box turns green once it matches), and only a matching copy moves on; after a
+wrong answer, **I was right** counts it as correct instead.
+
+Answers are compared by `isCorrectAnswer` in
 `src/lib/study/answers.ts` (unit-tested), which later modes will share: surrounding
 or repeated spaces are ignored and punctuation and spelling count.
 Capitals and accents count only for pairs that ask for them (**Match

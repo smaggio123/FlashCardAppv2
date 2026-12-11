@@ -157,7 +157,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 - [x] **12.1 Flashcards on the set page**, between the mode buttons and the term list, with ✓/✗ after flipping, a results screen, and "study missed" or "start over". Include shuffle and definition side up. Results last until the session ends and aren't saved to the account. Remove the Flashcards button and redirect its old route.
   - _Done when:_ a full round and a missed-only round pass in Playwright.
-- [ ] **12.2 Learn:** shuffle, answer with term or definition, "I was right".
+- [x] **12.2 Learn:** shuffle, answer with term or definition, "I was right".
   - _Done when:_ reducer tests cover all three.
 - [ ] **12.3 Written:** each hint reveals about a quarter of the answer (1 to 3 words, or 2 letters of a single word), stopping around 60%. Written and Learn default to typing the definition.
   - _Done when:_ unit tests cover the reveal steps and the cap.

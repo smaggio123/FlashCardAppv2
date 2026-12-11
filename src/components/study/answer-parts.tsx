@@ -10,6 +10,7 @@ import {
   type LearnStatus,
   correctCount,
 } from "@/lib/study/learn";
+import type { AnswerSide } from "@/lib/study/written";
 import { cn } from "@/lib/utils";
 import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
@@ -27,6 +28,49 @@ export const answerInputProps = {
   autoCorrect: "off",
   spellCheck: false,
 } as const;
+
+export const SIDE_NAMES: Record<AnswerSide, string> = {
+  term: "Term",
+  definition: "Definition",
+};
+
+/** The "Answer with: Term / Definition" switch. */
+export function AnswerWithPicker({
+  value,
+  onPick,
+}: {
+  value: AnswerSide;
+  /** The other side was picked; the value only changes if the caller does. */
+  onPick: (side: AnswerSide) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="flex flex-wrap items-center gap-2 text-sm">
+      <legend className="sr-only">Answer with</legend>
+      <span aria-hidden className="text-muted-foreground">
+        Answer with
+      </span>
+      <div className="inline-flex rounded-lg border p-0.5">
+        {(["term", "definition"] as const).map((side) => (
+          <label
+            key={side}
+            className="cursor-pointer rounded-md px-3 py-1 font-medium text-muted-foreground transition-colors has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-2 has-focus-visible:ring-ring/50"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={side}
+              checked={value === side}
+              onChange={() => onPick(side)}
+              className="sr-only"
+            />
+            {SIDE_NAMES[side]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 export function RoundProgress({ state }: { state: LearnState }) {
   const roundSize = state.round.length;
@@ -78,6 +122,7 @@ export function AnswerFeedback({
   letters,
   nextLabel,
   onContinue,
+  onOverride,
 }: {
   status: LearnStatus;
   /** The right answer for the current card. */
@@ -88,6 +133,8 @@ export function AnswerFeedback({
   nextLabel: string;
   /** After Continue, or a copy that matches. */
   onContinue: () => void;
+  /** Offers "I was right" after a typed answer was marked wrong. */
+  onOverride?: () => void;
 }) {
   const [copy, setCopy] = useState("");
   const [copyMismatch, setCopyMismatch] = useState(false);
@@ -178,6 +225,21 @@ export function AnswerFeedback({
               setCopyMismatch(false);
             }}
           />
+          {status === "incorrect" && onOverride && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="justify-self-start"
+              onClick={() => {
+                setCopy("");
+                setCopyMismatch(false);
+                onOverride();
+              }}
+            >
+              I was right
+            </Button>
+          )}
           {copyMismatch && (
             <p
               id={copyErrorId}

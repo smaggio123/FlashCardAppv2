@@ -84,3 +84,14 @@ export async function expectSignedInAs(page: Page, name: string) {
   await expect(page.getByRole("heading", { name: "All sets" })).toBeVisible();
   await expectUserInSidebar(page, name);
 }
+
+/** On Learn, switches to typing the term (it starts with the definition). */
+export async function answerWithTerm(page: Page) {
+  // The box takes focus once the page is interactive.
+  await expect(page.getByLabel("Type the definition")).toBeFocused();
+  await page
+    .getByRole("group", { name: "Answer with" })
+    .getByText("Term", { exact: true })
+    .click();
+  await expect(page.getByLabel("Type the term")).toBeVisible();
+}

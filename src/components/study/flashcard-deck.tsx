@@ -18,15 +18,6 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   type DeckAction,
   type DeckState,
   atStart,
@@ -37,6 +28,7 @@ import {
   roundOrder,
   startDeck,
 } from "@/lib/study/flashcards";
+import { StartOverDialog } from "./start-over-dialog";
 import type { AnswerChecks } from "@/lib/study/answers";
 import { cn } from "@/lib/utils";
 
@@ -222,30 +214,12 @@ export function FlashcardDeck({
         </div>
       </div>
 
-      <Dialog open={confirmingSwap} onOpenChange={setConfirmingSwap}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Start over?</DialogTitle>
-            <DialogDescription>
-              Switching to {state.definitionFirst ? "term" : "definition"} will
-              reset your progress. You&apos;ll start over with every card.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
-              Cancel
-            </DialogClose>
-            <Button
-              onClick={() => {
-                swapSides(roundOrder(everyCard, state.shuffled));
-                setConfirmingSwap(false);
-              }}
-            >
-              Start over
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <StartOverDialog
+        open={confirmingSwap}
+        onOpenChange={setConfirmingSwap}
+        switchingTo={state.definitionFirst ? "term" : "definition"}
+        onConfirm={() => swapSides(roundOrder(everyCard, state.shuffled))}
+      />
 
       {state.done ? (
         <DeckResults

@@ -1,6 +1,6 @@
 import { addLibrary } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, signUp, text } from "./helpers";
+import { answerWithTerm, expectSignedInAs, signUp, text } from "./helpers";
 
 test("accents and capitals only count where a term asks for them", async ({
   page,
@@ -40,6 +40,7 @@ test("accents and capitals only count where a term asks for them", async ({
 
   // Learn: the accents are needed, capitals aren't. The keys type them.
   await page.goto(`${setUrl}/study/learn`);
+  await answerWithTerm(page);
   const answer = page.getByLabel("Type the term");
   await answer.fill("ete");
   await page.getByRole("button", { name: "Check" }).click();
@@ -61,6 +62,7 @@ test("accents and capitals only count where a term asks for them", async ({
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("heading", { name: "Seasons" })).toBeVisible();
   await page.goto(`${setUrl}/study/learn`);
+  await answerWithTerm(page);
   await answer.fill("ete");
   await page.getByRole("button", { name: "Check" }).click();
   await expect(text(page, "Correct!")).toBeVisible();

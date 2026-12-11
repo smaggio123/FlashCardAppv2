@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { addLibrary, getSetId } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, signUp, type User } from "./helpers";
+import { answerWithTerm, expectSignedInAs, signUp, type User } from "./helpers";
 
 const answerBox = (page: Page) => page.getByLabel("Type the term");
 const copyBox = (page: Page) => page.getByLabel("Type the answer to continue");
@@ -23,6 +23,7 @@ async function openLearn(page: Page, user: User, pairs: number) {
     .getByRole("link", { name: "Learn" })
     .click();
   await expect(page).toHaveURL(`/sets/${setId}/study/learn`);
+  await answerWithTerm(page);
   await expect(definition(page)).toContainText("Definition 1");
 }
 
@@ -121,4 +122,71 @@ test("Check needs an answer, and Enter on a blank box does nothing", async ({
   await expect(button(page, "Check")).toBeDisabled();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("");
   await expect(answerBox(page)).not.toHaveAttribute("readonly");
+});
+
+test("I was right counts a typed miss as correct", async ({
+  page,
+  newUser,
+}) => {
+  await openLearn(page, newUser(), 2);
+  await answer(page, "something else");
+  await button(page, "I was right").click();
+  await expect(definition(page)).toContainText("Definition 2");
+  await expect(page.getByText("1 correct")).toBeVisible();
+
+  // Giving up isn't an answer to have been right about.
+  await button(page, "Show").click();
+  await expect(copyBox(page)).toBeVisible();
+  await expect(button(page, "I was right")).toHaveCount(0);
+  await copyBox(page).fill("Term 2");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("You got 1 of 2 right.")).toBeVisible();
+});
+
+test("switching sides asks once there's progress", async ({
+  page,
+  newUser,
+}) => {
+  await openLearn(page, newUser(), 3);
+  const side = (name: string) =>
+    page.getByRole("group", { name: "Answer with" }).getByText(name, {
+      exact: true,
+    });
+  const dialog = page.getByRole("dialog", { name: "Start over?" });
+
+  await answer(page, "Term 1");
+  await page.keyboard.press("Enter");
+  await side("Definition").click();
+  await expect(dialog).toContainText(
+    "Switching to definition will reset your progress.",
+  );
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("radio", { name: "Term" })).toBeChecked();
+  await expect(definition(page)).toContainText("Definition 2");
+
+  await side("Definition").click();
+  await dialog.getByRole("button", { name: "Start over" }).click();
+  await expect(page.getByRole("region", { name: "Term" })).toContainText(
+    "Term 1",
+  );
+  await expect(page.getByText("0 correct")).toBeVisible();
+  await expect(page.getByLabel("Type the definition")).toBeFocused();
+});
+
+test("shuffle asks every card once", async ({ page, newUser }) => {
+  await openLearn(page, newUser(), 5);
+  await button(page, "Shuffle").click();
+  await expect(button(page, "Shuffle")).toHaveAttribute("aria-pressed", "true");
+  const seen = new Set<string>();
+  for (let n = 1; n <= 5; n++) {
+    await expect(
+      page.getByText(`Card ${n} of 5`).filter({ visible: true }),
+    ).toBeVisible();
+    seen.add(await definition(page).innerText());
+    await button(page, "Show").click();
+    const shown = await page.getByRole("main").getByRole("status").innerText();
+    await copyBox(page).fill(shown.replace(/^.*: /, "").trim());
+    await page.keyboard.press("Enter");
+  }
+  expect(seen.size).toBe(5);
 });

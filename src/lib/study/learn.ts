@@ -3,8 +3,12 @@
  * user types the term (checked → correct or incorrect) or gives up with
  * Show (revealed, counts as missed). After a correct answer they continue;
  * after a miss they must copy the right term out first, and only a
- * matching copy moves on. After the last card the round is finished:
- * practise the missed cards, or start over.
+ * matching copy moves on. A typed answer marked wrong can be overridden
+ * ("I was right"). After the last card the round is finished: practise the
+ * missed cards, or start over.
+ *
+ * Learn itself also lets the user shuffle and pick which side to answer
+ * with (learnSessionReducer).
  *
  * Cards are referred to by index, so this works for any card shape.
  */
@@ -29,6 +33,10 @@ export type LearnAction =
   | { type: "continue" }
   /** After a miss: the user typed the term out; moves on only if it matched. */
   | { type: "copy"; matches: boolean }
+  /** After a typed answer marked wrong: count it as right and move on. */
+  | { type: "override" }
+  /** A new round of these cards, in this order. */
+  | { type: "start"; order: number[] }
   | { type: "practiceMissed" }
   | { type: "restart" };
 
@@ -81,6 +89,13 @@ export function learnReducer(
         return state;
       }
       return action.matches ? advance(state) : state;
+    case "override":
+      if (state.status !== "incorrect") return state;
+      return advance({ ...state, missed: state.missed.slice(0, -1) });
+    case "start":
+      return action.order.length > 0
+        ? roundOf(state.total, action.order)
+        : state;
     case "practiceMissed":
       if (!isFinished(state) || state.missed.length === 0) return state;
       return roundOf(state.total, state.missed);
@@ -91,4 +106,58 @@ export function learnReducer(
 
 function advance(state: LearnState): LearnState {
   return { ...state, position: state.position + 1, status: "answering" };
+}
+
+/** Learn's round, plus its two settings. */
+export type LearnSessionState = LearnState & {
+  shuffled: boolean;
+  answerWith: "term" | "definition";
+};
+
+export type LearnSessionAction =
+  | LearnAction
+  /** Starts again with every card, in the order given. */
+  | { type: "setShuffled"; shuffled: boolean; order: number[] }
+  | {
+      type: "setAnswerWith";
+      answerWith: "term" | "definition";
+      order: number[];
+    };
+
+export function startLearnSession(total: number): LearnSessionState {
+  return { ...startLearn(total), shuffled: false, answerWith: "definition" };
+}
+
+export function learnSessionReducer(
+  state: LearnSessionState,
+  action: LearnSessionAction,
+): LearnSessionState {
+  const { shuffled, answerWith, ...round } = state;
+  switch (action.type) {
+    case "setShuffled":
+      return {
+        ...roundOf(state.total, action.order),
+        shuffled: action.shuffled,
+        answerWith,
+      };
+    case "setAnswerWith":
+      return {
+        ...roundOf(state.total, action.order),
+        shuffled,
+        answerWith: action.answerWith,
+      };
+    default: {
+      const next = learnReducer(round, action);
+      return next === round ? state : { ...next, shuffled, answerWith };
+    }
+  }
+}
+
+/** Whether starting over would lose nothing: nothing done in a full round. */
+export function atRoundStart(state: LearnState) {
+  return (
+    state.position === 0 &&
+    state.status === "answering" &&
+    state.round.length === state.total
+  );
 }

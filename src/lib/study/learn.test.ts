@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   type LearnAction,
   type LearnState,
+  atRoundStart,
   correctCount,
   currentCard,
   isFinished,
   learnReducer,
   startLearn,
+  learnSessionReducer,
+  startLearnSession,
 } from "./learn";
 
 const right: LearnAction = { type: "check", correct: true };
@@ -130,5 +133,98 @@ describe("correctCount", () => {
     expect(correctCount(run(startLearn(3), right, next))).toBe(1);
     expect(correctCount(run(startLearn(3), wrong))).toBe(0);
     expect(correctCount(run(startLearn(3), right, next, reveal))).toBe(1);
+  });
+});
+
+describe("I was right", () => {
+  it("counts a typed miss as right and moves on", () => {
+    const state = run(startLearn(3), wrong, { type: "override" });
+    expect(state).toMatchObject({
+      position: 1,
+      status: "answering",
+      missed: [],
+    });
+    expect(correctCount(state)).toBe(1);
+  });
+
+  it("keeps earlier misses", () => {
+    const state = run(startLearn(3), wrong, copied, wrong, {
+      type: "override",
+    });
+    expect(state.missed).toEqual([0]);
+  });
+
+  it("only works on a typed miss", () => {
+    for (const state of [
+      startLearn(2),
+      run(startLearn(2), reveal),
+      run(startLearn(2), right),
+    ]) {
+      expect(run(state, { type: "override" })).toBe(state);
+    }
+  });
+});
+
+describe("learnSessionReducer", () => {
+  const start = startLearnSession(3);
+  const play = (...actions: Parameters<typeof learnSessionReducer>[1][]) =>
+    actions.reduce(learnSessionReducer, start);
+
+  it("starts unshuffled, answering with the definition", () => {
+    expect(start).toMatchObject({
+      round: [0, 1, 2],
+      shuffled: false,
+      answerWith: "definition",
+    });
+  });
+
+  it("shuffling starts again in the new order", () => {
+    const state = play(wrong, {
+      type: "setShuffled",
+      shuffled: true,
+      order: [2, 0, 1],
+    });
+    expect(state).toMatchObject({
+      round: [2, 0, 1],
+      position: 0,
+      missed: [],
+      shuffled: true,
+    });
+  });
+
+  it("switching sides starts again with every card", () => {
+    const state = play(
+      wrong,
+      copied,
+      { type: "start", order: [0] },
+      { type: "setAnswerWith", answerWith: "term", order: [0, 1, 2] },
+    );
+    expect(state).toMatchObject({
+      round: [0, 1, 2],
+      missed: [],
+      answerWith: "term",
+    });
+  });
+
+  it("keeps both settings through a round and later ones", () => {
+    const state = play(
+      { type: "setShuffled", shuffled: true, order: [1, 2, 0] },
+      { type: "setAnswerWith", answerWith: "term", order: [1, 2, 0] },
+      wrong,
+      { type: "override" },
+      { type: "start", order: [2] },
+    );
+    expect(state).toMatchObject({
+      round: [2],
+      shuffled: true,
+      answerWith: "term",
+    });
+  });
+
+  it("is at the start only before any progress in a full round", () => {
+    expect(atRoundStart(start)).toBe(true);
+    expect(atRoundStart(play(wrong))).toBe(false);
+    expect(atRoundStart(play(right, next))).toBe(false);
+    expect(atRoundStart(play({ type: "start", order: [1] }))).toBe(false);
   });
 });

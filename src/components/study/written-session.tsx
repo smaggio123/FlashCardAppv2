@@ -17,6 +17,8 @@ import {
 import { cn } from "@/lib/utils";
 import {
   AnswerFeedback,
+  AnswerWithPicker,
+  SIDE_NAMES,
   RoundProgress,
   RoundResults,
   answerInputProps,
@@ -24,11 +26,6 @@ import {
 } from "./answer-parts";
 import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
-
-const SIDE_NAMES: Record<AnswerSide, string> = {
-  term: "Term",
-  definition: "Definition",
-};
 
 /**
  * Written mode: pick whether to answer with the term or the definition,
@@ -38,33 +35,9 @@ const SIDE_NAMES: Record<AnswerSide, string> = {
  */
 export function WrittenSession({ cards }: { cards: Flashcard[] }) {
   const [side, setSide] = useState<AnswerSide>("term");
-  const name = useId();
   return (
     <div className="grid grid-cols-1 gap-4">
-      <fieldset className="flex flex-wrap items-center gap-2 text-sm">
-        <legend className="sr-only">Answer with</legend>
-        <span aria-hidden className="text-muted-foreground">
-          Answer with
-        </span>
-        <div className="inline-flex rounded-lg border p-0.5">
-          {(["term", "definition"] as const).map((value) => (
-            <label
-              key={value}
-              className="cursor-pointer rounded-md px-3 py-1 font-medium text-muted-foreground transition-colors has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-2 has-focus-visible:ring-ring/50"
-            >
-              <input
-                type="radio"
-                name={name}
-                value={value}
-                checked={side === value}
-                onChange={() => setSide(value)}
-                className="sr-only"
-              />
-              {SIDE_NAMES[value]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <AnswerWithPicker value={side} onPick={setSide} />
       <WrittenRound key={side} cards={cards} side={side} />
     </div>
   );
