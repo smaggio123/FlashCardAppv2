@@ -460,6 +460,20 @@ What an automated check can't tell is whether a page _makes sense_ to a
 screen reader or by keyboard. This has not been tried with a real screen
 reader.
 
+## Accounts and security
+
+**Rate limits** (`src/lib/auth/rate-limit.ts`) count failed attempts over 15
+minutes: 5 logins for one email from one address, 20 for one email from
+anywhere, 100 from one address, 20 sign-ups from one address, and 5 wrong
+current passwords on the account page. Successful ones don't count. The
+counts are in the server's memory, so a restart clears them, and the address
+comes from `x-forwarded-for`, so the app should run behind a proxy that
+sets it.
+
+**Account** (`/account`, from your name at the bottom of the library
+sidebar): change your name or password (which signs out your other devices),
+or delete the account and everything in it.
+
 ## Sharing
 
 Sets are private by default. **Share** (on a set's page, or in its menu in

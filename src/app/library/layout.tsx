@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { CreateSetLink } from "@/components/library/create-set-link";
@@ -66,14 +67,18 @@ async function Sidebar() {
       </div>
       <NewFolderButton />
       <div className="flex items-center gap-2 border-t pt-3">
-        <p className="min-w-0 flex-1 px-2 text-sm">
+        <Link
+          href="/account"
+          title="Account settings"
+          className="min-w-0 flex-1 rounded-md px-2 py-1 text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
           <span className="block text-xs text-muted-foreground">
             Signed in as
           </span>
           <span className="block truncate font-medium">
             {user.name ?? user.email}
           </span>
-        </p>
+        </Link>
         <LogoutButton />
       </div>
     </>

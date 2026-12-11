@@ -1,11 +1,13 @@
 "use server";
 
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
 import { createUser, EmailTakenError } from "@/lib/db/users";
 import { TRY_AGAIN, logFailure } from "@/lib/failure";
 import { hashPassword } from "./password";
+import { LIMITS, TOO_MANY, clientAddress, rateLimiter } from "./rate-limit";
 import {
   fieldErrors,
   loginSchema,
@@ -44,6 +46,10 @@ export async function signUpAction(
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
 
   const { name, email, password } = parsed.data;
+  const key = `signup:${clientAddress(await headers())}`;
+  if (!rateLimiter.take([[key, LIMITS.signUpAddress]])) {
+    return { errors: { form: TOO_MANY }, values };
+  }
   try {
     await createUser({
       email,
@@ -60,6 +66,8 @@ export async function signUpAction(
     logFailure("createUser", error);
     return { errors: { form: TRY_AGAIN }, values };
   }
+
+  rateLimiter.refund(key);
 
   // Sign the new user straight in. This goes through the same Auth.js
   // credentials check as the login form.
@@ -81,6 +89,9 @@ export async function loginAction(
   try {
     await signIn("credentials", { ...parsed.data, redirect: false });
   } catch (error) {
+    if (error instanceof CredentialsSignin && error.code === "rate_limited") {
+      return { errors: { form: TOO_MANY }, values };
+    }
     if (error instanceof AuthError) {
       // Same message for unknown email and wrong password, on purpose.
       return { errors: { form: "Wrong email or password." }, values };

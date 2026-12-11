@@ -1,9 +1,10 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { verifyPassword } from "@/lib/auth/password";
+import { LIMITS, clientAddress, rateLimiter } from "@/lib/auth/rate-limit";
 import { loginSchema } from "@/lib/auth/schemas";
 import { db } from "@/lib/db/client";
 import { findUserForSignIn } from "@/lib/db/users";
@@ -13,6 +14,11 @@ const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 days, in seconds
 const adapter = PrismaAdapter(
   db as unknown as Parameters<typeof PrismaAdapter>[0],
 );
+
+/** Too many failed logins; the action says so. */
+class RateLimitedError extends CredentialsSignin {
+  code = "rate_limited";
+}
 
 /**
  * Database sessions with email + password sign-in.
@@ -37,9 +43,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(raw) {
+      async authorize(raw, request) {
         const parsed = loginSchema.safeParse(raw);
         if (!parsed.success) return null;
+
+        const { email } = parsed.data;
+        const address = clientAddress(request.headers);
+        const pairKey = `login:${email}|${address}`;
+        const addressKey = `login-address:${address}`;
+        const emailKey = `login-email:${email}`;
+        const allowed = rateLimiter.take([
+          [pairKey, LIMITS.loginPair],
+          [emailKey, LIMITS.loginEmail],
+          [addressKey, LIMITS.loginAddress],
+        ]);
+        if (!allowed) throw new RateLimitedError();
 
         const user = await findUserForSignIn(parsed.data.email);
         const valid = await verifyPassword(
@@ -47,6 +65,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           user?.passwordHash ?? null,
         );
         if (!user || !valid) return null;
+
+        // Only failures count against the limits.
+        rateLimiter.reset(pairKey);
+        rateLimiter.reset(emailKey);
+        rateLimiter.refund(addressKey);
 
         return { id: user.id, email: user.email, name: user.name };
       },

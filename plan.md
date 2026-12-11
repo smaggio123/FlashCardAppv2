@@ -186,9 +186,9 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 ## Phase 15: Accounts and security
 
-- [ ] **15.1 Rate limiting** on login and sign-up.
+- [x] **15.1 Rate limiting** on login and sign-up.
   - _Done when:_ repeated failures are refused.
-- [ ] **15.2 Account page:** change name or password, delete account.
+- [x] **15.2 Account page:** change name or password, delete account.
   - _Done when:_ deleting removes all of the user's data.
 
 ## Phase 16: Extras

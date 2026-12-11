@@ -23,13 +23,28 @@ const newPasswordSchema = z
     "That password is too long (72 bytes maximum).",
   );
 
+const nameSchema = z
+  .string()
+  .trim()
+  .max(100, "Keep your name under 100 characters.")
+  .transform((name) => name || null);
+
+export const accountNameSchema = z.object({ name: nameSchema });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password."),
+    password: newPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords don't match.",
+  });
+
 export const signUpSchema = z
   .object({
-    name: z
-      .string()
-      .trim()
-      .max(100, "Keep your name under 100 characters.")
-      .transform((name) => name || null),
+    name: nameSchema,
     email: emailSchema,
     password: newPasswordSchema,
     confirmPassword: z.string(),
