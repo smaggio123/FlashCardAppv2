@@ -28,7 +28,22 @@ import {
   type RowErrors,
 } from "@/lib/library/set-form";
 
-type Row = { key: number; id?: string; term: string; definition: string };
+type Row = {
+  key: number;
+  id?: string;
+  term: string;
+  definition: string;
+  matchCase: boolean;
+  matchAccents: boolean;
+};
+const CHECKS = [
+  { field: "matchCase", row: "Match case", all: "Match case on all terms" },
+  {
+    field: "matchAccents",
+    row: "Match accents",
+    all: "Match accents on all terms",
+  },
+] as const;
 type Folder = { id: string; name: string };
 type Direction = "up" | "down";
 
@@ -37,7 +52,7 @@ export type EditableSet = {
   id: string;
   title: string;
   folderId: string;
-  pairs: { id: string; term: string; definition: string }[];
+  pairs: Omit<Required<Row>, "key">[];
   /** Changes whenever the saved set does (its updatedAt). */
   version: string;
 };
@@ -61,6 +76,8 @@ function startingRows(set?: EditableSet): Row[] {
       : Array.from({ length: STARTING_ROWS }, () => ({
           term: "",
           definition: "",
+          matchCase: false,
+          matchAccents: false,
         }));
   return pairs.map((pair, key) => ({ key, ...pair }));
 }
@@ -188,8 +205,24 @@ function SetEditorForm({
   function addRow() {
     focusKey.current = nextKey;
     setEditor((editor) => ({
-      rows: [...editor.rows, { key: editor.nextKey, term: "", definition: "" }],
+      rows: [
+        ...editor.rows,
+        {
+          key: editor.nextKey,
+          term: "",
+          definition: "",
+          // A check that is on for every row stays on for new ones.
+          matchCase: editor.rows.every((row) => row.matchCase),
+          matchAccents: editor.rows.every((row) => row.matchAccents),
+        },
+      ],
       nextKey: editor.nextKey + 1,
+    }));
+  }
+  function setAll(field: "matchCase" | "matchAccents", on: boolean) {
+    setEditor((editor) => ({
+      ...editor,
+      rows: editor.rows.map((row) => ({ ...row, [field]: on })),
     }));
   }
   function removeRow(key: number) {
@@ -274,6 +307,28 @@ function SetEditorForm({
           </div>
         </div>
       </div>
+
+      <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <legend className="sr-only">Typed answers, all terms</legend>
+        {CHECKS.map((check) => {
+          const on = rows.filter((row) => row[check.field]).length;
+          return (
+            <label key={check.field} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-foreground"
+                checked={on === rows.length}
+                // A dash when only some rows have it.
+                ref={(box) => {
+                  if (box) box.indeterminate = on > 0 && on < rows.length;
+                }}
+                onChange={(event) => setAll(check.field, event.target.checked)}
+              />
+              {check.all}
+            </label>
+          );
+        })}
+      </fieldset>
 
       <ol aria-label="Terms" className="grid grid-cols-1 gap-3">
         {rows.map((row, index) => {
@@ -397,6 +452,28 @@ function SetEditorForm({
                   ) : null}
                 </div>
               </div>
+              <fieldset className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <legend className="sr-only">
+                  Typed answers for row {number}
+                </legend>
+                {CHECKS.map((check) => (
+                  <label key={check.field} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      name={check.field}
+                      value={row.key}
+                      className="size-4 accent-foreground"
+                      checked={row[check.field]}
+                      onChange={(event) =>
+                        updateRow(row.key, {
+                          [check.field]: event.target.checked,
+                        })
+                      }
+                    />
+                    {check.row}
+                  </label>
+                ))}
+              </fieldset>
             </li>
           );
         })}

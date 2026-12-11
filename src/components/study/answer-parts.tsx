@@ -1,16 +1,17 @@
 "use client";
 
 import { Check, RotateCcw, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isCorrectAnswer } from "@/lib/study/answers";
+import { type AnswerChecks, isCorrectAnswer } from "@/lib/study/answers";
 import {
   type LearnState,
   type LearnStatus,
   correctCount,
 } from "@/lib/study/learn";
 import { cn } from "@/lib/utils";
+import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
 
 /**
@@ -73,12 +74,17 @@ export function nextLabel(state: LearnState) {
 export function AnswerFeedback({
   status,
   answer,
+  checks,
+  letters,
   nextLabel,
   onContinue,
 }: {
   status: LearnStatus;
   /** The right answer for the current card. */
   answer: string;
+  /** What the current card asks of a typed answer. */
+  checks: AnswerChecks;
+  letters: string[];
   nextLabel: string;
   /** After Continue, or a copy that matches. */
   onContinue: () => void;
@@ -87,15 +93,16 @@ export function AnswerFeedback({
   const [copyMismatch, setCopyMismatch] = useState(false);
   const copyId = useId();
   const copyErrorId = useId();
+  const copyRef = useRef<HTMLInputElement>(null);
 
   const answering = status === "answering";
   const missed = status === "incorrect" || status === "revealed";
-  const copyMatches = missed && isCorrectAnswer(copy, answer);
+  const copyMatches = missed && isCorrectAnswer(copy, answer, checks);
 
   function submitCopy(event: React.FormEvent) {
     event.preventDefault();
     if (copy.trim() === "") return;
-    const matches = isCorrectAnswer(copy, answer);
+    const matches = isCorrectAnswer(copy, answer, checks);
     setCopyMismatch(!matches);
     if (matches) {
       setCopy("");
@@ -142,6 +149,7 @@ export function AnswerFeedback({
           <div className="flex gap-2">
             <Input
               autoFocus
+              ref={copyRef}
               id={copyId}
               value={copy}
               onChange={(event) => {
@@ -162,6 +170,14 @@ export function AnswerFeedback({
               {nextLabel}
             </Button>
           </div>
+          <AccentKeys
+            letters={letters}
+            inputRef={copyRef}
+            onType={(text) => {
+              setCopy(text);
+              setCopyMismatch(false);
+            }}
+          />
           {copyMismatch && (
             <p
               id={copyErrorId}

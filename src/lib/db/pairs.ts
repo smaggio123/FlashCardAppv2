@@ -3,7 +3,13 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "./client";
 import { NotFoundError, ownedWrite } from "./errors";
 
-export type PairInput = { term: string; definition: string };
+export type PairInput = {
+  term: string;
+  definition: string;
+  /** Typed answers must match capitals / accents. Off unless given. */
+  matchCase?: boolean;
+  matchAccents?: boolean;
+};
 
 /** A row as saved by the editor: `id` is set for pairs that already exist. */
 export type SavedPairInput = PairInput & { id?: string };
@@ -13,6 +19,8 @@ const pairSelect = {
   term: true,
   definition: true,
   position: true,
+  matchCase: true,
+  matchAccents: true,
 } as const;
 
 /**
@@ -35,19 +43,24 @@ export async function savePairs(
   const changed: (typeof stored)[number][] = [];
   const added: Prisma.PairCreateManyInput[] = [];
 
-  for (const [position, { id, term, definition }] of pairs.entries()) {
+  for (const [position, pair] of pairs.entries()) {
+    const { id, term, definition } = pair;
+    const { matchCase = false, matchAccents = false } = pair;
+    const data = { term, definition, matchCase, matchAccents, position };
     const old = id === undefined ? undefined : unused.get(id);
     if (!old) {
-      added.push({ term, definition, position, setId });
+      added.push({ ...data, setId });
       continue;
     }
     unused.delete(old.id);
     if (
       old.term !== term ||
       old.definition !== definition ||
+      old.matchCase !== matchCase ||
+      old.matchAccents !== matchAccents ||
       old.position !== position
     ) {
-      changed.push({ id: old.id, term, definition, position });
+      changed.push({ id: old.id, ...data });
     }
   }
 

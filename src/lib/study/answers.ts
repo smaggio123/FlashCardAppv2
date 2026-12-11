@@ -1,18 +1,47 @@
 /**
  * How typed answers are compared, shared by every mode that checks one
- * (Learn now; Written, Copy Area and Test later).
+ * (Learn, Written, Copy Area and Test).
  *
- * Case doesn't matter, and neither does whitespace at either end or how
- * much of it is between words. Everything else does: accents, punctuation
- * and spelling. Unicode is normalized first, so an accented letter typed
- * as one character or as letter + accent mark compares equal.
+ * Whitespace at either end, or how much of it is between words, never
+ * matters. Capitals and accents only matter when the pair asks for it
+ * (both are off by default). Punctuation and spelling always do. Unicode
+ * is normalized first, so an accented letter typed as one character or as
+ * letter + accent mark compares equal.
  */
-export function normalizeAnswer(text: string) {
-  return text.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+export type AnswerChecks = { matchCase?: boolean; matchAccents?: boolean };
+
+// Only accents on Latin and Greek letters: in other scripts a combining mark
+// can make a different sound or letter altogether.
+const ACCENTS =
+  /(?<=[\p{Script=Latin}\p{Script=Greek}]\p{M}*)[\u0300-\u036f]/gu;
+
+export function normalizeAnswer(text: string, checks: AnswerChecks = {}) {
+  let result = text.trim().replace(/\s+/g, " ").normalize("NFD");
+  if (!checks.matchAccents) result = result.replace(ACCENTS, "");
+  if (!checks.matchCase) result = result.toLowerCase();
+  return result.normalize("NFC");
 }
 
 /** Whether the typed answer matches the expected one (see above). */
-export function isCorrectAnswer(typed: string, expected: string) {
-  const answer = normalizeAnswer(typed);
-  return answer !== "" && answer === normalizeAnswer(expected);
+export function isCorrectAnswer(
+  typed: string,
+  expected: string,
+  checks: AnswerChecks = {},
+) {
+  const answer = normalizeAnswer(typed, checks);
+  return answer !== "" && answer === normalizeAnswer(expected, checks);
+}
+
+/**
+ * The accented and other special Latin letters used in any of these answers,
+ * for the on-screen keys under an answer box. Taken from the whole set, so
+ * the keys don't give away the current answer.
+ */
+export function specialLetters(answers: string[]) {
+  const found = answers
+    .join("")
+    .normalize("NFC")
+    .toLowerCase()
+    .match(/(?![a-z])\p{Script=Latin}|[¿¡]/gu);
+  return [...new Set(found)].sort((a, b) => a.localeCompare(b));
 }

@@ -268,9 +268,13 @@ and press **Enter** (or **Check**). **Show** gives up and reveals it. After
 a correct answer, **Enter** continues. After a wrong answer or Show, you
 must type the term out (the box turns green once it matches), and only a
 matching copy moves on. Answers are compared by `isCorrectAnswer` in
-`src/lib/study/answers.ts` (unit-tested), which later modes will share: case
-and surrounding or repeated spaces are ignored; accents, punctuation and
-spelling count. After the last card you get your score and the missed
+`src/lib/study/answers.ts` (unit-tested), which later modes will share: surrounding
+or repeated spaces are ignored and punctuation and spelling count.
+Capitals and accents count only for pairs that ask for them (**Match
+case** and **Match accents** in the set editor, off by default, with a
+switch for all terms). Accents are only ignored on Latin and Greek letters.
+Under each answer box, keys type the special letters used anywhere in the
+set (Shift-click for a capital). After the last card you get your score and the missed
 terms, then **Practice missed** (a round of just those) or **Start over**.
 The round flow is a pure reducer in `src/lib/study/learn.ts`.
 
@@ -359,7 +363,7 @@ answers; **Back to settings** makes a new test. Each question is worth one
 point, graded in `src/lib/study/test-score.ts` (pure and unit-tested):
 true/false by whether the statement was true, multiple choice by the picked
 definition belonging to the term, written by the same comparison Learn and
-Written use (case, spacing and accents ignored), and matching right only if
+Written use (each pair's case and accent settings), and matching right only if
 it had no wrong pairs. Results aren't saved; leaving the page loses them.
 
 The generator is in `src/lib/study/test-generator.ts` and the answering

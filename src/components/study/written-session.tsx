@@ -4,7 +4,7 @@ import { Lightbulb } from "lucide-react";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isCorrectAnswer } from "@/lib/study/answers";
+import { isCorrectAnswer, specialLetters } from "@/lib/study/answers";
 import { currentCard } from "@/lib/study/learn";
 import {
   type AnswerSide,
@@ -22,6 +22,7 @@ import {
   answerInputProps,
   nextLabel,
 } from "./answer-parts";
+import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
 
 const SIDE_NAMES: Record<AnswerSide, string> = {
@@ -110,11 +111,14 @@ function WrittenRound({
   const answer = card[side];
   const prompt = promptSide(side);
   const hintLimit = maxHints(answer);
+  const checks = card;
+  const letters = specialLetters(cards.map((c) => c[side]));
 
   function check(event: React.FormEvent) {
     event.preventDefault();
     if (!answering || typed.trim() === "") return;
-    dispatch({ type: "check", correct: isCorrectAnswer(typed, answer) });
+    const correct = isCorrectAnswer(typed, answer, checks);
+    dispatch({ type: "check", correct });
   }
 
   return (
@@ -168,6 +172,9 @@ function WrittenRound({
           )}
         </p>
         {answering && (
+          <AccentKeys letters={letters} inputRef={inputRef} onType={setTyped} />
+        )}
+        {answering && (
           <div className="flex justify-between gap-2">
             <Button
               type="button"
@@ -190,6 +197,8 @@ function WrittenRound({
       <AnswerFeedback
         status={state.status}
         answer={answer}
+        checks={checks}
+        letters={letters}
         nextLabel={nextLabel(state)}
         onContinue={() => {
           setTyped("");

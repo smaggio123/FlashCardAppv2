@@ -7,6 +7,8 @@ import {
   type SetFormInput,
 } from "./set-form";
 
+const off = { matchCase: false, matchAccents: false };
+
 const valid: SetFormInput = {
   title: "  French basics ",
   folderId: "folder-1",
@@ -27,8 +29,8 @@ describe("parseSetForm", () => {
       definitions: ["", "dos", "tres"],
     });
     expect(result.ok && result.data.pairs).toEqual([
-      { id: "b", term: "two", definition: "dos" },
-      { term: "three", definition: "tres" },
+      { id: "b", term: "two", definition: "dos", ...off },
+      { term: "three", definition: "tres", ...off },
     ]);
   });
 
@@ -39,9 +41,9 @@ describe("parseSetForm", () => {
         title: "French basics",
         folderId: "folder-1",
         pairs: [
-          { term: "bonjour", definition: "hello" },
-          { term: "merci", definition: "thank you" },
-          { term: "au revoir", definition: "goodbye" },
+          { term: "bonjour", definition: "hello", ...off },
+          { term: "merci", definition: "thank you", ...off },
+          { term: "au revoir", definition: "goodbye", ...off },
         ],
       },
     });
@@ -54,8 +56,22 @@ describe("parseSetForm", () => {
       definitions: ["", "one", " ", "two"],
     });
     expect(result.ok && result.data.pairs).toEqual([
-      { term: "un", definition: "one" },
-      { term: "deux", definition: "two" },
+      { term: "un", definition: "one", ...off },
+      { term: "deux", definition: "two", ...off },
+    ]);
+  });
+
+  it("keeps each row's case and accent boxes with its pair", () => {
+    const result = parseSetForm({
+      ...valid,
+      terms: ["", "un", "deux"],
+      definitions: ["", "one", "two"],
+      matchCase: [true, true, false],
+      matchAccents: [false, false, true],
+    });
+    expect(result.ok && result.data.pairs).toMatchObject([
+      { term: "un", matchCase: true, matchAccents: false },
+      { term: "deux", matchCase: false, matchAccents: true },
     ]);
   });
 

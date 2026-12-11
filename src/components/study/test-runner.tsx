@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useEffect, useId, useMemo, useReducer, useState } from "react";
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
+import { specialLetters } from "@/lib/study/answers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,6 +23,7 @@ import { scoreTest } from "@/lib/study/test-score";
 import { promptSide } from "@/lib/study/written";
 import { cn } from "@/lib/utils";
 import { answerInputProps } from "./answer-parts";
+import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
 import { MatchingBoard, NOT_A_MATCH } from "./matching-board";
 import { TestResults } from "./test-results";
@@ -245,6 +247,8 @@ function WrittenQuestion({
 }) {
   const id = useId();
   const prompt = promptSide(question.answerWith);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const letters = specialLetters(cards.map((c) => c[question.answerWith]));
   return (
     <div className="grid grid-cols-1 gap-4">
       <section
@@ -269,6 +273,7 @@ function WrittenQuestion({
           Type the {question.answerWith}
         </label>
         <Input
+          ref={inputRef}
           id={id}
           autoFocus
           value={answer}
@@ -276,6 +281,7 @@ function WrittenQuestion({
           {...answerInputProps}
           className="h-11 text-base"
         />
+        <AccentKeys letters={letters} inputRef={inputRef} onType={onAnswer} />
       </form>
     </div>
   );

@@ -4,7 +4,7 @@ import { Eye, Pencil, RotateCcw } from "lucide-react";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isCorrectAnswer } from "@/lib/study/answers";
+import { isCorrectAnswer, specialLetters } from "@/lib/study/answers";
 import {
   MAX_SECONDS,
   MIN_SECONDS,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/study/copy-area";
 import { cn } from "@/lib/utils";
 import { answerInputProps } from "./answer-parts";
+import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
 
 /**
@@ -100,6 +101,17 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
     dispatch({ type: "next" });
   }
 
+  function type(text: string) {
+    setTyped(text);
+    setMismatch(false);
+    dispatch({
+      type: "type",
+      correct: isCorrectAnswer(text, card.definition, card),
+      now: Date.now(),
+    });
+  }
+
+  const letters = specialLetters(cards.map((c) => c.definition));
   const seconds = secondsLeft(state, now);
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -192,16 +204,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
           id={inputId}
           value={typed}
           placeholder="Fill in the definition here"
-          onChange={(event) => {
-            const text = event.target.value;
-            setTyped(text);
-            setMismatch(false);
-            dispatch({
-              type: "type",
-              correct: isCorrectAnswer(text, card.definition),
-              now: Date.now(),
-            });
-          }}
+          onChange={(event) => type(event.target.value)}
           {...answerInputProps}
           aria-invalid={mismatch || undefined}
           aria-describedby={mismatch ? errorId : undefined}
@@ -211,6 +214,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
               "border-green-600 focus-visible:border-green-600 focus-visible:ring-green-600/30",
           )}
         />
+        <AccentKeys letters={letters} inputRef={inputRef} onType={type} />
         {mismatch && (
           <p id={errorId} role="alert" className="text-sm text-destructive">
             That doesn&apos;t match the definition yet.

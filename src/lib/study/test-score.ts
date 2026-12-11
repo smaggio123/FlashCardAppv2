@@ -1,3 +1,4 @@
+import type { AnswerChecks } from "./answers";
 import type { Question } from "./test-generator";
 import {
   type Answer,
@@ -11,8 +12,8 @@ import {
  * either right or wrong, graded the way its study mode grades it:
  * - true/false: the answer says whether the statement is true;
  * - multiple choice: the picked definition belongs to the term's card;
- * - written: Learn's comparison (`isCorrectAnswer`: case, spacing and
- *   accents ignored as there);
+ * - written: Learn's comparison (`isCorrectAnswer`, with the
+ *   card's case and accent settings);
  * - matching: no wrong pairs on the way (a pair that took a second try
  *   makes the question wrong, as the game counts it as a mistake).
  * A question with no answer scores as wrong.
@@ -31,7 +32,7 @@ export type TestScore = {
   percent: number;
 };
 
-type CardText = { term: string; definition: string };
+type CardText = { term: string; definition: string } & AnswerChecks;
 
 export function gradeQuestion(
   question: Question,

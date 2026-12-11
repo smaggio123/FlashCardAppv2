@@ -12,6 +12,9 @@ export type SetFormInput = {
   ids?: string[];
   terms: string[];
   definitions: string[];
+  /** Per row: whether its case / accent box is ticked. */
+  matchCase?: boolean[];
+  matchAccents?: boolean[];
 };
 
 export type RowErrors = { term?: string; definition?: string };
@@ -30,7 +33,13 @@ export type SetFormErrors = {
 export type SetFormData = {
   title: string;
   folderId: string;
-  pairs: { id?: string; term: string; definition: string }[];
+  pairs: {
+    id?: string;
+    term: string;
+    definition: string;
+    matchCase: boolean;
+    matchAccents: boolean;
+  }[];
 };
 
 const termSchema = z
@@ -84,7 +93,13 @@ export function parseSetForm(
     if (row.term || row.definition) rows[index] = row;
     else {
       const id = input.ids?.[index];
-      pairs.push(id ? { id, term, definition } : { term, definition });
+      const pair = {
+        term,
+        definition,
+        matchCase: input.matchCase?.[index] ?? false,
+        matchAccents: input.matchAccents?.[index] ?? false,
+      };
+      pairs.push(id ? { id, ...pair } : pair);
     }
   }
   if (Object.keys(rows).length > 0) errors.rows = rows;

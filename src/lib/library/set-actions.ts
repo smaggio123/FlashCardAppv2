@@ -29,12 +29,19 @@ function readSetForm(formData: FormData) {
     formData
       .getAll(field)
       .map((value) => (typeof value === "string" ? value : ""));
+  // Only ticked boxes are sent, so each one carries its row's key.
+  const ticked = (field: string) => {
+    const keys = new Set(all(field));
+    return all("rowKey").map((key) => keys.has(key));
+  };
   return {
     title: formText(formData, "title"),
     folderId: formText(formData, "folderId"),
     ids: all("pairId"),
     terms: all("term"),
     definitions: all("definition"),
+    matchCase: ticked("matchCase"),
+    matchAccents: ticked("matchAccents"),
   };
 }
 

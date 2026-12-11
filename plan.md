@@ -146,7 +146,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 ## Phase 11: Editor
 
-- [ ] **11.1 Case and accent checks per pair**, both off by default, with a "set all" switch, plus a way to type accented letters in answer boxes. Used by Learn, Written, Copy Area and Test.
+- [x] **11.1 Case and accent checks per pair**, both off by default, with a "set all" switch, plus a way to type accented letters in answer boxes. Used by Learn, Written, Copy Area and Test.
   - _Done when:_ unit tests cover each combination.
 - [ ] **11.2 Unsaved changes warning.**
   - _Done when:_ leaving or refreshing with changes asks first.

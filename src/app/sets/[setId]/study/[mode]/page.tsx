@@ -52,11 +52,15 @@ async function StudyMode({ params }: { params: Params }) {
   const set = await getSet(user.id, setId);
   if (!set) notFound();
   const version = set.updatedAt.toISOString();
-  const cards = set.pairs.map(({ id, term, definition }) => ({
-    id,
-    term,
-    definition,
-  }));
+  const cards = set.pairs.map(
+    ({ id, term, definition, matchCase, matchAccents }) => ({
+      id,
+      term,
+      definition,
+      matchCase,
+      matchAccents,
+    }),
+  );
 
   return (
     <>

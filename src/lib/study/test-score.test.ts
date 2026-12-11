@@ -54,7 +54,9 @@ describe("gradeQuestion", () => {
     const typed = (text: string): Answer => ({ type: "written", text });
     expect(gradeQuestion(written, typed("été"), cards)).toBe(true);
     expect(gradeQuestion(written, typed("  ÉTÉ "), cards)).toBe(true);
-    expect(gradeQuestion(written, typed("ete"), cards)).toBe(false);
+    expect(gradeQuestion(written, typed("ete"), cards)).toBe(true);
+    const strict = cards.map((card) => ({ ...card, matchAccents: true }));
+    expect(gradeQuestion(written, typed("ete"), strict)).toBe(false);
     expect(gradeQuestion(written, typed("summer"), cards)).toBe(false);
     expect(gradeQuestion(written, typed(""), cards)).toBe(false);
   });

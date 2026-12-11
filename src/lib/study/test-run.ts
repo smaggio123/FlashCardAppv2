@@ -1,4 +1,4 @@
-import { isCorrectAnswer } from "./answers";
+import { type AnswerChecks, isCorrectAnswer } from "./answers";
 import type { Question } from "./test-generator";
 
 /**
@@ -96,9 +96,13 @@ export function writtenExpected(
 export function isWrittenCorrect(
   typed: string,
   question: Extract<Question, { type: "written" }>,
-  cards: { term: string; definition: string }[],
+  cards: ({ term: string; definition: string } & AnswerChecks)[],
 ) {
-  return isCorrectAnswer(typed, writtenExpected(question, cards));
+  return isCorrectAnswer(
+    typed,
+    writtenExpected(question, cards),
+    cards[question.card],
+  );
 }
 
 /** A matching question counts as right with no wrong pairs, as in the game. */

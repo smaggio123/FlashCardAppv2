@@ -4,7 +4,7 @@ import { Eye } from "lucide-react";
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isCorrectAnswer } from "@/lib/study/answers";
+import { isCorrectAnswer, specialLetters } from "@/lib/study/answers";
 import { currentCard, learnReducer, startLearn } from "@/lib/study/learn";
 import { cn } from "@/lib/utils";
 import {
@@ -14,11 +14,12 @@ import {
   answerInputProps,
   nextLabel,
 } from "./answer-parts";
+import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
 
 /**
  * Learn mode: shows a definition, the user types the term. Check compares
- * it (ignoring case and extra spaces); Show gives up and reveals it. After
+ * it (see lib/study/answers); Show gives up and reveals it. After
  * a miss, the user types the term out, and only a match moves on. After
  * the last card: the score, and a round of just the missed cards.
  */
@@ -31,6 +32,7 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
   const index = currentCard(state);
   const card = index === undefined ? undefined : cards[index];
   const answering = state.status === "answering";
+  const letters = specialLetters(cards.map((c) => c.term));
 
   // Keyboard flow: type, Enter to check, then Enter to continue (or, after
   // a miss, type the answer out and Enter). The feedback box focuses its
@@ -42,7 +44,10 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
   function check(event: React.FormEvent) {
     event.preventDefault();
     if (!card || !answering || typed.trim() === "") return;
-    dispatch({ type: "check", correct: isCorrectAnswer(typed, card.term) });
+    dispatch({
+      type: "check",
+      correct: isCorrectAnswer(typed, card.term, card),
+    });
   }
 
   if (!card) {
@@ -91,6 +96,9 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
           )}
         />
         {answering && (
+          <AccentKeys letters={letters} inputRef={inputRef} onType={setTyped} />
+        )}
+        {answering && (
           <div className="flex justify-between gap-2">
             <Button
               type="button"
@@ -109,6 +117,8 @@ export function LearnSession({ cards }: { cards: Flashcard[] }) {
       <AnswerFeedback
         status={state.status}
         answer={card.term}
+        checks={card}
+        letters={letters}
         nextLabel={nextLabel(state)}
         onContinue={() => {
           setTyped("");

@@ -35,7 +35,14 @@ export const getSet = cache((userId: string, setId: string) => {
       folder: { select: { id: true, name: true } },
       pairs: {
         orderBy: { position: "asc" },
-        select: { id: true, term: true, definition: true, position: true },
+        select: {
+          id: true,
+          term: true,
+          definition: true,
+          position: true,
+          matchCase: true,
+          matchAccents: true,
+        },
       },
     },
   });
@@ -70,6 +77,8 @@ export async function createSet(
         create: (data.pairs ?? []).map((pair, position) => ({
           term: pair.term,
           definition: pair.definition,
+          matchCase: pair.matchCase,
+          matchAccents: pair.matchAccents,
           position,
         })),
       },

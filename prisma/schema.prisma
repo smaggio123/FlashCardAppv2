@@ -90,6 +90,9 @@ model Pair {
   // Display order within the set, starting at 0. Used by the editor's
   // reorder controls (plan 4.2).
   position   Int
+  // Whether a typed answer must match capitals and accents.
+  matchCase    Boolean  @default(false)
+  matchAccents Boolean  @default(false)
   setId      String
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

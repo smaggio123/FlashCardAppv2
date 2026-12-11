@@ -8,9 +8,14 @@ import {
   deckReducer,
   startDeck,
 } from "@/lib/study/flashcards";
+import type { AnswerChecks } from "@/lib/study/answers";
 import { cn } from "@/lib/utils";
 
-export type Flashcard = { id: string; term: string; definition: string };
+export type Flashcard = {
+  id: string;
+  term: string;
+  definition: string;
+} & AnswerChecks;
 
 /** Keys typed into these go to the field, not the deck. */
 function isTextField(target: EventTarget | null) {

@@ -204,9 +204,14 @@ describe("grading matches the study modes", () => {
         isCorrectAnswer(text, "été"),
       );
     }
+
+    // The card's own settings count.
+    const strict = [{ ...cards[0], matchAccents: true }];
+    expect(isWrittenCorrect("ete", written(0, "term"), cards)).toBe(true);
+    expect(isWrittenCorrect("ete", written(0, "term"), strict)).toBe(false);
     // Case, spacing and accents behave as in Learn and Written.
     expect(isWrittenCorrect("  ÉTÉ ", written(0, "term"), cards)).toBe(true);
-    expect(isWrittenCorrect("ete", written(0, "term"), cards)).toBe(false);
+    expect(isWrittenCorrect("ete", written(0, "term"), cards)).toBe(true);
     expect(isWrittenCorrect("", written(0, "term"), cards)).toBe(false);
     expect(isWrittenCorrect("THE   cat", written(1, "definition"), cards)).toBe(
       true,
