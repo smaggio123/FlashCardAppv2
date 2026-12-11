@@ -49,13 +49,17 @@ test("a wrong answer must be copied out before moving on", async ({
     page.getByText("That doesn't match yet. Type “Term 1”."),
   ).toBeVisible();
   await expect(prompt(page, "Definition")).toContainText("Definition 1");
-  await expect(page.getByText("Card 1 of 2")).toBeVisible();
+  await expect(
+    page.getByText("Card 1 of 2").filter({ visible: true }),
+  ).toBeVisible();
 
   // A match (ignoring case) turns the box green and moves on.
   await copyBox(page).fill("TERM 1");
   await expect(copyBox(page)).toHaveClass(/border-green-600/);
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Card 2 of 2")).toBeVisible();
+  await expect(
+    page.getByText("Card 2 of 2").filter({ visible: true }),
+  ).toBeVisible();
   await expect(prompt(page, "Definition")).toContainText("Definition 2");
   await expect(answerBox).toBeFocused();
   await expect(answerBox).toHaveValue("");
@@ -100,7 +104,7 @@ test("answering with the definition shows the term instead", async ({
   newUser,
 }) => {
   await openWritten(page, newUser(), 2);
-  await page.getByText("Card 1 of 2").waitFor();
+  await page.getByText("Card 1 of 2").filter({ visible: true }).waitFor();
   // The radios are visually hidden; their labels are the buttons.
   await page
     .getByRole("group", { name: "Answer with" })

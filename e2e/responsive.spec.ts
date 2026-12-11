@@ -153,14 +153,7 @@ test("every page and study mode fits a phone, even with long text", async ({
   await expectNoSidewaysScroll(page);
   const setUrl = page.url();
 
-  for (const mode of [
-    "Flashcards",
-    "Learn",
-    "Copy Area",
-    "Written",
-    "Matching",
-    "Test",
-  ]) {
+  for (const mode of ["Learn", "Copy Area", "Written", "Matching", "Test"]) {
     await page.goto(setUrl);
     await page
       .getByRole("navigation", { name: "Study modes" })

@@ -101,14 +101,7 @@ test("a set with no terms says so, on its page and in every study mode", async (
   await page.getByRole("link", { name: "Add some" }).click();
   await expect(page).toHaveURL(`/sets/${setId}/edit`);
 
-  for (const mode of [
-    "flashcards",
-    "learn",
-    "copy-area",
-    "written",
-    "matching",
-    "test",
-  ]) {
+  for (const mode of ["learn", "copy-area", "written", "matching", "test"]) {
     await page.goto(`/sets/${setId}/study/${mode}`);
     await expect(
       page.getByText("This set has no terms to study yet."),

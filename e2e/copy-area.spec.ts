@@ -85,7 +85,9 @@ test("one full cycle: the definition hides while typing, counts down, shows agai
   await expect(
     main.getByText("That doesn't match the definition yet."),
   ).toBeVisible();
-  await expect(page.getByText("Card 1 of 2")).toBeVisible();
+  await expect(
+    page.getByText("Card 1 of 2").filter({ visible: true }),
+  ).toBeVisible();
 
   // A match (case doesn't matter) turns the border green and keeps the
   // definition showing.
@@ -96,7 +98,9 @@ test("one full cycle: the definition hides while typing, counts down, shows agai
 
   // Submit moves on to a fresh card.
   await submit.click();
-  await expect(page.getByText("Card 2 of 2")).toBeVisible();
+  await expect(
+    page.getByText("Card 2 of 2").filter({ visible: true }),
+  ).toBeVisible();
   await expect(term).toContainText("Term 2");
   await expect(box).toHaveValue("");
   await expect(box).not.toHaveClass(/border-green-600/);

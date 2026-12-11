@@ -155,7 +155,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 ## Phase 12: Study modes
 
-- [ ] **12.1 Flashcards on the set page**, between the mode buttons and the term list, with ✓/✗ after flipping, a results screen, and "study missed" or "start over". Include shuffle and definition side up. Results last until the session ends and aren't saved to the account. Remove the Flashcards button and redirect its old route.
+- [x] **12.1 Flashcards on the set page**, between the mode buttons and the term list, with ✓/✗ after flipping, a results screen, and "study missed" or "start over". Include shuffle and definition side up. Results last until the session ends and aren't saved to the account. Remove the Flashcards button and redirect its old route.
   - _Done when:_ a full round and a missed-only round pass in Playwright.
 - [ ] **12.2 Learn:** shuffle, answer with term or definition, "I was right".
   - _Done when:_ reducer tests cover all three.

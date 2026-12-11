@@ -1,14 +1,9 @@
 /**
- * The study modes a set offers, in the order the overview page shows them.
+ * The study modes a set offers (besides the flashcards on its own page), in the order the overview page shows them.
  * Each one is a route under /sets/[setId]/study/[mode] (plan, Phase 5).
  * Test mode (Phase 6) lives at the same kind of route for consistency.
  */
 export const STUDY_MODES = [
-  {
-    slug: "flashcards",
-    name: "Flashcards",
-    description: "Flip through cards one at a time.",
-  },
   {
     slug: "learn",
     name: "Learn",

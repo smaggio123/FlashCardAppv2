@@ -76,7 +76,9 @@ test("a full round by keyboard: right, wrong, shown, then practise the missed", 
   await page.keyboard.type("Term 3");
   await page.keyboard.press("Enter");
 
-  await expect(page.getByText("Card 4 of 4")).toBeVisible();
+  await expect(
+    page.getByText("Card 4 of 4").filter({ visible: true }),
+  ).toBeVisible();
   await answer(page, "term 4");
   await expect(status).toHaveText("Correct!");
   await expect(button(page, "See results")).toBeFocused();
@@ -103,7 +105,9 @@ test("a full round by keyboard: right, wrong, shown, then practise the missed", 
 
   // Start over goes back to all four cards.
   await button(page, "Start over").click();
-  await expect(page.getByText("Card 1 of 4")).toBeVisible();
+  await expect(
+    page.getByText("Card 1 of 4").filter({ visible: true }),
+  ).toBeVisible();
   await expect(definition(page)).toContainText("Definition 1");
 });
 

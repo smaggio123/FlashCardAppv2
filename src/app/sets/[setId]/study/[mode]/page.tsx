@@ -1,11 +1,10 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MarkOpened } from "@/components/sets/mark-opened";
 import { CopyAreaSession } from "@/components/study/copy-area-session";
-import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { LearnSession } from "@/components/study/learn-session";
 import { MatchingGame } from "@/components/study/matching-game";
 import { TestSetup } from "@/components/study/test-setup";
@@ -47,6 +46,8 @@ async function StudyMode({ params }: { params: Params }) {
   const { setId, mode: slug } = await params;
   // Sign-in first, so every visit (even to an unknown mode) is per-user.
   const user = await requireUser(`/sets/${setId}/study/${slug}`);
+  // Flashcards used to be a mode of their own; now they're on the set page.
+  if (slug === "flashcards") redirect(`/sets/${setId}`);
   const mode = findStudyMode(slug);
   if (!mode) notFound();
   const set = await getSet(user.id, setId);
@@ -84,11 +85,9 @@ async function StudyMode({ params }: { params: Params }) {
           </Link>
           .
         </p>
-      ) : mode.slug === "flashcards" ? (
+      ) : mode.slug === "learn" ? (
         // Keyed by the set's version: after an edit, start afresh rather
         // than keep a position in the old cards.
-        <FlashcardDeck key={version} cards={cards} />
-      ) : mode.slug === "learn" ? (
         <LearnSession key={version} cards={cards} />
       ) : mode.slug === "written" ? (
         <WrittenSession key={version} cards={cards} />

@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { STUDY_MODES, findStudyMode, studyModeHref } from "./modes";
 
 describe("study modes", () => {
-  it("are the six from the plan, in overview order", () => {
+  it("are the five with their own page, in overview order", () => {
     expect(STUDY_MODES.map((mode) => mode.name)).toEqual([
-      "Flashcards",
       "Learn",
       "Copy Area",
       "Written",

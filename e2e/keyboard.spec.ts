@@ -102,13 +102,7 @@ test("every page shows where keyboard focus is", async ({ page, newUser }) => {
   ).toBeVisible();
   await expectVisibleFocus(page, 60);
 
-  for (const mode of [
-    "flashcards",
-    "learn",
-    "copy-area",
-    "written",
-    "matching",
-  ]) {
+  for (const mode of ["learn", "copy-area", "written", "matching"]) {
     await open(`/study/${mode}`);
     await expect(page.locator(".animate-pulse")).toHaveCount(0);
     await expectVisibleFocus(page);

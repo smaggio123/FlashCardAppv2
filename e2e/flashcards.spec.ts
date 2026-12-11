@@ -3,6 +3,11 @@ import { addLibrary, getSetId } from "./db";
 import { expect, test } from "./fixtures";
 import { expectSignedInAs, signUp, type User } from "./helpers";
 
+const deck = (page: Page) => page.getByRole("region", { name: "Flashcards" });
+const button = (page: Page, name: string) =>
+  deck(page).getByRole("button", { name, exact: true });
+const results = (page: Page) => deck(page).getByRole("status");
+
 /** The card, by what it shows: e.g. card(page, "Term", "Term 2"). */
 const card = (page: Page, side: "Term" | "Definition", text: string) =>
   page.getByRole("button", { name: `${side}: ${text}. Click to flip.` });
@@ -17,12 +22,12 @@ async function openFlashcards(page: Page, user: User, pairs: number) {
   ]);
   const setId = await getSetId(user.email, "Deck");
   await page.goto(`/sets/${setId}`);
-  await page
-    .getByRole("navigation", { name: "Study modes" })
-    .getByRole("link", { name: "Flashcards" })
-    .click();
-  await expect(page).toHaveURL(`/sets/${setId}/study/flashcards`);
   await expect(card(page, "Term", "Term 1")).toBeVisible();
+  // A key pressed before the page is interactive would be lost. The round is
+  // stored as soon as it is.
+  await page.waitForFunction(() =>
+    Object.keys(sessionStorage).some((key) => key.startsWith("flashcards:")),
+  );
   return setId;
 }
 
@@ -76,10 +81,14 @@ test("clicking the card and the buttons", async ({ page, newUser }) => {
   await page.getByRole("button", { name: "Flip", exact: true }).click();
   await expect(card(page, "Definition", "Definition 2")).toBeVisible();
 
-  // The last card offers Start over instead of Next.
+  // The last card offers the results instead of Next.
   await expect(
     page.getByRole("button", { name: "Next", exact: true }),
   ).toHaveCount(0);
+  await button(page, "See results").click();
+  await expect(results(page)).toHaveText(
+    "You got 0 of 2, missed 0 and left 2 unmarked.",
+  );
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(card(page, "Term", "Term 1")).toBeVisible();
   await expect(position(page)).toHaveText("Card 1 of 2");
@@ -99,4 +108,82 @@ test("arrow keys also work after clicking a button", async ({
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await expect(position(page)).toHaveText("Card 1 of 3");
+});
+
+test("a full round, then just the missed cards", async ({ page, newUser }) => {
+  const setId = await openFlashcards(page, newUser(), 3);
+  const answer = async (name: "Got it" | "Missed it") => {
+    // The buttons show once the card has been turned.
+    await expect(button(page, name)).toHaveCount(0);
+    await button(page, "Flip").click();
+    await button(page, name).click();
+  };
+  await answer("Got it");
+  await answer("Missed it");
+  await answer("Got it");
+  await expect(results(page)).toHaveText("You got 2 of 3, missed 1.");
+  const missed = deck(page).getByRole("list", { name: "Missed terms" });
+  await expect(missed.getByRole("listitem")).toHaveText([/Term 2/]);
+
+  // The results are still there after a reload and a visit elsewhere.
+  await page.reload();
+  await expect(results(page)).toHaveText("You got 2 of 3, missed 1.");
+  await page.goto("/library");
+  await page.goto(`/sets/${setId}`);
+
+  await button(page, "Study missed (1)").click();
+  await expect(position(page)).toHaveText("Card 1 of 1");
+  await expect(card(page, "Term", "Term 2")).toBeVisible();
+  await answer("Got it");
+  await expect(results(page)).toHaveText("You got 1 of 1, missed 0.");
+
+  await button(page, "Start over").click();
+  await expect(position(page)).toHaveText("Card 1 of 3");
+});
+
+test("definition first, shuffle, and a round kept half way", async ({
+  page,
+  newUser,
+}) => {
+  await openFlashcards(page, newUser(), 5);
+  await button(page, "Definition first").click();
+  await expect(card(page, "Definition", "Definition 1")).toBeVisible();
+  await button(page, "Flip").click();
+  await expect(card(page, "Term", "Term 1")).toBeVisible();
+  await button(page, "Got it").click();
+
+  await expect(position(page)).toHaveText("Card 2 of 5");
+  await page.reload();
+  await expect(position(page)).toHaveText("Card 2 of 5");
+  await expect(card(page, "Definition", "Definition 2")).toBeVisible();
+
+  // Ticking an answer check doesn't lose the place.
+  await page.getByLabel("Match case on all terms").check();
+  await expect(page.getByLabel("Match case on all terms")).toBeChecked();
+  await expect(position(page)).toHaveText("Card 2 of 5");
+
+  // Shuffling starts the round again; every card is still in it.
+  await button(page, "Shuffle").click();
+  await expect(button(page, "Shuffle")).toHaveAttribute("aria-pressed", "true");
+  const seen = new Set<string>();
+  for (let n = 1; n <= 5; n++) {
+    await expect(position(page)).toHaveText(`Card ${n} of 5`);
+    seen.add(
+      await deck(page)
+        .getByRole("button", { name: /Click to flip/ })
+        .innerText(),
+    );
+    if (n < 5) await button(page, "Next").click();
+  }
+  expect(seen.size).toBe(5);
+});
+
+test("the old flashcards address goes to the set page", async ({
+  page,
+  newUser,
+}) => {
+  const setId = await openFlashcards(page, newUser(), 1);
+  await page.goto(`/sets/${setId}/study/flashcards`);
+  await expect(page).toHaveURL(`/sets/${setId}`);
+  await expect(card(page, "Term", "Term 1")).toBeVisible();
 });

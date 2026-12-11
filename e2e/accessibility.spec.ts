@@ -131,7 +131,7 @@ test("every study mode, before and after answering", async ({
   const { setId } = await setUp(page, newUser());
   const mode = (slug: string) => page.goto(`/sets/${setId}/study/${slug}`);
 
-  await mode("flashcards");
+  await page.goto(`/sets/${setId}`);
   await expect(
     page.getByRole("button", { name: "Flip", exact: true }),
   ).toBeVisible();

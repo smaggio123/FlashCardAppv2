@@ -259,14 +259,18 @@ set, shows the not-found page.
 
 ## Flashcards mode
 
-`/sets/[setId]/study/flashcards` shows one card at a time, term side up.
-Click the card, press **Space** or **Enter**, or use **Flip** to turn it
-over; **←** and **→** (or Previous and Next) move between cards, and each new
-card starts term side up. The last card offers **Start over**. The rules are
-a pure reducer in `src/lib/study/flashcards.ts` with unit tests;
-`e2e/flashcards.spec.ts` drives the keyboard and buttons. Keys typed into a
-text field are ignored, and Space/Enter on a focused button act on that
-button, so nothing happens twice.
+A set's page has its flashcards between the study modes and the term list,
+one card at a time. Click the card, press **Space** or **Enter**, or use
+**Flip** to turn it over; **←** and **→** (or Previous and Next) move between
+cards. Once turned, a card can be marked **Got it** or **Missed it**. After
+the last one the results offer **Study missed** or **Start over**.
+**Shuffle** mixes the cards (starting the round again) and **Definition
+first** swaps the sides. The round is kept in the browser tab, not in the
+account, and starts over if the cards are edited. The rules are a pure
+reducer in `src/lib/study/flashcards.ts` with unit tests;
+`e2e/flashcards.spec.ts` drives it. The keys only act while the cards are on
+screen and nothing else on the page has focus. `/study/flashcards`, where
+they used to be, redirects to the set page.
 
 ## Learn mode
 

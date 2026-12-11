@@ -7,7 +7,6 @@ const setRows = (page: Page) =>
   page.getByRole("list", { name: "Sets" }).getByRole("listitem");
 
 const MODES = [
-  ["Flashcards", "flashcards", "5.1"],
   ["Learn", "learn", "5.2"],
   ["Copy Area", "copy-area", "5.4"],
   ["Written", "written", "5.3"],
@@ -48,7 +47,7 @@ test("clicking a set opens its overview, which links to every study mode", async
     /Term 3\s*Definition 3/,
   ]);
 
-  // All six study modes, each linking to its own route.
+  // The five study modes, each linking to its own route.
   const modes = page.getByRole("navigation", { name: "Study modes" });
   await expect(modes.getByRole("link")).toHaveCount(MODES.length);
   for (const [name, slug] of MODES) {
@@ -127,7 +126,7 @@ test("unknown study modes and other users' sets are not found", async ({
   const intruder = newUser();
   await signUp(other, intruder);
   await expectSignedInAs(other, intruder.name);
-  for (const path of [`/sets/${setId}`, `/sets/${setId}/study/flashcards`]) {
+  for (const path of [`/sets/${setId}`, `/sets/${setId}/study/learn`]) {
     await other.goto(path);
     await expect(
       other

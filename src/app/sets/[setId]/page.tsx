@@ -3,7 +3,6 @@ import {
   BookOpen,
   ClipboardCheck,
   Copy,
-  Layers,
   PenLine,
   Puzzle,
   SquarePen,
@@ -15,6 +14,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteSetButton } from "@/components/sets/delete-set-button";
 import { MarkOpened } from "@/components/sets/mark-opened";
+import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { SetTerms } from "@/components/sets/set-terms";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
@@ -41,7 +41,6 @@ export async function generateMetadata({
 }
 
 const MODE_ICONS: Record<StudyModeSlug, LucideIcon> = {
-  flashcards: Layers,
   learn: BookOpen,
   "copy-area": Copy,
   written: PenLine,
@@ -137,6 +136,20 @@ async function SetOverview({ params }: { params: Params }) {
           })}
         </ul>
       </nav>
+
+      {count > 0 && (
+        <div className="mb-8">
+          <FlashcardDeck
+            key={set.id}
+            setId={set.id}
+            cards={set.pairs.map(({ id, term, definition }) => ({
+              id,
+              term,
+              definition,
+            }))}
+          />
+        </div>
+      )}
 
       <h2 className="mb-3 text-lg font-semibold">Terms in this set</h2>
       {count === 0 ? (
