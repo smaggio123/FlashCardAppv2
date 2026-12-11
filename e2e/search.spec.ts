@@ -59,12 +59,35 @@ test("search applies within the open folder", async ({ page }) => {
   await search(page).fill("e");
   await expect(setRows(page)).toHaveCount(4);
 
+  // Another folder starts with an empty search.
   await openSidebar(page);
   await page.getByRole("link", { name: /^Science/ }).click();
   await expect(page.getByRole("heading", { name: "Science" })).toBeVisible();
-  await expect(search(page)).toHaveValue("e");
+  await expect(search(page)).toHaveValue("");
+  await expect(page).not.toHaveURL(/q=/);
   await expect(setRows(page)).toHaveText([/Chemical elements/]);
 
   await search(page).fill("french");
   await expect(text(page, "No sets match “french”.")).toBeVisible();
+});
+
+test("the search stays through a refresh and Back", async ({ page }) => {
+  await search(page).pressSequentially("french v");
+  await expect(page).toHaveURL(/\/library\?q=french\+v$/);
+
+  await page.reload();
+  await expect(search(page)).toHaveValue("french v");
+  await expect(setRows(page)).toHaveText([/French verbs/]);
+
+  await page.getByRole("link", { name: "French verbs" }).click();
+  await expect(
+    page.getByRole("heading", { name: "French verbs" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(search(page)).toHaveValue("french v");
+  await expect(setRows(page)).toHaveText([/French verbs/]);
+
+  await search(page).press("Escape");
+  await expect(page).toHaveURL(/\/library$/);
+  await expect(setRows(page)).toHaveCount(4);
 });

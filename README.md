@@ -442,7 +442,8 @@ page (All sets or one folder) as you type. It runs in the browser over the
 sets the page already loaded, so there is no request per keystroke. A set
 matches when its title contains every word typed, in any order, ignoring
 case and accents (`src/lib/library/filter-sets.ts`, with unit tests). The
-query stays when you switch folders; Escape clears it.
+query is kept in the URL (`?q=`), so a refresh or Back restores it; switching
+folders or pressing Escape clears it.
 
 ## Data access
 

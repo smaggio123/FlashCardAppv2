@@ -141,7 +141,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
   - _Done when:_ Playwright covers a mix of moved and deleted sets.
 - [x] **10.3 Sort by last opened.**
   - _Done when:_ opening a set moves it to the top.
-- [ ] **10.4 Search in the URL**, cleared when switching folders.
+- [x] **10.4 Search in the URL**, cleared when switching folders.
   - _Done when:_ a refresh keeps the search.
 
 ## Phase 11: Editor
