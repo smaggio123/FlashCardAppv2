@@ -1,8 +1,8 @@
 /**
  * Copy Area mode: each card shows its term and definition, and the user
- * types the definition out. The definition hides while they type: every
- * keystroke (re)starts a countdown, and once it runs out with no more
- * typing, the definition shows again so they can look. Show brings it
+ * types one of them out. It hides while they type: after a short pause with
+ * no typing a countdown starts, and once it runs out the answer shows again
+ * so they can look. Show brings it
  * back straight away. When the box matches, Submit moves on. The
  * countdown's length can be changed (`setSeconds`).
  *
@@ -12,6 +12,8 @@
 export const DEFAULT_SECONDS = 5;
 export const MIN_SECONDS = 1;
 export const MAX_SECONDS = 60;
+/** How long after a keystroke before the countdown starts counting. */
+export const PAUSE_MS = 1000;
 
 export type CopyAreaState = {
   total: number;
@@ -70,7 +72,7 @@ export function copyAreaReducer(
         : {
             ...state,
             correct: false,
-            hiddenUntil: action.now + state.seconds * 1000,
+            hiddenUntil: action.now + PAUSE_MS + state.seconds * 1000,
           };
     case "expire":
       if (state.hiddenUntil === null || action.now < state.hiddenUntil) {
@@ -130,11 +132,14 @@ export function msUntilShown(state: CopyAreaState, now: number) {
 
 /**
  * The countdown as shown: whole seconds left, rounded up (5, 4, … 1), or
- * the full length while the definition is showing.
+ * the full length while the definition is showing or the pause after a
+ * keystroke is still running.
  */
 export function secondsLeft(state: CopyAreaState, now: number) {
   const ms = msUntilShown(state, now);
-  return ms === null ? state.seconds : Math.ceil(ms / 1000);
+  return ms === null
+    ? state.seconds
+    : Math.min(Math.ceil(ms / 1000), state.seconds);
 }
 
 export function isDone(state: CopyAreaState) {

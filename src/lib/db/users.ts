@@ -57,3 +57,19 @@ export async function createUser(data: {
     throw error;
   }
 }
+
+/** The user's saved Copy Area countdown length, or null for the default. */
+export async function getCopyAreaSeconds(userId: string) {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { copyAreaSeconds: true },
+  });
+  return user?.copyAreaSeconds ?? null;
+}
+
+export async function setCopyAreaSeconds(userId: string, seconds: number) {
+  await db.user.updateMany({
+    where: { id: userId },
+    data: { copyAreaSeconds: seconds },
+  });
+}

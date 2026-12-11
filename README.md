@@ -311,23 +311,23 @@ Written share their progress line, feedback box and results screen
 
 ## Copy Area mode
 
-`/sets/[setId]/study/copy-area` shows the term in one box and its
-definition in another below it, and you type the definition out. The
-definition hides as soon as you type, and a countdown in the corner starts
-at 5 seconds; each keystroke restarts it. When it reaches zero, the
-definition shows again so you can look; **Show** brings it back straight
+`/sets/[setId]/study/copy-area` shows one side of a card in a box and the
+other below it, and you type that one out: the definition by default, or the
+term with **Answer with** (switching part way asks first). The answer hides
+as soon as you type. After a second without typing a countdown in the corner
+starts, from 5 seconds; each keystroke restarts both. When it reaches zero,
+the answer shows again so you can look; **Show** brings it back straight
 away. Once the box matches (case and extra spaces aside), its border turns
-green and the definition stays shown; **Submit** (or **Enter**) moves on,
-and a submit that doesn't match yet is refused. The countdown is a pure
-reducer that takes the time as input, in `src/lib/study/copy-area.ts`
-(unit-tested for reset, expiry, Show and correct answers); the Playwright
-test steps through it with a fake clock.
+green and the answer stays shown; **Submit** (or **Enter**) moves on, and a
+submit that doesn't match yet is refused. The countdown is a pure reducer
+that takes the time as input, in `src/lib/study/copy-area.ts` (unit-tested
+for the pause, reset, expiry, Show and correct answers); the Playwright test
+steps through it with a fake clock.
 
 Click the countdown (it shows a pencil, and its border darkens on hover)
 to change its length, from 1 to 60 seconds: **Enter** or clicking away
 saves, **Escape** cancels. A change stops a countdown that's running and
-applies from the next keystroke. The length is remembered in this browser
-(`localStorage`), not in your account.
+applies from the next keystroke. The length is saved to your account.
 
 ## Matching mode
 

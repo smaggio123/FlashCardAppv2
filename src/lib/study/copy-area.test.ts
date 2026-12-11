@@ -5,6 +5,7 @@ import {
   DEFAULT_SECONDS,
   MAX_SECONDS,
   MIN_SECONDS,
+  PAUSE_MS,
   copyAreaReducer,
   isDefinitionShown,
   isDone,
@@ -14,7 +15,8 @@ import {
   startCopyArea,
 } from "./copy-area";
 
-const HIDE_MS = DEFAULT_SECONDS * 1000;
+/** From a keystroke to the answer showing again: the pause, then the count. */
+const HIDE_MS = PAUSE_MS + DEFAULT_SECONDS * 1000;
 
 const key = (now: number, correct = false): CopyAreaAction => ({
   type: "type",
@@ -80,13 +82,14 @@ describe("secondsLeft", () => {
     const state = run(startCopyArea(1), key(0));
     expect(secondsLeft(state, 0)).toBe(5);
     expect(secondsLeft(state, 1)).toBe(5);
-    expect(secondsLeft(state, 1000)).toBe(4);
+    expect(secondsLeft(state, PAUSE_MS)).toBe(5);
+    expect(secondsLeft(state, PAUSE_MS + 1000)).toBe(4);
     expect(secondsLeft(state, HIDE_MS - 1)).toBe(1);
     expect(secondsLeft(state, HIDE_MS)).toBe(0);
   });
 
   it("shows the full length while the definition is showing", () => {
-    expect(secondsLeft(startCopyArea(1), 1234)).toBe(HIDE_MS / 1000);
+    expect(secondsLeft(startCopyArea(1), 1234)).toBe(DEFAULT_SECONDS);
   });
 });
 
@@ -137,7 +140,7 @@ describe("countdown length", () => {
     expect(isDefinitionShown(changed)).toBe(true);
     expect(secondsLeft(changed, 500)).toBe(10);
     const typed = run(changed, key(1000));
-    expect(typed.hiddenUntil).toBe(11000);
+    expect(typed.hiddenUntil).toBe(11000 + PAUSE_MS);
     expect(secondsLeft(typed, 1000)).toBe(10);
     // Saving the same length also stops it; with nothing running, it's a no-op.
     const same = run(hidden, { type: "setSeconds", seconds: DEFAULT_SECONDS });
@@ -182,5 +185,25 @@ describe("parseSeconds", () => {
     expect(parseSeconds("")).toBeNull();
     expect(parseSeconds("  ")).toBeNull();
     expect(parseSeconds("ten")).toBeNull();
+  });
+});
+
+describe("the pause before the countdown", () => {
+  it("holds at the full length for a second after a keystroke", () => {
+    const state = run(startCopyArea(2, 3), key(0));
+    expect(secondsLeft(state, 0)).toBe(3);
+    expect(secondsLeft(state, PAUSE_MS - 1)).toBe(3);
+    expect(secondsLeft(state, PAUSE_MS + 1)).toBe(3);
+    expect(secondsLeft(state, PAUSE_MS + 1000)).toBe(2);
+    expect(msUntilShown(state, 0)).toBe(PAUSE_MS + 3000);
+  });
+
+  it("starts again on each keystroke", () => {
+    const state = run(startCopyArea(2, 3), key(0), key(2500));
+    expect(secondsLeft(state, 3000)).toBe(3);
+    expect(run(state, expire(2500 + PAUSE_MS + 2999))).toBe(state);
+    expect(isDefinitionShown(run(state, expire(2500 + PAUSE_MS + 3000)))).toBe(
+      true,
+    );
   });
 });

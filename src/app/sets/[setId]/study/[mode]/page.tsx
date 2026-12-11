@@ -11,6 +11,7 @@ import { TestSetup } from "@/components/study/test-setup";
 import { WrittenSession } from "@/components/study/written-session";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { getSet } from "@/lib/db/sets";
+import { getCopyAreaSeconds } from "@/lib/db/users";
 import { findStudyMode } from "@/lib/study/modes";
 
 type Params = Promise<{ setId: string; mode: string }>;
@@ -92,7 +93,11 @@ async function StudyMode({ params }: { params: Params }) {
       ) : mode.slug === "written" ? (
         <WrittenSession key={version} cards={cards} />
       ) : mode.slug === "copy-area" ? (
-        <CopyAreaSession key={version} cards={cards} />
+        <CopyAreaSession
+          key={version}
+          cards={cards}
+          savedSeconds={await getCopyAreaSeconds(user.id)}
+        />
       ) : mode.slug === "matching" ? (
         <MatchingGame key={version} cards={cards} />
       ) : (

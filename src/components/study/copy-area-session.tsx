@@ -15,24 +15,35 @@ import {
   secondsLeft,
   startCopyArea,
 } from "@/lib/study/copy-area";
+import { saveCopyAreaSecondsAction } from "@/lib/study/settings-actions";
+import { type AnswerSide, promptSide } from "@/lib/study/written";
 import { cn } from "@/lib/utils";
-import { answerInputProps } from "./answer-parts";
+import { AnswerWithPicker, SIDE_NAMES, answerInputProps } from "./answer-parts";
+import { StartOverDialog } from "./start-over-dialog";
 import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
 
 /**
- * Copy Area mode: the term, and below it the definition to type out. The
- * definition hides while you type and shows again when the countdown in
- * the corner runs out (see src/lib/study/copy-area.ts), so you write it
- * from memory but can look when stuck; Show brings it back at once. The
+ * Copy Area mode: the card's other side, and below it the one to type out
+ * (the definition unless switched). That one hides while you type and shows
+ * again when the countdown in the corner runs out (see
+ * src/lib/study/copy-area.ts), so you write it from memory but can look
+ * when stuck; Show brings it back at once. The
  * box turns green when it matches, and Submit moves on.
  */
-export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
-  const [state, dispatch] = useReducer(
-    copyAreaReducer,
-    cards.length,
-    startCopyArea,
+export function CopyAreaSession({
+  cards,
+  savedSeconds,
+}: {
+  cards: Flashcard[];
+  /** The countdown length saved on the account, if any. */
+  savedSeconds: number | null;
+}) {
+  const [state, dispatch] = useReducer(copyAreaReducer, cards.length, (total) =>
+    startCopyArea(total, savedSeconds ?? undefined),
   );
+  const [answerWith, setAnswerWith] = useState<AnswerSide>("definition");
+  const [switchTo, setSwitchTo] = useState<AnswerSide | null>(null);
   const [typed, setTyped] = useState("");
   const [mismatch, setMismatch] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -57,34 +68,58 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
     return () => clearInterval(interval);
   }, [state.hiddenUntil]);
 
-  // Use the countdown length chosen on an earlier visit. It's read after
-  // the first render, since the server can't see this browser's storage.
-  useEffect(() => {
-    const saved = loadSeconds();
-    if (saved !== null) dispatch({ type: "setSeconds", seconds: saved });
-  }, []);
-
   // The box has focus for each new card.
   useEffect(() => {
     inputRef.current?.focus();
-  }, [state.position]);
+  }, [state.position, answerWith]);
+
+  const prompt = promptSide(answerWith);
+
+  function swapSides(side: AnswerSide) {
+    setAnswerWith(side);
+    setTyped("");
+    setMismatch(false);
+    dispatch({ type: "restart" });
+  }
+
+  const settings = (
+    <>
+      <AnswerWithPicker
+        value={answerWith}
+        onPick={(side) => {
+          // Free before any progress; otherwise ask first.
+          if (state.position === 0) swapSides(side);
+          else setSwitchTo(side);
+        }}
+      />
+      <StartOverDialog
+        open={switchTo !== null}
+        onOpenChange={(open) => !open && setSwitchTo(null)}
+        switchingTo={switchTo ?? answerWith}
+        onConfirm={() => switchTo && swapSides(switchTo)}
+      />
+    </>
+  );
 
   if (isDone(state) || !card) {
     return (
-      <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-6">
-        <h2 className="text-xl font-semibold">All done</h2>
-        <p role="status">
-          You copied all {cards.length}{" "}
-          {cards.length === 1 ? "definition" : "definitions"}.
-        </p>
-        <Button
-          variant="outline"
-          autoFocus
-          className="justify-self-start"
-          onClick={() => dispatch({ type: "restart" })}
-        >
-          <RotateCcw aria-hidden /> Start over
-        </Button>
+      <div className="grid grid-cols-1 gap-4">
+        {settings}
+        <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-6">
+          <h2 className="text-xl font-semibold">All done</h2>
+          <p role="status">
+            You copied all {cards.length}{" "}
+            {cards.length === 1 ? answerWith : `${answerWith}s`}.
+          </p>
+          <Button
+            variant="outline"
+            autoFocus
+            className="justify-self-start"
+            onClick={() => dispatch({ type: "restart" })}
+          >
+            <RotateCcw aria-hidden /> Start over
+          </Button>
+        </div>
       </div>
     );
   }
@@ -106,15 +141,16 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
     setMismatch(false);
     dispatch({
       type: "type",
-      correct: isCorrectAnswer(text, card.definition, card),
+      correct: isCorrectAnswer(text, card[answerWith], card),
       now: Date.now(),
     });
   }
 
-  const letters = specialLetters(cards.map((c) => c.definition));
+  const letters = specialLetters(cards.map((c) => c[answerWith]));
   const seconds = secondsLeft(state, now);
   return (
     <div className="grid grid-cols-1 gap-4">
+      {settings}
       <div className="flex items-center justify-between gap-4">
         <Countdown
           secondsLeft={seconds}
@@ -122,7 +158,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
           running={!shown}
           onChange={(value) => {
             dispatch({ type: "setSeconds", seconds: value });
-            saveSeconds(value);
+            void saveCopyAreaSecondsAction(value);
           }}
           onDone={() => inputRef.current?.focus()}
         />
@@ -145,24 +181,24 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
       </div>
 
       <section
-        aria-label="Term"
+        aria-label={SIDE_NAMES[prompt]}
         className="flex min-h-32 flex-col rounded-xl border bg-card p-6 shadow-sm"
       >
         <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Term
+          {SIDE_NAMES[prompt]}
         </span>
         <p className="m-auto py-2 text-center text-2xl wrap-anywhere whitespace-pre-line">
-          {card.term}
+          {card[prompt]}
         </p>
       </section>
 
       <section
-        aria-label="Definition"
+        aria-label={SIDE_NAMES[answerWith]}
         className="grid grid-cols-1 gap-2 rounded-xl border border-dashed p-4"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Definition
+            {SIDE_NAMES[answerWith]}
           </span>
           <Button
             type="button"
@@ -185,7 +221,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
               !shown && "invisible",
             )}
           >
-            {card.definition}
+            {card[answerWith]}
           </p>
           {!shown && (
             <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
@@ -197,13 +233,13 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
 
       <form onSubmit={submit} className="grid grid-cols-1 gap-3">
         <label htmlFor={inputId} className="text-sm font-medium">
-          Type the definition
+          Type the {answerWith}
         </label>
         <Input
           ref={inputRef}
           id={inputId}
           value={typed}
-          placeholder="Fill in the definition here"
+          placeholder={`Fill in the ${answerWith} here`}
           onChange={(event) => type(event.target.value)}
           {...answerInputProps}
           aria-invalid={mismatch || undefined}
@@ -217,7 +253,7 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
         <AccentKeys letters={letters} inputRef={inputRef} onType={type} />
         {mismatch && (
           <p id={errorId} role="alert" className="text-sm text-destructive">
-            That doesn&apos;t match the definition yet.
+            That doesn&apos;t match the {answerWith} yet.
           </p>
         )}
         <Button
@@ -230,25 +266,6 @@ export function CopyAreaSession({ cards }: { cards: Flashcard[] }) {
       </form>
     </div>
   );
-}
-
-/** Where this browser remembers the countdown length. */
-const STORAGE_KEY = "flashcards:copy-area-seconds";
-
-function loadSeconds() {
-  try {
-    return parseSeconds(localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return null; // Storage blocked (e.g. some private modes).
-  }
-}
-
-function saveSeconds(seconds: number) {
-  try {
-    localStorage.setItem(STORAGE_KEY, String(seconds));
-  } catch {
-    // Not remembered, but still used for this visit.
-  }
 }
 
 /**
