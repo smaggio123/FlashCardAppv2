@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { cache } from "react";
 import { db } from "./client";
 import { NotFoundError, ownedWrite } from "./errors";
@@ -17,6 +18,7 @@ export function listSets(userId: string) {
       updatedAt: true,
       lastOpenedAt: true,
       isPublic: true,
+      shareToken: true,
       folder: { select: { id: true, name: true } },
       _count: { select: { pairs: true } },
     },
@@ -160,18 +162,18 @@ export async function updateSet(
 }
 
 /**
- * A set as someone looking at it sees it: their own, or anyone's public one.
- * Null otherwise, whether or not it exists. `viewerId` is null for a
- * visitor who isn't signed in. The folder is only given to the owner.
+ * A set as someone looking at it sees it. `key` is what's in the address: the
+ * owner uses the set's ID, everyone else the secret from its share link.
+ * Null otherwise, whether or not it exists. `viewerId` is null for a visitor
+ * who isn't signed in. The folder and link are only given to the owner.
  */
 export const getViewableSet = cache(
-  async (viewerId: string | null, setId: string) => {
+  async (viewerId: string | null, key: string) => {
     const set = await db.set.findFirst({
       where: {
-        id: setId,
         OR: [
-          { isPublic: true },
-          ...(viewerId ? [{ folder: { userId: viewerId } }] : []),
+          { shareToken: key, isPublic: true },
+          ...(viewerId ? [{ id: key, folder: { userId: viewerId } }] : []),
         ],
       },
       select: {
@@ -179,6 +181,7 @@ export const getViewableSet = cache(
         title: true,
         updatedAt: true,
         isPublic: true,
+        shareToken: true,
         folder: { select: { id: true, name: true, userId: true } },
         pairs: {
           orderBy: { position: "asc" },
@@ -193,27 +196,45 @@ export const getViewableSet = cache(
       },
     });
     if (!set) return null;
-    const { folder, ...rest } = set;
+    const { folder, shareToken, ...rest } = set;
     const isOwner = folder.userId === viewerId;
     return {
       ...rest,
       isOwner,
+      /** The part of this set's addresses for this viewer. */
+      key: isOwner ? set.id : key,
+      shareToken: isOwner ? shareToken : null,
       folder: isOwner ? { id: folder.id, name: folder.name } : null,
     };
   },
 );
 
+/** Whether a share link still works. */
+export async function isShared(token: string) {
+  const count = await db.set.count({
+    where: { shareToken: token, isPublic: true },
+  });
+  return count > 0;
+}
+
 /**
- * Makes one of the user's sets public or private. Plain SQL so that
- * `updatedAt` stays put (the content hasn't changed).
+ * Makes one of the user's sets public or private. Going public gives it a new
+ * link; going private throws the link away, so it never works again. Plain
+ * SQL so that `updatedAt` stays put (the content hasn't changed).
  */
 export async function setVisibility(
   userId: string,
   setId: string,
   isPublic: boolean,
 ) {
+  const token = randomBytes(16).toString("hex");
   const changed = await db.$executeRaw`
-    UPDATE sets SET "isPublic" = ${isPublic}
+    UPDATE sets SET
+      "isPublic" = ${isPublic},
+      "shareToken" = CASE
+        WHEN NOT ${isPublic} THEN NULL
+        ELSE COALESCE("shareToken", ${token})
+      END
     FROM folders
     WHERE sets.id = ${setId}
       AND folders.id = sets."folderId"
@@ -222,27 +243,35 @@ export async function setVisibility(
 }
 
 /**
- * Saves the user their own, private copy of a set they can view. It goes in
- * their default folder, or their first one; with no folder at all, a new
- * "My sets" is made.
+ * Saves the user their own, private copy of a set they can view, with the
+ * title and folder they chose. Without a folder it goes in their default one,
+ * or their first; with no folder at all, a new "My sets" is made.
  */
-export async function copySet(userId: string, setId: string) {
-  const source = await getViewableSet(userId, setId);
+export async function copySet(
+  userId: string,
+  key: string,
+  choice: { title?: string; folderId?: string } = {},
+) {
+  const source = await getViewableSet(userId, key);
   if (!source) throw new NotFoundError("Set");
 
-  const folder =
-    (await db.folder.findFirst({
-      where: { userId },
-      orderBy: [{ isDefault: "desc" }, { name: "asc" }],
-      select: { id: true },
-    })) ??
-    (await db.folder.create({
-      data: { userId, name: DEFAULT_FOLDER_NAME, isDefault: true },
-      select: { id: true },
-    }));
+  const folderId =
+    choice.folderId ||
+    (
+      (await db.folder.findFirst({
+        where: { userId },
+        orderBy: [{ isDefault: "desc" }, { name: "asc" }],
+        select: { id: true },
+      })) ??
+      (await db.folder.create({
+        data: { userId, name: DEFAULT_FOLDER_NAME, isDefault: true },
+        select: { id: true },
+      }))
+    ).id;
 
-  return createSet(userId, folder.id, {
-    title: source.title,
+  // createSet checks that the folder is theirs.
+  return createSet(userId, folderId, {
+    title: choice.title ?? source.title,
     pairs: source.pairs,
   });
 }

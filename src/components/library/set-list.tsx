@@ -15,6 +15,7 @@ export type SetListItem = {
   pairCount: number;
   folderId: string;
   isPublic: boolean;
+  shareToken: string | null;
   /** Shown in the "All" view, where sets from every folder are mixed. */
   folderName?: string;
   /** ISO timestamps, for sorting. */

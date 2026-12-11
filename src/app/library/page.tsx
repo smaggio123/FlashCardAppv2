@@ -38,6 +38,7 @@ async function AllSets() {
         folderId: set.folder.id,
         folderName: set.folder.name,
         isPublic: set.isPublic,
+        shareToken: set.shareToken,
         openedAt: set.lastOpenedAt.toISOString(),
         editedAt: set.updatedAt.toISOString(),
       }))}

@@ -8,6 +8,7 @@ import {
   createSet,
   getSet,
   getViewableSet,
+  isShared,
   listSets,
   setVisibility,
 } from "./sets";
@@ -62,12 +63,42 @@ describe("a private set (the default)", () => {
   });
 });
 
+const tokenOf = async (setId: string) =>
+  (await getViewableSet(alice, setId))!.shareToken!;
+
 describe("a public set", () => {
-  beforeEach(() => setVisibility(alice, aliceSet, true));
+  let token: string;
+  beforeEach(async () => {
+    await setVisibility(alice, aliceSet, true);
+    token = await tokenOf(aliceSet);
+  });
+
+  it("is reached by its link, not by its ID", async () => {
+    expect(token).toMatch(/^[0-9a-f]{32}$/);
+    for (const viewer of [bob, null]) {
+      expect(await getViewableSet(viewer, aliceSet)).toBeNull();
+      expect(await getViewableSet(viewer, token)).toMatchObject({
+        key: token,
+        shareToken: null,
+      });
+    }
+    expect(await isShared(token)).toBe(true);
+  });
+
+  it("keeps its link while public, and gets a new one next time", async () => {
+    await setVisibility(alice, aliceSet, true);
+    expect(await tokenOf(aliceSet)).toBe(token);
+
+    await setVisibility(alice, aliceSet, false);
+    expect(await isShared(token)).toBe(false);
+    await setVisibility(alice, aliceSet, true);
+    expect(await tokenOf(aliceSet)).not.toBe(token);
+    expect(await getViewableSet(null, token)).toBeNull();
+  });
 
   it("is visible to others, without the owner's folder", async () => {
     for (const viewer of [bob, null]) {
-      const set = await getViewableSet(viewer, aliceSet);
+      const set = await getViewableSet(viewer, token);
       expect(set).toMatchObject({ isOwner: false, folder: null });
       expect(set!.pairs).toHaveLength(2);
     }
@@ -80,11 +111,11 @@ describe("a public set", () => {
     const before = (await getSet(alice, aliceSet))!.updatedAt;
     await setVisibility(alice, aliceSet, false);
     expect((await getSet(alice, aliceSet))!.updatedAt).toEqual(before);
-    expect(await getViewableSet(null, aliceSet)).toBeNull();
+    expect(await getViewableSet(null, token)).toBeNull();
   });
 
   it("can be saved as the viewer's own private copy", async () => {
-    const copy = await copySet(bob, aliceSet);
+    const copy = await copySet(bob, token);
     const saved = await getViewableSet(bob, copy.id);
     expect(saved).toMatchObject({
       title: "Alice's set",
@@ -99,5 +130,21 @@ describe("a public set", () => {
     expect((await listFolders(bob)).map((f) => f.name)).toEqual(["My sets"]);
     // The copy is separate: Alice can't see it.
     expect(await getViewableSet(alice, copy.id)).toBeNull();
+  });
+
+  it("can be copied under another title, into a chosen folder", async () => {
+    const folder = await createFolder(bob, { name: "Bob's folder" });
+    const copy = await copySet(bob, token, {
+      title: "Mine now",
+      folderId: folder.id,
+    });
+    expect(await getViewableSet(bob, copy.id)).toMatchObject({
+      title: "Mine now",
+      folder: { name: "Bob's folder" },
+    });
+    const alices = (await listFolders(alice))[0];
+    await expect(copySet(bob, token, { folderId: alices.id })).rejects.toThrow(
+      NotFoundError,
+    );
   });
 });

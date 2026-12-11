@@ -60,6 +60,7 @@ async function FolderSets({ params }: { params: Params }) {
           pairCount: set._count.pairs,
           folderId: folder.id,
           isPublic: set.isPublic,
+          shareToken: set.shareToken,
           openedAt: set.lastOpenedAt.toISOString(),
           editedAt: set.updatedAt.toISOString(),
         }))}

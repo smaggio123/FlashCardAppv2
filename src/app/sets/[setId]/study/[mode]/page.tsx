@@ -10,6 +10,7 @@ import { LearnSession } from "@/components/study/learn-session";
 import { MatchingGame } from "@/components/study/matching-game";
 import { TestSetup } from "@/components/study/test-setup";
 import { WrittenSession } from "@/components/study/written-session";
+import { SharedGuard } from "@/components/sets/shared-guard";
 import { VisitorHeader } from "@/components/sets/visitor-header";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireViewableSet } from "@/lib/auth/viewing";
@@ -85,13 +86,12 @@ async function StudyMode({
   const wanted = new Set(typeof focus === "string" ? focus.split(",") : []);
   const focused = cards.filter((card) => wanted.has(card.id));
 
-  return (
+  const content = (
     <>
       {set.isOwner ? <MarkOpened setId={set.id} /> : null}
-      {user ? null : <VisitorHeader />}
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link
-          href={`/sets/${set.id}`}
+          href={`/sets/${set.key}`}
           className="flex w-fit max-w-full min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden className="size-4 shrink-0" />
@@ -129,7 +129,7 @@ async function StudyMode({
               Only the {focused.length}{" "}
               {focused.length === 1 ? "card" : "cards"} you missed.{" "}
               <Link
-                href={`/sets/${set.id}/study/copy-area`}
+                href={`/sets/${set.key}/study/copy-area`}
                 className="underline underline-offset-3"
               >
                 Copy every card
@@ -145,8 +145,16 @@ async function StudyMode({
       ) : mode.slug === "matching" ? (
         <MatchingGame key={version} cards={cards} />
       ) : (
-        <TestSetup key={version} cards={cards} setId={set.id} />
+        <TestSetup key={version} cards={cards} setId={set.key} />
       )}
+    </>
+  );
+
+  if (set.isOwner) return content;
+  return (
+    <>
+      {user ? null : <VisitorHeader returnTo={`/sets/${set.key}`} />}
+      <SharedGuard token={set.key}>{content}</SharedGuard>
     </>
   );
 }

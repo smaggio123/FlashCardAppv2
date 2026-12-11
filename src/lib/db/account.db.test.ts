@@ -33,7 +33,8 @@ describe("deleteUser", () => {
     });
     await addSession(alice.id);
     await setVisibility(alice.id, set.id, true);
-    const copy = await copySet(bob.id, set.id);
+    const shared = await getViewableSet(alice.id, set.id);
+    const copy = await copySet(bob.id, shared!.shareToken!);
 
     await deleteUser(alice.id);
 

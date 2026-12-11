@@ -6,6 +6,7 @@ import { NotFoundError } from "@/lib/db/errors";
 import { setAnswerChecks } from "@/lib/db/pairs";
 import {
   copySet,
+  isShared,
   createSet,
   deleteSet,
   markSetOpened,
@@ -229,18 +230,33 @@ export async function setVisibilityAction(
 }
 
 /** Saves a viewable set as the user's own, then opens the copy. */
-export async function copySetAction(setId: string): Promise<ActionResult> {
-  const user = await requireUser(`/sets/${setId}`);
+export async function copySetAction(
+  key: string,
+  title: string,
+  folderId: string,
+): Promise<ActionResult> {
+  const user = await requireUser(`/sets/${key}`);
+  const parsed = setTitleSchema.safeParse(title);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (typeof folderId !== "string") return { error: TRY_AGAIN };
   let copyId: string;
   try {
-    ({ id: copyId } = await copySet(user.id, setId));
+    ({ id: copyId } = await copySet(user.id, key, {
+      title: parsed.data,
+      folderId,
+    }));
   } catch (error) {
     if (error instanceof NotFoundError) {
-      return { error: "This set is no longer shared." };
+      return { error: "That set or folder is no longer available." };
     }
     logFailure("copySet", error);
     return { error: TRY_AGAIN };
   }
   refreshLibrary();
   redirect(`/sets/${copyId}`);
+}
+
+/** Whether a share link still works, for someone with the page open. */
+export async function isStillSharedAction(token: string) {
+  return typeof token === "string" && (await isShared(token));
 }

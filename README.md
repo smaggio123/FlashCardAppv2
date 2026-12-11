@@ -482,13 +482,19 @@ before the first paint (`src/lib/theme.ts`, `src/components/theme.tsx`).
 
 ## Sharing
 
-Sets are private by default. **Share** (on a set's page, or in its menu in
-the library) makes it public and copies its link; **Make private** takes it
-back. Anyone with the link to a public set can view it and use every study
-mode without an account. Signed-in people can **Save a copy** into their
-default folder; the copy is theirs, private, and separate from the original.
-Visitors can't edit anything, and aren't told who made the set. A private set
-sends a signed-out visitor to log in, and looks missing to other users.
+Sets are private by default. **Share** (on a set's page, or in its menu in the
+library) shows the set's state. **Make set public** asks to confirm; **Copy
+link** only works once it's public. Anyone with the link can view the set and
+use every study mode without an account. Signed-in people can **Save a copy**,
+choosing its title and folder; the copy is theirs, private, and separate from
+the original. Signing up or logging in from a shared set comes back to it.
+Visitors can't edit anything, and aren't told who made the set.
+
+A public set's link is `/sets/<token>`, a random secret made each time the set
+is made public, so an old link stays dead. The owner uses `/sets/<id>`; to
+anyone else that address looks missing (signed out, it asks them to log in).
+While someone else has a shared set open, the page checks every 30 seconds (and
+when the tab is shown again) that the link still works.
 
 ## Library search
 

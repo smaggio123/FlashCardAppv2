@@ -16,6 +16,8 @@ import { DeleteSetButton } from "@/components/sets/delete-set-button";
 import { MarkOpened } from "@/components/sets/mark-opened";
 import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { SetTerms } from "@/components/sets/set-terms";
+import { SharedGuard } from "@/components/sets/shared-guard";
+import { listFolders } from "@/lib/db/folders";
 import { buttonVariants } from "@/components/ui/button";
 import { SaveCopyButton } from "@/components/sets/save-copy-button";
 import { ShareButton } from "@/components/sets/share-button";
@@ -83,10 +85,12 @@ async function SetOverview({ params }: { params: Params }) {
   const { user, set } = await requireViewableSet(setId, `/sets/${setId}`);
   const count = set.pairs.length;
 
-  return (
+  const folders = user && !set.isOwner ? await listFolders(user.id) : [];
+  const returnTo = `/sets/${set.key}`;
+
+  const content = (
     <>
       {set.isOwner ? <MarkOpened setId={set.id} /> : null}
-      {user ? null : <VisitorHeader themeSwitch />}
       {user ? (
         <div className="mb-4 flex items-center justify-between gap-2">
           <Link
@@ -116,7 +120,12 @@ async function SetOverview({ params }: { params: Params }) {
           {set.isOwner ? (
             <>
               <ShareButton
-                set={{ id: set.id, title: set.title, isPublic: set.isPublic }}
+                set={{
+                  id: set.id,
+                  title: set.title,
+                  isPublic: set.isPublic,
+                  shareToken: set.shareToken,
+                }}
               />
               <Link
                 href={`/sets/${set.id}/edit`}
@@ -129,10 +138,18 @@ async function SetOverview({ params }: { params: Params }) {
               />
             </>
           ) : user ? (
-            <SaveCopyButton setId={set.id} />
+            <SaveCopyButton
+              setKey={set.key}
+              title={set.title}
+              folders={folders.map(({ id, name, isDefault }) => ({
+                id,
+                name,
+                isDefault,
+              }))}
+            />
           ) : (
             <Link
-              href={`/login?${new URLSearchParams({ callbackUrl: `/sets/${set.id}` })}`}
+              href={`/login?${new URLSearchParams({ callbackUrl: returnTo })}`}
               className={buttonVariants({ variant: "outline" })}
             >
               Log in to save a copy
@@ -148,7 +165,7 @@ async function SetOverview({ params }: { params: Params }) {
             return (
               <li key={mode.slug}>
                 <Link
-                  href={studyModeHref(set.id, mode.slug)}
+                  href={studyModeHref(set.key, mode.slug)}
                   className="flex h-full flex-col gap-1 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/30 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   <span className="flex items-center gap-2 font-medium">
@@ -211,6 +228,14 @@ async function SetOverview({ params }: { params: Params }) {
           )}
         />
       )}
+    </>
+  );
+
+  if (set.isOwner) return content;
+  return (
+    <>
+      {user ? null : <VisitorHeader themeSwitch returnTo={returnTo} />}
+      <SharedGuard token={set.key}>{content}</SharedGuard>
     </>
   );
 }

@@ -43,6 +43,7 @@ export function getFolder(userId: string, folderId: string) {
           updatedAt: true,
           lastOpenedAt: true,
           isPublic: true,
+          shareToken: true,
           _count: { select: { pairs: true } },
         },
       },

@@ -72,7 +72,7 @@ export async function signUpAction(
   // Sign the new user straight in. This goes through the same Auth.js
   // credentials check as the login form.
   await signIn("credentials", { email, password, redirect: false });
-  redirect("/library");
+  redirect(safeCallbackUrl(formData.get("callbackUrl")));
 }
 
 export async function loginAction(

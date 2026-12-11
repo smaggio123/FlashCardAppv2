@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { addLibrary, getSetId } from "./db";
 import { expect, test } from "./fixtures";
-import { expectSignedInAs, logIn, signUp, type User } from "./helpers";
+import { expectSignedInAs, field, logIn, signUp, type User } from "./helpers";
 
 async function ownerWithSet(page: Page, user: User) {
   await signUp(page, user);
@@ -38,10 +38,19 @@ test("a shared set can be viewed and studied by a visitor, and copied by another
   await page.getByRole("menuitem", { name: "Share" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("This set is private");
-  await dialog.getByRole("button", { name: "Share and copy link" }).click();
+  const copy = dialog.getByRole("button", { name: "Copy link" });
+  await expect(copy).toBeDisabled();
+  // Making it public takes a second click, and can be backed out of.
+  await dialog.getByRole("button", { name: "Make set public" }).click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toContainText("This set is private");
+  await dialog.getByRole("button", { name: "Make set public" }).click();
+  await dialog.getByRole("button", { name: "Make public" }).click();
   await expect(dialog).toContainText("This set is public");
+  await expect(copy).toBeEnabled();
   const link = await dialog.getByLabel("Link").inputValue();
-  expect(link).toContain(`/sets/${setId}`);
+  const path = new URL(link).pathname;
+  expect(path).toMatch(/^\/sets\/[0-9a-f]{32}$/);
 
   // A visitor can view and study it, but not change it.
   await signOut(page);
@@ -71,30 +80,60 @@ test("a shared set can be viewed and studied by a visitor, and copied by another
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
     "Correct!",
   );
-  await page.goto(`/sets/${setId}/study/test`);
+  await page.goto(`${path}/study/test`);
   await expect(page.getByRole("button", { name: "Start test" })).toBeVisible();
-  await page.goto(`/sets/${setId}/edit`);
+  await page.goto(`${path}/edit`);
   await expect(page).toHaveURL(/\/login\?callbackUrl=/);
 
-  // Another user saves their own copy.
-  await page.goto("/signup");
-  await signUp(page, other);
-  await expectSignedInAs(page, other.name);
+  // A visitor signs up from the set, comes back to it, and saves a copy.
   await page.goto(link);
+  await page.getByRole("link", { name: "Log in to save a copy" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/signup\?callbackUrl=/);
+  await field(page, "Email").fill(other.email);
+  await field(page, "Password").fill(other.password);
+  await field(page, "Confirm password").fill(other.password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(link);
   await page.getByRole("button", { name: "Save a copy" }).click();
+  await expect(dialog.getByLabel("Title")).toHaveValue("Shared deck");
+  await expect(dialog.getByLabel("Folder")).toContainText("My sets");
+  await dialog.getByLabel("Title").fill("My own deck");
+  await dialog.getByRole("button", { name: "Save copy" }).click();
   await expect(page).not.toHaveURL(link);
   await expect(page.getByText("3 terms · Private")).toBeVisible();
-  expect(await getSetId(other.email, "Shared deck")).not.toBe(setId);
+  expect(await getSetId(other.email, "My own deck")).not.toBe(setId);
 
-  // Made private again, it's gone for everyone else.
+  // Made private while someone has it open: they're told.
+  const visitor = await page.context().browser()!.newContext();
+  const theirs = await visitor.newPage();
+  await theirs.goto(link);
+  await expect(
+    theirs.getByRole("heading", { name: "Shared deck" }),
+  ).toBeVisible();
+
   await signOut(page);
   await page.goto("/login");
   await logIn(page, owner.email, owner.password);
   await expectSignedInAs(page, owner.name);
-  await page.goto(link);
+  await page.goto(`/sets/${setId}`);
   await page.getByRole("button", { name: "Share", exact: true }).click();
   await dialog.getByRole("button", { name: "Make private" }).click();
   await expect(dialog).toContainText("This set is private");
+
+  await theirs.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(
+    theirs.getByRole("heading", { name: "This set is no longer shared" }),
+  ).toBeVisible();
+  await visitor.close();
+
+  // The old link stays dead, even once it's public again.
+  await dialog.getByRole("button", { name: "Make set public" }).click();
+  await dialog.getByRole("button", { name: "Make public" }).click();
+  await expect(dialog).toContainText("This set is public");
+  expect(await dialog.getByLabel("Link").inputValue()).not.toBe(link);
   await signOut(page);
   await page.goto(link);
   await expect(page).toHaveURL(/\/login\?callbackUrl=/);

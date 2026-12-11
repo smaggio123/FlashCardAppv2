@@ -216,15 +216,15 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 ## Phase 19: Sharing changes
 
-- [ ] **19.1 Share dialog.** The button reads "Make private" or "Make set public". "Copy link" is disabled while the set is private and never makes it public. "Make set public" turns into "Make public" (red) and "Cancel" (normal).
+- [x] **19.1 Share dialog.** The button reads "Make private" or "Make set public". "Copy link" is disabled while the set is private and never makes it public. "Make set public" turns into "Make public" (red) and "Cancel" (normal).
   - _Done when:_ Playwright covers confirming and cancelling.
-- [ ] **19.2 Secret share links.** The link uses a random token instead of the set's ID, and a set gets a new one each time it's made public, so old links stay dead.
+- [x] **19.2 Secret share links.** The link uses a random token instead of the set's ID, and a set gets a new one each time it's made public, so old links stay dead.
   - _Done when:_ database tests show an old link doesn't work after private then public.
-- [ ] **19.3 "Save a copy" dialog**, with the title and folder filled in and editable.
+- [x] **19.3 "Save a copy" dialog**, with the title and folder filled in and editable.
   - _Done when:_ the copy is saved with the chosen title and folder.
-- [ ] **19.4 Keep the set through sign-up.** Signing up from a shared set returns to it, as logging in does.
+- [x] **19.4 Keep the set through sign-up.** Signing up from a shared set returns to it, as logging in does.
   - _Done when:_ Playwright covers a visitor who signs up and saves a copy.
-- [ ] **19.5 Check it's still shared.** While a visitor has a shared set open, ask the server now and then (about every 30 seconds, and when the tab is shown again), and say so if it's no longer shared.
+- [x] **19.5 Check it's still shared.** While a visitor has a shared set open, ask the server now and then (about every 30 seconds, and when the tab is shown again), and say so if it's no longer shared.
   - _Done when:_ Playwright shows the message after the owner makes the set private.
 
 ## Phase 20: Accounts and study modes

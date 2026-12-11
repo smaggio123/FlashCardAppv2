@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,11 +12,21 @@ import {
 } from "@/components/ui/card";
 import { signUpAction } from "@/lib/auth/actions";
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth/schemas";
+import { AuthSwitchLink } from "./auth-switch-link";
 import { FormField } from "./form-field";
 
 export function SignUpForm() {
   const [state, formAction, pending] = useActionState(signUpAction, undefined);
   const errors = state?.errors ?? {};
+
+  // As on the login form: read where to go back to when submitting.
+  function submit(formData: FormData) {
+    const callbackUrl = new URLSearchParams(window.location.search).get(
+      "callbackUrl",
+    );
+    if (callbackUrl) formData.set("callbackUrl", callbackUrl);
+    formAction(formData);
+  }
 
   return (
     <Card className="w-full max-w-sm">
@@ -27,7 +36,7 @@ export function SignUpForm() {
         </CardTitle>
         <CardDescription>Create an account to save your sets.</CardDescription>
       </CardHeader>
-      <form action={formAction} noValidate>
+      <form action={submit} noValidate>
         <CardContent className="grid grid-cols-1 gap-4">
           <FormField
             name="name"
@@ -69,9 +78,7 @@ export function SignUpForm() {
           </Button>
           <p className="text-sm text-muted-foreground">
             Already have an account?{" "}
-            <Link href="/login" className="text-foreground underline">
-              Log in
-            </Link>
+            <AuthSwitchLink to="/login">Log in</AuthSwitchLink>
           </p>
         </CardFooter>
       </form>

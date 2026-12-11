@@ -79,6 +79,8 @@ model Set {
   lastOpenedAt DateTime @default(now())
   // Whether anyone with the link can view and study it.
   isPublic Boolean @default(false)
+  // The secret in a public set's link; a new one each time it's made public.
+  shareToken String? @unique
 
   folder Folder @relation(fields: [folderId], references: [id], onDelete: Cascade)
   pairs  Pair[]

@@ -12,11 +12,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { setVisibilityAction } from "@/lib/library/set-actions";
 
-export type SharedSet = { id: string; title: string; isPublic: boolean };
+export type SharedSet = {
+  id: string;
+  title: string;
+  isPublic: boolean;
+  shareToken: string | null;
+};
 
 /**
- * Sharing a set. A private one is only made public when asked ("Share and
- * copy link"); a public one shows its link, to copy, or can be made private.
+ * Sharing a set. Making it public takes a confirmation; once public it has a
+ * link to copy. Copying never changes who can see it.
  */
 export function ShareDialog({
   set,
@@ -39,12 +44,17 @@ export function ShareDialog({
 function ShareBody({ set }: { set: SharedSet }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string>();
+  const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   const linkId = useId();
   // Only built in the browser: the dialog isn't rendered on the server.
-  const link = `${window.location.origin}/sets/${set.id}`;
+  const link =
+    set.isPublic && set.shareToken
+      ? `${window.location.origin}/sets/${set.shareToken}`
+      : null;
 
   async function copy() {
+    if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
       setNote("Link copied.");
@@ -54,9 +64,8 @@ function ShareBody({ set }: { set: SharedSet }) {
   }
 
   function setPublic(isPublic: boolean) {
-    // Copy first: browsers only allow it right after a click.
-    if (isPublic) void copy();
-    else setNote("");
+    setNote("");
+    setConfirming(false);
     startTransition(async () => {
       const result = await setVisibilityAction(set.id, isPublic);
       setError(result?.error);
@@ -70,42 +79,58 @@ function ShareBody({ set }: { set: SharedSet }) {
         <DialogDescription>
           {set.isPublic
             ? "This set is public: anyone with the link can view and study it, and save their own copy."
-            : "This set is private: only you can see it. Sharing it lets anyone with the link view and study it, and save their own copy."}
+            : "This set is private: only you can see it. Making it public lets anyone with the link view and study it, and save their own copy."}
         </DialogDescription>
       </DialogHeader>
-      {set.isPublic ? (
-        <>
-          <div className="grid grid-cols-1 gap-1">
-            <label htmlFor={linkId} className="text-sm font-medium">
-              Link
-            </label>
-            <Input
-              id={linkId}
-              readOnly
-              value={link}
-              onFocus={(event) => event.target.select()}
-            />
-          </div>
-          <div className="flex flex-wrap justify-between gap-2">
+      {link ? (
+        <div className="grid grid-cols-1 gap-1">
+          <label htmlFor={linkId} className="text-sm font-medium">
+            Link
+          </label>
+          <Input
+            id={linkId}
+            readOnly
+            value={link}
+            onFocus={(event) => event.target.select()}
+          />
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {set.isPublic ? (
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() => setPublic(false)}
+          >
+            Make private
+          </Button>
+        ) : confirming ? (
+          <div className="flex flex-wrap gap-2">
             <Button
-              variant="outline"
+              autoFocus
               disabled={pending}
-              onClick={() => setPublic(false)}
+              className="bg-red-700 text-white hover:bg-red-800"
+              onClick={() => setPublic(true)}
             >
-              Make private
+              Make public
             </Button>
-            <Button onClick={() => void copy()}>Copy link</Button>
+            <Button variant="outline" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
           </div>
-        </>
-      ) : (
-        <Button
-          className="justify-self-end"
-          disabled={pending}
-          onClick={() => setPublic(true)}
-        >
-          Share and copy link
+        ) : (
+          <Button
+            variant="outline"
+            disabled={pending}
+            onClick={() => setConfirming(true)}
+          >
+            Make set public
+          </Button>
+        )}
+        <Button disabled={!link} onClick={() => void copy()}>
+          Copy link
         </Button>
-      )}
+      </div>
       <p role="status" className="text-sm text-muted-foreground">
         {note}
       </p>

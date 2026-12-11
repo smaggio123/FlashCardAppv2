@@ -41,6 +41,7 @@ export type SetActionsSet = {
   folderId: string;
   pairCount: number;
   isPublic: boolean;
+  shareToken: string | null;
 };
 export type FolderOption = { id: string; name: string };
 

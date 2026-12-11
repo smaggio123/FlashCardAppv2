@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { loginAction } from "@/lib/auth/actions";
+import { AuthSwitchLink } from "./auth-switch-link";
 import { FormField } from "./form-field";
 
 export function LoginForm() {
@@ -69,9 +69,7 @@ export function LoginForm() {
           </Button>
           <p className="text-sm text-muted-foreground">
             No account yet?{" "}
-            <Link href="/signup" className="text-foreground underline">
-              Sign up
-            </Link>
+            <AuthSwitchLink to="/signup">Sign up</AuthSwitchLink>
           </p>
         </CardFooter>
       </form>
