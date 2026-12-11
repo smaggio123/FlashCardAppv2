@@ -16,8 +16,10 @@ import {
   currentQuestion,
   fitsQuestion,
   isAnswered,
-  isMatchingPerfect,
-  isTestFinished,
+  parseSavedTest,
+  saveTest,
+  secondsRemaining,
+  unansweredCount,
   isWrittenCorrect,
   startTestRun,
   testRunReducer,
@@ -45,6 +47,15 @@ const previous: TestRunAction = { type: "previous" };
 const run = (state: TestRunState, ...actions: TestRunAction[]) =>
   actions.reduce(testRunReducer, state);
 const start = () => startTestRun(questions);
+const finish: TestRunAction = { type: "finish" };
+const isTestFinished = (state: TestRunState) => state.finished;
+/** A matching answer with these cards' pairs made. */
+const pairs = (made: number[], mistakes = 0): Answer => ({
+  type: "matching",
+  terms: made,
+  definitions: made,
+  mistakes,
+});
 
 describe("testRunReducer", () => {
   it("starts on the first question with nothing answered", () => {
@@ -69,12 +80,17 @@ describe("testRunReducer", () => {
     expect(answeredCount(state)).toBe(1);
   });
 
-  it("only moves forward from an answered question", () => {
-    const blank = start();
-    expect(run(blank, next)).toBe(blank);
-    const moved = run(blank, tf(true), next);
-    expect(moved.position).toBe(1);
-    expect(run(moved, next)).toBe(moved);
+  it("moves on with or without an answer, within the test", () => {
+    const skipped = run(start(), next);
+    expect(skipped.position).toBe(1);
+    expect(unansweredCount(skipped)).toBe(4);
+    const end = run(skipped, next, next);
+    expect(end.position).toBe(3);
+    expect(run(end, next)).toBe(end);
+    expect(run(end, { type: "goTo", position: 1 }).position).toBe(1);
+    for (const position of [-1, 4, 3]) {
+      expect(run(end, { type: "goTo", position })).toBe(end);
+    }
   });
 
   it("goes back, keeping answers, and can't go before the first", () => {
@@ -85,16 +101,15 @@ describe("testRunReducer", () => {
     expect(run(state, previous)).toBe(state);
   });
 
-  it("finishes when moving forward from the last question", () => {
+  it("finishes only when asked, and then stays as it is", () => {
     const two = startTestRun(questions.slice(0, 2));
-    const state = run(two, tf(true), next, mc(2), next);
+    const state = run(two, tf(true), next, mc(2), finish);
     expect(isTestFinished(state)).toBe(true);
     expect(currentQuestion(state)).toBeUndefined();
     expect(answeredCount(state)).toBe(2);
-    // Nothing more to do once finished, except look back.
-    expect(run(state, next)).toBe(state);
-    expect(run(state, tf(true))).toBe(state);
-    expect(run(state, previous).position).toBe(1);
+    for (const action of [next, previous, tf(true), finish]) {
+      expect(run(state, action)).toBe(state);
+    }
   });
 
   it("ignores answers of the wrong kind", () => {
@@ -118,7 +133,7 @@ describe("testRunReducer", () => {
     const answers: Answer[] = [
       { type: "trueFalse", value: true },
       { type: "multipleChoice", choice: 1 },
-      { type: "matching", mistakes: 0 },
+      pairs([]),
     ];
     for (const answer of answers) {
       expect(run(written, { type: "answer", answer })).toBe(written);
@@ -127,8 +142,10 @@ describe("testRunReducer", () => {
     const matching = startTestRun([questions[3]]);
     for (const answer of [
       { type: "written", text: "x" },
-      { type: "matching", mistakes: -1 },
-      { type: "matching", mistakes: 1.5 },
+      pairs([0], -1),
+      pairs([0], 1.5),
+      pairs([4]),
+      { type: "matching", terms: [0], definitions: [], mistakes: 0 },
     ] as Answer[]) {
       expect(run(matching, { type: "answer", answer })).toBe(matching);
     }
@@ -140,9 +157,9 @@ describe("written and matching answers", () => {
     type: "answer",
     answer: { type: "written", text },
   });
-  const matched = (mistakes: number): TestRunAction => ({
+  const matched = (made: number[], mistakes = 0): TestRunAction => ({
     type: "answer",
-    answer: { type: "matching", mistakes },
+    answer: pairs(made, mistakes),
   });
 
   it("counts a written answer once it isn't blank", () => {
@@ -155,7 +172,6 @@ describe("written and matching answers", () => {
       const state = run(only, written(blank));
       expect(isAnswered(state)).toBe(false);
       expect(answeredCount(state)).toBe(0);
-      expect(run(state, next)).toBe(state);
     }
     const typed = run(only, written("Term 2"));
     expect(isAnswered(typed)).toBe(true);
@@ -166,16 +182,15 @@ describe("written and matching answers", () => {
       text: "Term 22",
     });
     expect(isAnswered(run(typed, written("")))).toBe(false);
-    expect(isTestFinished(run(typed, next))).toBe(true);
   });
 
-  it("records a finished matching question with its mistakes", () => {
+  it("counts a matching question as answered once every pair is made", () => {
     const only = startTestRun([questions[3]]);
     expect(isAnswered(only)).toBe(false);
-    const done = run(only, matched(2));
-    expect(done.answers[0]).toEqual({ type: "matching", mistakes: 2 });
-    expect(isAnswered(done)).toBe(true);
-    expect(isTestFinished(run(done, next))).toBe(true);
+    const part = run(only, matched([0], 1));
+    expect(part.answers[0]).toEqual(pairs([0], 1));
+    expect(isAnswered(part)).toBe(false);
+    expect(isAnswered(run(part, matched([0, 1], 2)))).toBe(true);
   });
 });
 
@@ -249,9 +264,6 @@ describe("grading matches the study modes", () => {
     );
     expect(isRoundComplete(played)).toBe(true);
     expect(played.mistakes).toBe(2);
-    expect(
-      isMatchingPerfect({ type: "matching", mistakes: played.mistakes }),
-    ).toBe(false);
 
     // Cards outside the question can't be picked.
     expect(clicks(question, ["term", 0])).toBe(question);
@@ -266,30 +278,66 @@ describe("grading matches the study modes", () => {
       ["definition", 4],
     );
     expect(isRoundComplete(clean)).toBe(true);
-    expect(
-      isMatchingPerfect({ type: "matching", mistakes: clean.mistakes }),
-    ).toBe(true);
+    expect(clean.mistakes).toBe(0);
   });
 });
 
 describe("restart", () => {
   it("starts the same questions again with no answers", () => {
-    let state = startTestRun([questions[0], questions[1]]);
-    state = run(state, {
-      type: "answer",
-      answer: { type: "trueFalse", value: true },
-    });
-    state = run(state, next);
-    state = run(state, {
-      type: "answer",
-      answer: { type: "multipleChoice", choice: 1 },
-    });
-    state = run(state, next);
-    expect(isTestFinished(state)).toBe(true);
-    const again = run(state, { type: "restart" });
+    const state = run(
+      startTestRun([questions[0], questions[1]]),
+      tf(true),
+      next,
+      mc(1),
+      finish,
+    );
+    const again = run(state, { type: "restart", now: 0 });
     expect(again.questions).toBe(state.questions);
     expect(again.position).toBe(0);
     expect(again.answers).toEqual([null, null]);
     expect(isTestFinished(again)).toBe(false);
+  });
+});
+
+describe("time limit", () => {
+  const timed = () => startTestRun(questions, { limit: 60, now: 1000 });
+
+  it("counts down from the start", () => {
+    expect(secondsRemaining(timed(), 1000)).toBe(60);
+    expect(secondsRemaining(timed(), 1500)).toBe(60);
+    expect(secondsRemaining(timed(), 60_500)).toBe(1);
+    expect(secondsRemaining(timed(), 90_000)).toBe(0);
+    expect(secondsRemaining(start(), 90_000)).toBeNull();
+  });
+
+  it("finishes the test when it runs out, keeping the answers", () => {
+    const state = run(timed(), tf(true));
+    expect(run(state, { type: "tick", now: 60_999 })).toBe(state);
+    const over = run(state, { type: "tick", now: 61_000 });
+    expect(over.finished).toBe(true);
+    expect(over.answers[0]).toEqual({ type: "trueFalse", value: true });
+    const forever = start();
+    expect(run(forever, { type: "tick", now: 1e15 })).toBe(forever);
+  });
+
+  it("gives the full time again on a retry", () => {
+    const again = run(timed(), finish, { type: "restart", now: 500_000 });
+    expect(secondsRemaining(again, 500_000)).toBe(60);
+  });
+});
+
+describe("a saved test", () => {
+  const state = run(start(), tf(true), next);
+
+  it("comes back as it was, for the same cards", () => {
+    expect(parseSavedTest(saveTest(state, "v1"), "v1")).toEqual(state);
+  });
+
+  it("is dropped if the cards changed, it's finished, or it's nonsense", () => {
+    expect(parseSavedTest(saveTest(state, "v1"), "v2")).toBeNull();
+    expect(parseSavedTest(saveTest(run(state, finish), "v1"), "v1")).toBeNull();
+    for (const text of [null, "", "{", "{}", "null", '{"signature":"v1"}']) {
+      expect(parseSavedTest(text, "v1")).toBeNull();
+    }
   });
 });

@@ -1,59 +1,66 @@
 import type { AnswerChecks } from "./answers";
 import type { Question } from "./test-generator";
-import {
-  type Answer,
-  hasAnswer,
-  isMatchingPerfect,
-  isWrittenCorrect,
-} from "./test-run";
+import { type Answer, isWrittenCorrect } from "./test-run";
 
 /**
- * Scoring a finished test. Every question is worth one point and is
- * either right or wrong, graded the way its study mode grades it:
- * - true/false: the answer says whether the statement is true;
- * - multiple choice: the picked definition belongs to the term's card;
- * - written: Learn's comparison (`isCorrectAnswer`, with the
+ * Scoring a finished test, graded the way each study mode grades:
+ * - true/false: one point; the answer says whether the statement is true;
+ * - multiple choice: one point; the picked definition belongs to the term;
+ * - written: one point; Learn's comparison (`isCorrectAnswer`, with the
  *   card's case and accent settings);
- * - matching: no wrong pairs on the way (a pair that took a second try
- *   makes the question wrong, as the game counts it as a mistake).
- * A question with no answer scores as wrong.
+ * - matching: a point per pair made, less one for each wrong pair tried
+ *   (never below zero).
+ * A question with no answer scores nothing.
  */
 export type QuestionResult = {
   question: Question;
   answer: Answer | null;
+  points: number;
+  maxPoints: number;
+  /** Full marks. */
   correct: boolean;
 };
 
 export type TestScore = {
   results: QuestionResult[];
-  correct: number;
-  total: number;
+  points: number;
+  maxPoints: number;
   /** Whole percent, rounded; 0 for an empty test. */
   percent: number;
 };
 
 type CardText = { term: string; definition: string } & AnswerChecks;
 
-export function gradeQuestion(
+export function maxPoints(question: Question) {
+  return question.type === "matching" ? question.cards.length : 1;
+}
+
+export function questionPoints(
   question: Question,
   answer: Answer | null,
   cards: CardText[],
-): boolean {
-  if (!hasAnswer(answer)) return false;
+): number {
+  if (answer === null) return 0;
+  const point = (right: boolean) => (right ? 1 : 0);
   switch (question.type) {
     case "trueFalse":
-      return answer.type === "trueFalse" && answer.value === question.isTrue;
+      return point(
+        answer.type === "trueFalse" && answer.value === question.isTrue,
+      );
     case "multipleChoice":
-      return (
-        answer.type === "multipleChoice" && answer.choice === question.card
+      return point(
+        answer.type === "multipleChoice" && answer.choice === question.card,
       );
     case "written":
-      return (
+      return point(
         answer.type === "written" &&
-        isWrittenCorrect(answer.text, question, cards)
+          answer.text.trim() !== "" &&
+          isWrittenCorrect(answer.text, question, cards),
       );
     case "matching":
-      return answer.type === "matching" && isMatchingPerfect(answer);
+      return answer.type === "matching"
+        ? Math.max(answer.terms.length - answer.mistakes, 0)
+        : 0;
   }
 }
 
@@ -64,18 +71,22 @@ export function scoreTest(
 ): TestScore {
   const results = questions.map((question, i) => {
     const answer = answers[i] ?? null;
+    const points = questionPoints(question, answer, cards);
+    const max = maxPoints(question);
     return {
       question,
       answer,
-      correct: gradeQuestion(question, answer, cards),
+      points,
+      maxPoints: max,
+      correct: points === max,
     };
   });
-  const correct = results.filter((r) => r.correct).length;
-  const total = questions.length;
+  const points = results.reduce((sum, r) => sum + r.points, 0);
+  const total = results.reduce((sum, r) => sum + r.maxPoints, 0);
   return {
     results,
-    correct,
-    total,
-    percent: total === 0 ? 0 : Math.round((correct / total) * 100),
+    points,
+    maxPoints: total,
+    percent: total === 0 ? 0 : Math.round((points / total) * 100),
   };
 }

@@ -4,6 +4,15 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
 import { specialLetters } from "@/lib/study/answers";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   isRoundComplete,
@@ -13,11 +22,13 @@ import {
 } from "@/lib/study/matching";
 import {
   type Answer,
+  type TestRunState,
   currentQuestion,
   isAnswered,
-  startTestRun,
-  testRunReducer,
+  secondsRemaining,
+  unansweredCount,
 } from "@/lib/study/test-run";
+import type { TestSessionAction } from "@/lib/study/test-session";
 import { QUESTION_TYPES, type Question } from "@/lib/study/test-generator";
 import { scoreTest } from "@/lib/study/test-score";
 import { promptSide } from "@/lib/study/written";
@@ -30,93 +41,180 @@ import { TestResults } from "./test-results";
 
 /**
  * Taking a test, one question at a time (see src/lib/study/test-run.ts).
- * Nothing is marked while answering (matching questions aside, which
- * play like Matching mode); the end shows the score and a review.
+ * Any question can be jumped to, skipped or changed until the test is
+ * finished. Nothing is marked while answering (matching questions aside,
+ * which play like Matching mode); the end shows the score and a review.
  */
 export function TestRunner({
-  questions,
+  run,
   cards,
-  onExit,
+  dispatch,
 }: {
-  questions: Question[];
+  run: TestRunState;
   cards: Flashcard[];
-  /** Back to the settings. */
-  onExit: () => void;
+  dispatch: (action: TestSessionAction) => void;
 }) {
-  const [state, dispatch] = useReducer(testRunReducer, questions, startTestRun);
-  const question = currentQuestion(state);
+  const question = currentQuestion(run);
   const keys = useMemo(() => pairKeys(cards), [cards]);
+  const [asking, setAsking] = useState<"finish" | "cancel" | null>(null);
 
   if (!question) {
     return (
       <TestResults
-        score={scoreTest(questions, state.answers, cards)}
+        score={scoreTest(run.questions, run.answers, cards)}
         cards={cards}
-        onRetry={() => dispatch({ type: "restart" })}
-        onExit={onExit}
+        onRetry={() => dispatch({ type: "restart", now: Date.now() })}
+        onExit={() => dispatch({ type: "exit" })}
       />
     );
   }
 
-  const last = state.position + 1 === questions.length;
-  const answer = state.answers[state.position];
+  const total = run.questions.length;
+  const last = run.position + 1 === total;
+  const answer = run.answers[run.position];
+  const unanswered = unansweredCount(run);
   const typeName = QUESTION_TYPES.find((t) => t.type === question.type)!.name;
+  function finish() {
+    if (unanswered > 0) setAsking("finish");
+    else dispatch({ type: "finish" });
+  }
+  const next = () => (last ? finish() : dispatch({ type: "next" }));
+
   return (
     <div className="grid grid-cols-1 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setAsking("cancel")}
+        >
+          Cancel test
+        </Button>
+        {run.deadline !== null && <TimeLeft run={run} />}
+      </div>
+
+      <nav
+        aria-label="Questions"
+        className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto p-1"
+      >
+        {run.questions.map((_, i) => {
+          const done = isAnswered(run, i);
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Question ${i + 1}, ${done ? "answered" : "not answered"}`}
+              aria-current={i === run.position ? "step" : undefined}
+              onClick={() => dispatch({ type: "goTo", position: i })}
+              className={cn(
+                "flex size-8 cursor-pointer items-center justify-center rounded-md border text-sm tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                done
+                  ? "border-foreground bg-foreground text-background"
+                  : "bg-card text-muted-foreground hover:border-foreground/40",
+                i === run.position &&
+                  "ring-2 ring-foreground/50 ring-offset-1 ring-offset-background",
+              )}
+            >
+              {i + 1}
+            </button>
+          );
+        })}
+      </nav>
+
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
-          Question {state.position + 1} of {questions.length}
+          Question {run.position + 1} of {total}
         </span>
         <span>{typeName}</span>
       </div>
-      <div
-        className="h-1 overflow-hidden rounded-full bg-muted"
-        role="progressbar"
-        aria-label="Progress"
-        aria-valuemin={0}
-        aria-valuemax={questions.length}
-        aria-valuenow={state.position}
-      >
-        <div
-          className="h-full bg-foreground/70 transition-[width] motion-reduce:transition-none"
-          style={{ width: `${(state.position / questions.length) * 100}%` }}
-        />
-      </div>
-
       {/* Keyed by position, so a new question starts with no selection. */}
       <QuestionView
-        key={state.position}
+        key={run.position}
         question={question}
         cards={cards}
         keys={keys}
         answer={answer}
         onAnswer={(a) => dispatch({ type: "answer", answer: a })}
-        onNext={() => dispatch({ type: "next" })}
+        onNext={next}
       />
 
       <div className="flex justify-between gap-2">
         <Button
           type="button"
           variant="outline"
-          disabled={state.position === 0}
+          disabled={run.position === 0}
           onClick={() => dispatch({ type: "previous" })}
         >
           <ArrowLeft aria-hidden /> Previous
         </Button>
-        <Button
-          type="button"
-          disabled={!isAnswered(state)}
-          onClick={() => dispatch({ type: "next" })}
-        >
+        <Button type="button" onClick={next}>
           {last ? "Finish test" : "Next"}
           {!last && <ArrowRight aria-hidden />}
         </Button>
       </div>
       {/* Tells screen readers a new question is up. */}
       <p aria-live="polite" className="sr-only">
-        Question {state.position + 1} of {questions.length}
+        Question {run.position + 1} of {total}
       </p>
+
+      <Dialog
+        open={asking !== null}
+        onOpenChange={(open) => !open && setAsking(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {asking === "cancel" ? "Cancel this test?" : "Finish the test?"}
+            </DialogTitle>
+            <DialogDescription>
+              {asking === "cancel"
+                ? "Your answers will be lost, and you'll go back to the settings."
+                : `${unanswered} ${unanswered === 1 ? "question isn't" : "questions aren't"} answered. Unanswered questions score nothing.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Keep going
+            </DialogClose>
+            <Button
+              variant={asking === "cancel" ? "destructive" : "default"}
+              onClick={() => {
+                setAsking(null);
+                dispatch({ type: asking === "cancel" ? "exit" : "finish" });
+              }}
+            >
+              {asking === "cancel" ? "Cancel test" : "Finish anyway"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+/** The time remaining, as minutes and seconds. */
+function TimeLeft({ run }: { run: TestRunState }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(interval);
+  }, []);
+  const seconds = secondsRemaining(run, now) ?? 0;
+  const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  return (
+    <p className="text-sm">
+      Time left{" "}
+      <span
+        role="timer"
+        className={cn(
+          "font-mono text-lg tabular-nums",
+          seconds <= 30 && "text-destructive",
+        )}
+      >
+        {text}
+      </span>
+    </p>
   );
 }
 
@@ -306,20 +404,47 @@ function MatchingQuestion({
   answer: Extract<Answer, { type: "matching" }> | null;
   onAnswer: (answer: Answer) => void;
 }) {
-  const [state, dispatch] = useReducer(matchingReducer, undefined, () =>
-    matchingForQuestion(keys, question.cards, question.definitions),
-  );
+  const [state, dispatch] = useReducer(matchingReducer, undefined, () => {
+    const fresh = matchingForQuestion(
+      keys,
+      question.cards,
+      question.definitions,
+    );
+    // Pick up where it was left.
+    return answer
+      ? {
+          ...fresh,
+          matchedTerms: answer.terms,
+          matchedDefinitions: answer.definitions,
+          mistakes: answer.mistakes,
+        }
+      : fresh;
+  });
   // Whether it was already finished when the question came up.
-  const [revisited] = useState(answer !== null);
+  const [revisited] = useState(
+    answer !== null && answer.terms.length === question.cards.length,
+  );
   const complete = isRoundComplete(state);
 
-  // Record the result once, when the last pair is made.
-  const recorded = answer?.mistakes;
+  // Record progress as pairs are made or missed.
+  const changed =
+    state.matchedTerms.length !== (answer?.terms.length ?? 0) ||
+    state.mistakes !== (answer?.mistakes ?? 0);
   useEffect(() => {
-    if (complete && recorded !== state.mistakes) {
-      onAnswer({ type: "matching", mistakes: state.mistakes });
-    }
-  }, [complete, recorded, state.mistakes, onAnswer]);
+    if (!changed) return;
+    onAnswer({
+      type: "matching",
+      terms: state.matchedTerms,
+      definitions: state.matchedDefinitions,
+      mistakes: state.mistakes,
+    });
+  }, [
+    changed,
+    state.matchedTerms,
+    state.matchedDefinitions,
+    state.mistakes,
+    onAnswer,
+  ]);
 
   if (revisited && answer) {
     return (

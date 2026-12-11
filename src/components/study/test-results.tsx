@@ -22,15 +22,15 @@ export function TestResults({
   /** Back to the settings, for a new test. */
   onExit: () => void;
 }) {
-  const { correct, total, percent } = score;
+  const { points, maxPoints, percent } = score;
   return (
     <div className="grid grid-cols-1 gap-6">
       <div className="grid grid-cols-1 gap-4 rounded-xl border bg-card p-6">
         <h2 className="text-xl font-semibold">Test finished</h2>
         <p className="text-4xl font-semibold tabular-nums">{percent}%</p>
         <p role="status">
-          You got {correct} of {total} {total === 1 ? "question" : "questions"}{" "}
-          right.
+          You got {points} of {maxPoints} {maxPoints === 1 ? "point" : "points"}
+          .
         </p>
         <div className="flex flex-wrap gap-2">
           <Button autoFocus onClick={onRetry}>
@@ -70,7 +70,7 @@ function ReviewItem({
   result: QuestionResult;
   cards: Flashcard[];
 }) {
-  const { question, answer, correct } = result;
+  const { question, answer, correct, points, maxPoints } = result;
   const typeName = QUESTION_TYPES.find((t) => t.type === question.type)!.name;
   const lines: { label: string; text: string }[] = [];
 
@@ -140,15 +140,12 @@ function ReviewItem({
       break;
     }
     case "matching": {
-      const mistakes = answer?.type === "matching" ? answer.mistakes : null;
+      const made = answer?.type === "matching" ? answer : null;
       lines.push({
         label: "Result",
-        text:
-          mistakes === null
-            ? "No answer"
-            : mistakes === 0
-              ? "All pairs matched with no mistakes"
-              : `All pairs matched, with ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"}`,
+        text: made
+          ? `${made.terms.length} of ${question.cards.length} pairs matched, with ${made.mistakes} ${made.mistakes === 1 ? "mistake" : "mistakes"}: ${points} of ${maxPoints} points`
+          : "No answer",
       });
       lines.push({
         label: "Pairs",
@@ -186,7 +183,11 @@ function ReviewItem({
           ) : (
             <X className="size-4" aria-hidden />
           )}
-          {correct ? "Correct" : "Incorrect"}
+          {correct
+            ? "Correct"
+            : points > 0
+              ? `${points} of ${maxPoints}`
+              : "Incorrect"}
         </span>
       </header>
       <dl className="grid grid-cols-1 gap-1 text-sm">

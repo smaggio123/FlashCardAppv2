@@ -101,7 +101,12 @@ async function StudyMode({ params }: { params: Params }) {
       ) : mode.slug === "matching" ? (
         <MatchingGame key={version} cards={cards} />
       ) : (
-        <TestSetup key={version} cards={cards} />
+        <TestSetup
+          key={version}
+          cards={cards}
+          setId={set.id}
+          viewerId={user.id}
+        />
       )}
     </>
   );

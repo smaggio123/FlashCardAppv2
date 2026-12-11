@@ -39,6 +39,22 @@ const count = (questions: Question[], type: QuestionType) =>
   questions.filter((q) => q.type === type).length;
 
 describe("generateTest count and types", () => {
+  it("puts the chosen number of pairs in each matching question", () => {
+    for (const matchingPairs of [2, 6, 12]) {
+      const questions = generateTest(
+        cards(12),
+        mix({ matching: 3 }),
+        seeded(4),
+        { matchingPairs },
+      );
+      for (const q of questions) {
+        if (q.type !== "matching") throw new Error(q.type);
+        expect(new Set(q.cards).size).toBe(matchingPairs);
+        expect(q.definitions).toHaveLength(matchingPairs);
+      }
+    }
+  });
+
   it("returns the requested number of each type", () => {
     const requested = mix({
       trueFalse: 3,

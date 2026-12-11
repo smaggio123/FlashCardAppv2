@@ -168,13 +168,13 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 ## Phase 13: Test mode
 
-- [ ] **13.1 Cancel test** with a confirmation. A test stays active until it is finished or cancelled.
+- [x] **13.1 Cancel test** with a confirmation. A test stays active until it is finished or cancelled.
   - _Done when:_ cancelling returns to the settings, and leaving and coming back resumes the test.
-- [ ] **13.2 Jump to a question**, showing which are answered. Questions can be skipped, with a warning before finishing.
+- [x] **13.2 Jump to a question**, showing which are answered. Questions can be skipped, with a warning before finishing.
   - _Done when:_ any question can be reached in one click.
-- [ ] **13.3 Matching settings:** number of matching questions and pairs in each; a point per pair.
+- [x] **13.3 Matching settings:** number of matching questions and pairs in each; a point per pair.
   - _Done when:_ generator and scoring tests cover it.
-- [ ] **13.4 Optional countdown timer**, with a short note that the test ends at zero and unanswered questions score nothing.
+- [x] **13.4 Optional countdown timer**, with a short note that the test ends at zero and unanswered questions score nothing.
   - _Done when:_ running out of time shows the results.
 
 ## Phase 14: Sharing

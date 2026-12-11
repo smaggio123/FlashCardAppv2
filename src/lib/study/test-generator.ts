@@ -61,8 +61,10 @@ export const QUESTION_TYPES: {
 export const MAX_PER_TYPE = 50;
 /** Options in a multiple-choice question: the answer and up to 3 others. */
 export const CHOICES = 4;
-/** Pairs in a matching question, if the set has that many. */
+/** Pairs in a matching question by default, if the set has that many. */
 export const MATCHING_GROUP = 4;
+export const MIN_MATCHING_PAIRS = 2;
+export const MAX_MATCHING_PAIRS = 12;
 /** The default test: this many questions, if the set has them. */
 export const DEFAULT_TOTAL = 10;
 
@@ -156,6 +158,7 @@ export function generateTest(
   cards: CardText[],
   mix: TestMix,
   random: () => number,
+  { matchingPairs = MATCHING_GROUP }: { matchingPairs?: number } = {},
 ): Question[] {
   const available = availableTypes(cards);
   for (const { type, name } of QUESTION_TYPES) {
@@ -207,7 +210,7 @@ export function generateTest(
       }
       case "matching": {
         const group: number[] = [];
-        const size = Math.min(MATCHING_GROUP, cards.length);
+        const size = Math.min(matchingPairs, cards.length);
         while (group.length < size) {
           const card = nextCard();
           if (!group.includes(card)) group.push(card);

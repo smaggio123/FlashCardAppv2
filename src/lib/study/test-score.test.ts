@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateTest } from "./test-generator";
 import type { Question } from "./test-generator";
-import { gradeQuestion, scoreTest } from "./test-score";
+import { questionPoints, scoreTest } from "./test-score";
 import type { Answer } from "./test-run";
 
 const cards = [
@@ -29,7 +29,24 @@ const matching: Question = {
   definitions: [2, 0, 1],
 };
 
-describe("gradeQuestion", () => {
+/** Whether an answer gets full marks. */
+const gradeQuestion = (
+  question: Question,
+  answer: Answer | null,
+  set: Parameters<typeof questionPoints>[2],
+) =>
+  questionPoints(question, answer, set) ===
+  (question.type === "matching" ? question.cards.length : 1);
+
+/** A matching answer with the first `pairs` of the question's cards made. */
+const made = (mistakes: number, pairs = 3): Answer => ({
+  type: "matching",
+  terms: [0, 1, 2].slice(0, pairs),
+  definitions: [0, 1, 2].slice(0, pairs),
+  mistakes,
+});
+
+describe("questionPoints", () => {
   it("true/false is right when the answer matches whether it's true", () => {
     const yes: Answer = { type: "trueFalse", value: true };
     const no: Answer = { type: "trueFalse", value: false };
@@ -68,11 +85,13 @@ describe("gradeQuestion", () => {
     );
   });
 
-  it("matching is right with no mistakes, wrong with any", () => {
-    const made = (mistakes: number): Answer => ({ type: "matching", mistakes });
-    expect(gradeQuestion(matching, made(0), cards)).toBe(true);
-    expect(gradeQuestion(matching, made(1), cards)).toBe(false);
-    expect(gradeQuestion(matching, made(5), cards)).toBe(false);
+  it("matching gives a point a pair, less one a mistake, never below 0", () => {
+    expect(questionPoints(matching, made(0), cards)).toBe(3);
+    expect(questionPoints(matching, made(1), cards)).toBe(2);
+    expect(questionPoints(matching, made(5), cards)).toBe(0);
+    // Left part way: the pairs made still count.
+    expect(questionPoints(matching, made(0, 2), cards)).toBe(2);
+    expect(questionPoints(matching, made(1, 0), cards)).toBe(0);
   });
 
   it("no answer, or the wrong kind of answer, is wrong", () => {
@@ -99,7 +118,7 @@ describe("scoreTest", () => {
         { type: "trueFalse", value: true },
         { type: "multipleChoice", choice: 1 },
         { type: "written", text: "été" },
-        { type: "matching", mistakes: 0 },
+        made(0),
       ],
       cards,
     );
@@ -109,7 +128,8 @@ describe("scoreTest", () => {
       true,
       true,
     ]);
-    expect(score).toMatchObject({ correct: 3, total: 4, percent: 75 });
+    // Three pairs make the matching question worth 3 of the 6 points.
+    expect(score).toMatchObject({ points: 5, maxPoints: 6, percent: 83 });
     expect(score.results[1].question).toBe(multipleChoice);
     expect(score.results[1].answer).toEqual({
       type: "multipleChoice",
@@ -122,17 +142,17 @@ describe("scoreTest", () => {
       { type: "trueFalse", value: true },
       { type: "multipleChoice", choice: 2 },
       { type: "written", text: "été" },
-      { type: "matching", mistakes: 0 },
+      made(0),
     ];
     expect(scoreTest(questions, right, cards)).toMatchObject({
-      correct: 4,
+      points: 6,
       percent: 100,
     });
     expect(scoreTest(questions, [null, null, null, null], cards)).toMatchObject(
-      { correct: 0, total: 4, percent: 0 },
+      { points: 0, maxPoints: 6, percent: 0 },
     );
     // Missing slots count as unanswered.
-    expect(scoreTest(questions, [], cards).correct).toBe(0);
+    expect(scoreTest(questions, [], cards).points).toBe(0);
   });
 
   it("rounds the percentage and handles an empty test", () => {
@@ -142,8 +162,8 @@ describe("scoreTest", () => {
     expect(scoreTest(three, [yes, no, no], cards).percent).toBe(33);
     expect(scoreTest(three, [yes, yes, no], cards).percent).toBe(67);
     expect(scoreTest([], [], cards)).toMatchObject({
-      correct: 0,
-      total: 0,
+      points: 0,
+      maxPoints: 0,
       percent: 0,
     });
   });
@@ -166,11 +186,16 @@ describe("scoreTest", () => {
             text: cards[q.card][q.answerWith],
           };
         case "matching":
-          return { type: "matching", mistakes: 0 };
+          return {
+            type: "matching",
+            terms: q.cards,
+            definitions: q.cards,
+            mistakes: 0,
+          };
       }
     });
     const score = scoreTest(test, correct, cards);
-    expect(score.correct).toBe(test.length);
+    expect(score.results.every((r) => r.correct)).toBe(true);
     expect(score.percent).toBe(100);
   });
 });

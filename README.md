@@ -357,32 +357,35 @@ loads so the server and browser don't disagree.
 ## Test mode
 
 `/sets/[setId]/study/test` starts with settings: how many questions of each
-type (0 to 50 each). A set starts with up to 10 questions split over
-all four types (true/false, multiple choice, matching, written). Types that
-need at least two different definitions are off for tiny sets, so a
-one-pair set can only be given written questions. **Start test** generates
-the questions and shows them one at a time.
+type (0 to 50 each), the pairs in each matching question (2 to 12, by
+default 4), and an optional **Time limit** in minutes. A set starts with up
+to 10 questions split over all four types (true/false, multiple choice,
+matching, written). Types that need at least two different definitions are
+off for tiny sets, so a one-pair set can only be given written questions.
 
-Each question has **Previous** and **Next**; Next waits until you've
-answered, and you can go back and change an answer. Nothing is marked while
-you answer (the last question's button is **Finish test**). True/false shows a term with a definition and asks whether they
-match. Multiple choice shows a term with four definitions to choose from.
-Written shows a definition and a box to type its term in (Enter moves on; a
-blank box doesn't count as answered). Matching is the Matching mode board
-for up to 4 pairs, with the same rules (a wrong pair flashes red, the
-mistakes are counted); it counts as answered once every pair is made, and
-going back to it shows its result instead of replaying it. The Matching mode board is
-shared (`matching-board.tsx`), so the two always look and play alike.
+Numbered buttons show which questions are answered and jump to any of them;
+**Previous** and **Next** step through. Questions can be skipped: **Finish
+test** warns first if any aren't answered. True/false shows a term with a
+definition and asks whether they match. Multiple choice shows a term with
+four definitions to choose from. Written shows a definition and a box to
+type its term in (a blank box doesn't count as answered). Matching is the
+Matching mode board, with the same rules (a wrong pair flashes red, the
+mistakes are counted); the board is shared (`matching-board.tsx`), so the
+two always look and play alike.
 
-**Results.** Finishing shows the score (a percentage and "N of M right")
-and a review of every question: what you answered, and the right answer
-for the ones you missed. **Try again** repeats the same questions with no
-answers; **Back to settings** makes a new test. Each question is worth one
-point, graded in `src/lib/study/test-score.ts` (pure and unit-tested):
-true/false by whether the statement was true, multiple choice by the picked
-definition belonging to the term, written by the same comparison Learn and
-Written use (each pair's case and accent settings), and matching right only if
-it had no wrong pairs. Results aren't saved; leaving the page loses them.
+A test stays under way until it's finished or cancelled (**Cancel test**
+asks first): it's saved in this browser (`localStorage`), so leaving and
+coming back carries on where you were. Editing the set's cards drops it. With
+a time limit the clock keeps running while you're away, and the test ends at
+zero.
+
+**Results.** The score is in points: one for each true/false, multiple choice
+and written question, and for matching a point per pair made, less one for
+each wrong pair tried (never below zero). A review lists every question with
+what you answered and the right answer for the ones you missed. **Try
+again** repeats the same questions; **Back to settings** makes a new test.
+Grading is in `src/lib/study/test-score.ts` (pure and unit-tested): written
+answers use the same comparison Learn and Written use. Results aren't saved.
 
 The generator is in `src/lib/study/test-generator.ts` and the answering
 flow in `src/lib/study/test-run.ts` (both unit-tested). The generator
@@ -392,7 +395,7 @@ never twice in a row. Multiple-choice options are the answer plus up to
 three other definitions from the same set, none reading the same as the
 answer or each other, so the right answer is never listed twice. A false
 true/false statement pairs the term with another card's definition.
-Matching questions group up to 4 pairs. Written questions ask for the term.
+Written questions ask for the term.
 
 ## Responsive layout
 

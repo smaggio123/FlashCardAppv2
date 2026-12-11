@@ -159,7 +159,9 @@ test("Matching and Test can be done without a mouse", async ({
   const radios = page.getByRole("radio");
   const textbox = page.getByRole("textbox");
   for (let q = 0; q < 2; q++) {
-    await expect(next).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: `Question ${q + 1}, not answered` }),
+    ).toBeVisible();
     if (await radios.first().isVisible()) {
       await radios.first().focus();
       await page.keyboard.press("ArrowDown"); // chooses the next option
@@ -168,7 +170,9 @@ test("Matching and Test can be done without a mouse", async ({
       await expect(textbox).toBeFocused();
       await page.keyboard.type("answer");
     }
-    await expect(next).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: `Question ${q + 1}, answered` }),
+    ).toBeVisible();
     await next.focus();
     await page.keyboard.press("Enter");
   }
