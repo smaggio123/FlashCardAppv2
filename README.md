@@ -217,6 +217,8 @@ set's `updatedAt`.
 `/sets/[setId]/edit` (**Edit** in a set's menu) share one editor
 (`src/components/sets/set-editor.tsx`): a title, a folder picker, and
 term/definition rows with buttons to add, remove, and move rows up or down.
+Rows can also be dragged by their handle with a mouse or finger (Escape
+cancels; the list scrolls near the window edge).
 From a folder page, Create set preselects that folder. Rows left completely
 blank are skipped; a row with only a term or only a definition is flagged.
 Text is trimmed, and line breaks in definitions are stored as `\n` (browsers

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { NewFolderButton } from "@/components/library/folder-dialogs";
 import {
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { SET_TITLE_MAX_LENGTH } from "@/lib/library/schemas";
 import { ANSWER_CHECKS, type AnswerCheckField } from "./answer-check-labels";
 import { useLeaveWarning } from "./use-leave-warning";
+import { useRowDrag } from "./use-row-drag";
 import {
   createSetAction,
   updateSetAction,
@@ -78,7 +79,7 @@ function startingRows(set?: EditableSet): Row[] {
 
 /**
  * The set editor: title, folder, and term/definition rows that can be added,
- * removed and reordered. Rows are plain repeated `term` and `definition`
+ * removed and reordered (dragged, or moved with the arrows). Rows are plain repeated `term` and `definition`
  * fields, so the server reads them in on-screen order. Pass `set` to edit a
  * saved set; leave it out to create one.
  */
@@ -240,6 +241,17 @@ function SetEditorForm({
     });
   }
 
+  const listRef = useRef<HTMLOListElement>(null);
+  const { dragging, startDrag } = useRowDrag(listRef, (key, to) => {
+    setEditor((editor) => {
+      const from = editor.rows.findIndex((row) => row.key === key);
+      if (from === -1 || from === to) return editor;
+      const rows = [...editor.rows];
+      rows.splice(to, 0, ...rows.splice(from, 1));
+      return { ...editor, rows };
+    });
+  });
+
   // Typed work that leaving would lose. Blank rows don't count, nor does the
   // folder of a set that has nothing in it yet.
   const filled = (list: Omit<Row, "key">[]) =>
@@ -347,20 +359,41 @@ function SetEditorForm({
         })}
       </fieldset>
 
-      <ol aria-label="Terms" className="grid grid-cols-1 gap-3">
+      <ol ref={listRef} aria-label="Terms" className="grid grid-cols-1 gap-3">
         {rows.map((row, index) => {
           const number = index + 1;
           const rowError = rowErrors(row.key);
           const termId = `${id}-term-${row.key}`;
           const definitionId = `${id}-definition-${row.key}`;
           return (
-            <li key={row.key} className="rounded-lg border bg-card p-3">
+            <li
+              key={row.key}
+              data-row-key={row.key}
+              className={cn(
+                "rounded-lg border bg-card p-3",
+                dragging === row.key && "border-ring ring-3 ring-ring/50",
+              )}
+            >
               <input type="hidden" name="rowKey" value={row.key} />
               <input type="hidden" name="pairId" value={row.id ?? ""} />
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">
-                  {number}
-                </span>
+                <div className="flex items-center gap-1">
+                  {/* For pointers only: keyboards have the arrow buttons. */}
+                  <span
+                    aria-hidden
+                    title={`Drag row ${number}`}
+                    onPointerDown={(event) => startDrag(row.key, event)}
+                    className={cn(
+                      "-m-1 touch-none p-2 text-muted-foreground select-none",
+                      dragging === row.key ? "cursor-grabbing" : "cursor-grab",
+                    )}
+                  >
+                    <GripVertical className="size-4" />
+                  </span>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {number}
+                  </span>
+                </div>
                 <div className="flex items-center gap-0.5">
                   <Button
                     type="button"

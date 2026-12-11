@@ -150,7 +150,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
   - _Done when:_ unit tests cover each combination.
 - [x] **11.2 Unsaved changes warning.**
   - _Done when:_ leaving or refreshing with changes asks first.
-- [ ] **11.3 Drag to reorder** (the up and down buttons stay for keyboards).
+- [x] **11.3 Drag to reorder** (the up and down buttons stay for keyboards).
   - _Done when:_ a dragged order persists.
 
 ## Phase 12: Study modes
