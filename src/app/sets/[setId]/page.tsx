@@ -10,15 +10,18 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteSetButton } from "@/components/sets/delete-set-button";
 import { MarkOpened } from "@/components/sets/mark-opened";
 import { FlashcardDeck } from "@/components/study/flashcard-deck";
 import { SetTerms } from "@/components/sets/set-terms";
 import { buttonVariants } from "@/components/ui/button";
-import { getCurrentUser, requireUser } from "@/lib/auth/session";
-import { getSet } from "@/lib/db/sets";
+import { SaveCopyButton } from "@/components/sets/save-copy-button";
+import { ShareButton } from "@/components/sets/share-button";
+import { VisitorHeader } from "@/components/sets/visitor-header";
+import { getCurrentUser } from "@/lib/auth/session";
+import { requireViewableSet } from "@/lib/auth/viewing";
+import { getViewableSet } from "@/lib/db/sets";
 import {
   STUDY_MODES,
   studyModeHref,
@@ -36,7 +39,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { setId } = await params;
   const user = await getCurrentUser();
-  const set = user ? await getSet(user.id, setId) : null;
+  const set = await getViewableSet(user?.id ?? null, setId);
   return { title: set ? `${set.title} · Flashcards` : "Set · Flashcards" };
 }
 
@@ -76,40 +79,61 @@ export default function SetOverviewPage({ params }: { params: Params }) {
 
 async function SetOverview({ params }: { params: Params }) {
   const { setId } = await params;
-  const user = await requireUser(`/sets/${setId}`);
-  // Another user's set looks exactly like a missing one.
-  const set = await getSet(user.id, setId);
-  if (!set) notFound();
+  const { user, set } = await requireViewableSet(setId, `/sets/${setId}`);
   const count = set.pairs.length;
 
   return (
     <>
-      <MarkOpened setId={set.id} />
-      <Link
-        href={`/library/folders/${set.folder.id}`}
-        className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden className="size-4 shrink-0" />
-        <span className="min-w-0 truncate">{set.folder.name}</span>
-      </Link>
+      {set.isOwner ? <MarkOpened setId={set.id} /> : null}
+      {user ? null : <VisitorHeader />}
+      {user ? (
+        <Link
+          href={set.folder ? `/library/folders/${set.folder.id}` : "/library"}
+          className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 truncate">
+            {set.folder?.name ?? "Your library"}
+          </span>
+        </Link>
+      ) : null}
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold wrap-anywhere">{set.title}</h1>
           <p className="text-sm text-muted-foreground">
             {count} {count === 1 ? "term" : "terms"}
+            {set.isOwner
+              ? ` · ${set.isPublic ? "Public" : "Private"}`
+              : " · Shared with you"}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href={`/sets/${set.id}/edit`}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <SquarePen aria-hidden /> Edit
-          </Link>
-          <DeleteSetButton
-            set={{ id: set.id, title: set.title, pairCount: count }}
-          />
+        <div className="flex flex-wrap gap-2">
+          {set.isOwner ? (
+            <>
+              <ShareButton
+                set={{ id: set.id, title: set.title, isPublic: set.isPublic }}
+              />
+              <Link
+                href={`/sets/${set.id}/edit`}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <SquarePen aria-hidden /> Edit
+              </Link>
+              <DeleteSetButton
+                set={{ id: set.id, title: set.title, pairCount: count }}
+              />
+            </>
+          ) : user ? (
+            <SaveCopyButton setId={set.id} />
+          ) : (
+            <Link
+              href={`/login?${new URLSearchParams({ callbackUrl: `/sets/${set.id}` })}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Log in to save a copy
+            </Link>
+          )}
         </div>
       </div>
 
@@ -154,18 +178,24 @@ async function SetOverview({ params }: { params: Params }) {
       <h2 className="mb-3 text-lg font-semibold">Terms in this set</h2>
       {count === 0 ? (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-          This set has no terms yet.{" "}
-          <Link
-            href={`/sets/${set.id}/edit`}
-            className="underline underline-offset-3"
-          >
-            Add some
-          </Link>
-          .
+          This set has no terms yet.
+          {set.isOwner ? (
+            <>
+              {" "}
+              <Link
+                href={`/sets/${set.id}/edit`}
+                className="underline underline-offset-3"
+              >
+                Add some
+              </Link>
+              .
+            </>
+          ) : null}
         </p>
       ) : (
         <SetTerms
           setId={set.id}
+          editable={set.isOwner}
           terms={set.pairs.map(
             ({ id, term, definition, matchCase, matchAccents }) => ({
               id,

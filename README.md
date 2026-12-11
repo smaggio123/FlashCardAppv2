@@ -460,6 +460,16 @@ What an automated check can't tell is whether a page _makes sense_ to a
 screen reader or by keyboard. This has not been tried with a real screen
 reader.
 
+## Sharing
+
+Sets are private by default. **Share** (on a set's page, or in its menu in
+the library) makes it public and copies its link; **Make private** takes it
+back. Anyone with the link to a public set can view it and use every study
+mode without an account. Signed-in people can **Save a copy** into their
+default folder; the copy is theirs, private, and separate from the original.
+Visitors can't edit anything, and aren't told who made the set. A private set
+sends a signed-out visitor to log in, and looks missing to other users.
+
 ## Library search
 
 The search box in the library's top bar filters the sets on the current

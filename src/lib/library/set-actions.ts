@@ -5,11 +5,13 @@ import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/db/errors";
 import { setAnswerChecks } from "@/lib/db/pairs";
 import {
+  copySet,
   createSet,
   deleteSet,
   markSetOpened,
   moveSet,
   renameSet,
+  setVisibility,
   updateSet,
 } from "@/lib/db/sets";
 import { TRY_AGAIN, logFailure } from "@/lib/failure";
@@ -207,4 +209,38 @@ export async function markSetOpenedAction(setId: string): Promise<void> {
   } catch (error) {
     logFailure("markSetOpened", error);
   }
+}
+
+/** Makes a set public (anyone with the link can view it) or private. */
+export async function setVisibilityAction(
+  setId: string,
+  isPublic: boolean,
+): Promise<ActionResult> {
+  const user = await requireUser(`/sets/${setId}`);
+  if (typeof isPublic !== "boolean") return { error: TRY_AGAIN };
+  try {
+    await setVisibility(user.id, setId, isPublic);
+  } catch (error) {
+    if (error instanceof NotFoundError) return { error: GONE };
+    logFailure("setVisibility", error);
+    return { error: TRY_AGAIN };
+  }
+  refreshLibrary();
+}
+
+/** Saves a viewable set as the user's own, then opens the copy. */
+export async function copySetAction(setId: string): Promise<ActionResult> {
+  const user = await requireUser(`/sets/${setId}`);
+  let copyId: string;
+  try {
+    ({ id: copyId } = await copySet(user.id, setId));
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      return { error: "This set is no longer shared." };
+    }
+    logFailure("copySet", error);
+    return { error: TRY_AGAIN };
+  }
+  refreshLibrary();
+  redirect(`/sets/${copyId}`);
 }

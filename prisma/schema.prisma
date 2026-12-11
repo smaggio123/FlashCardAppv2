@@ -77,6 +77,8 @@ model Set {
   updatedAt DateTime @updatedAt
   // When the owner last viewed or studied it; orders "All sets".
   lastOpenedAt DateTime @default(now())
+  // Whether anyone with the link can view and study it.
+  isPublic Boolean @default(false)
 
   folder Folder @relation(fields: [folderId], references: [id], onDelete: Cascade)
   pairs  Pair[]

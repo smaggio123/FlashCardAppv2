@@ -20,13 +20,10 @@ describe("decideAccess when logged out", () => {
   });
 
   it("keeps the query string in the callback URL", () => {
-    const access = decideAccess(
-      url("/sets/abc/study/learn", "?round=2"),
-      false,
-    );
+    const access = decideAccess(url("/sets/abc/edit", "?round=2"), false);
     expect(access).toEqual({
       action: "redirect",
-      location: "/login?callbackUrl=%2Fsets%2Fabc%2Fstudy%2Flearn%3Fround%3D2",
+      location: "/login?callbackUrl=%2Fsets%2Fabc%2Fedit%3Fround%3D2",
     });
   });
 
@@ -43,6 +40,21 @@ describe("decideAccess when logged out", () => {
     expect(decideAccess(url("/api/sets"), false)).toEqual({
       action: "unauthorized",
     });
+  });
+
+  it("lets visitors reach a set's page and study modes, not its editor", () => {
+    for (const path of ["/sets/abc", "/sets/abc/study/learn"]) {
+      expect(decideAccess(url(path), false)).toEqual({ action: "allow" });
+    }
+    for (const path of [
+      "/sets/new",
+      "/sets/abc/edit",
+      "/sets",
+      "/sets/abc/study",
+      "/sets/abc/study/learn/more",
+    ]) {
+      expect(decideAccess(url(path), false).action).toBe("redirect");
+    }
   });
 
   it("doesn't treat look-alike paths as public", () => {

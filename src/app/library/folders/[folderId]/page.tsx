@@ -59,6 +59,7 @@ async function FolderSets({ params }: { params: Params }) {
           title: set.title,
           pairCount: set._count.pairs,
           folderId: folder.id,
+          isPublic: set.isPublic,
           openedAt: set.lastOpenedAt.toISOString(),
           editedAt: set.updatedAt.toISOString(),
         }))}

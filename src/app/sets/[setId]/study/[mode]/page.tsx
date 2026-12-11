@@ -9,8 +9,10 @@ import { LearnSession } from "@/components/study/learn-session";
 import { MatchingGame } from "@/components/study/matching-game";
 import { TestSetup } from "@/components/study/test-setup";
 import { WrittenSession } from "@/components/study/written-session";
-import { getCurrentUser, requireUser } from "@/lib/auth/session";
-import { getSet } from "@/lib/db/sets";
+import { VisitorHeader } from "@/components/sets/visitor-header";
+import { getCurrentUser } from "@/lib/auth/session";
+import { requireViewableSet } from "@/lib/auth/viewing";
+import { getViewableSet } from "@/lib/db/sets";
 import { getCopyAreaSeconds } from "@/lib/db/users";
 import { findStudyMode } from "@/lib/study/modes";
 
@@ -23,7 +25,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { setId, mode } = await params;
   const user = await getCurrentUser();
-  const set = user ? await getSet(user.id, setId) : null;
+  const set = await getViewableSet(user?.id ?? null, setId);
   const name = findStudyMode(mode)?.name ?? "Study";
   return {
     title: set ? `${name}: ${set.title} · Flashcards` : `${name} · Flashcards`,
@@ -45,14 +47,14 @@ export default function StudyModePage({ params }: { params: Params }) {
 
 async function StudyMode({ params }: { params: Params }) {
   const { setId, mode: slug } = await params;
-  // Sign-in first, so every visit (even to an unknown mode) is per-user.
-  const user = await requireUser(`/sets/${setId}/study/${slug}`);
   // Flashcards used to be a mode of their own; now they're on the set page.
   if (slug === "flashcards") redirect(`/sets/${setId}`);
   const mode = findStudyMode(slug);
   if (!mode) notFound();
-  const set = await getSet(user.id, setId);
-  if (!set) notFound();
+  const { user, set } = await requireViewableSet(
+    setId,
+    `/sets/${setId}/study/${slug}`,
+  );
   const version = set.updatedAt.toISOString();
   const cards = set.pairs.map(
     ({ id, term, definition, matchCase, matchAccents }) => ({
@@ -66,7 +68,8 @@ async function StudyMode({ params }: { params: Params }) {
 
   return (
     <>
-      <MarkOpened setId={set.id} />
+      {set.isOwner ? <MarkOpened setId={set.id} /> : null}
+      {user ? null : <VisitorHeader />}
       <Link
         href={`/sets/${set.id}`}
         className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -77,14 +80,19 @@ async function StudyMode({ params }: { params: Params }) {
       <h1 className="mb-4 text-2xl font-semibold">{mode.name}</h1>
       {set.pairs.length === 0 ? (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-          This set has no terms to study yet.{" "}
-          <Link
-            href={`/sets/${set.id}/edit`}
-            className="underline underline-offset-3"
-          >
-            Add some
-          </Link>
-          .
+          This set has no terms to study yet.
+          {set.isOwner ? (
+            <>
+              {" "}
+              <Link
+                href={`/sets/${set.id}/edit`}
+                className="underline underline-offset-3"
+              >
+                Add some
+              </Link>
+              .
+            </>
+          ) : null}
         </p>
       ) : mode.slug === "learn" ? (
         // Keyed by the set's version: after an edit, start afresh rather
@@ -96,7 +104,7 @@ async function StudyMode({ params }: { params: Params }) {
         <CopyAreaSession
           key={version}
           cards={cards}
-          savedSeconds={await getCopyAreaSeconds(user.id)}
+          savedSeconds={user ? await getCopyAreaSeconds(user.id) : null}
         />
       ) : mode.slug === "matching" ? (
         <MatchingGame key={version} cards={cards} />
@@ -105,7 +113,7 @@ async function StudyMode({ params }: { params: Params }) {
           key={version}
           cards={cards}
           setId={set.id}
-          viewerId={user.id}
+          viewerId={user?.id ?? "guest"}
         />
       )}
     </>

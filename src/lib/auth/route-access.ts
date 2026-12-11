@@ -11,6 +11,13 @@ const PUBLIC_PAGES = new Set(["/", "/login", "/signup"]);
 const PUBLIC_PREFIXES = ["/api/auth/"];
 
 /**
+ * A set's page and its study modes: visitors may view public sets, so the
+ * pages decide for themselves (a private set sends them to log in). Not the
+ * create or edit pages.
+ */
+const VIEWABLE_PAGES = /^\/sets\/(?!new(?:\/|$))[^/]+(?:\/study\/[^/]+)?$/;
+
+/**
  * Auth.js session cookie names: the plain one over http (local dev) and the
  * __Secure- one over https (production).
  */
@@ -27,6 +34,7 @@ export type Access =
 export function isPublicPath(pathname: string) {
   return (
     PUBLIC_PAGES.has(pathname) ||
+    VIEWABLE_PAGES.test(pathname) ||
     PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   );
 }

@@ -179,9 +179,9 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 ## Phase 14: Sharing
 
-- [ ] **14.1 Public and private sets**, private by default.
+- [x] **14.1 Public and private sets**, private by default.
   - _Done when:_ database tests show private sets stay hidden from others.
-- [ ] **14.2 Share link:** "Share" in the set menu copies the link; visitors can view, study and save a copy.
+- [x] **14.2 Share link:** "Share" in the set menu copies the link; visitors can view, study and save a copy.
   - _Done when:_ Playwright covers a second user and a signed-out visitor.
 
 ## Phase 15: Accounts and security

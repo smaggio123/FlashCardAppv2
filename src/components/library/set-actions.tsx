@@ -4,6 +4,7 @@ import {
   FolderInput,
   MoreHorizontal,
   Pencil,
+  Share2,
   SquarePen,
   Trash2,
 } from "lucide-react";
@@ -31,6 +32,7 @@ import {
   moveSetAction,
   renameSetAction,
 } from "@/lib/library/set-actions";
+import { ShareDialog } from "@/components/sets/share-dialog";
 import { ActionError, CancelButton, NameForm } from "./name-form";
 
 export type SetActionsSet = {
@@ -38,12 +40,13 @@ export type SetActionsSet = {
   title: string;
   folderId: string;
   pairCount: number;
+  isPublic: boolean;
 };
 export type FolderOption = { id: string; name: string };
 
-type DialogName = "move" | "rename" | "delete";
+type DialogName = "share" | "move" | "rename" | "delete";
 
-/** A set row's "…" menu: move to folder, rename, delete. */
+/** A set row's "…" menu: edit, share, move to folder, rename, delete. */
 export function SetActions({
   set,
   folders,
@@ -79,6 +82,9 @@ export function SetActions({
           <DropdownMenuItem onClick={() => router.push(`/sets/${set.id}/edit`)}>
             <SquarePen aria-hidden /> Edit
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setDialog("share")}>
+            <Share2 aria-hidden /> Share
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setDialog("move")}>
             <FolderInput aria-hidden /> Move to folder
           </DropdownMenuItem>
@@ -93,6 +99,8 @@ export function SetActions({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <ShareDialog set={set} {...dialogProps("share")} />
 
       <Dialog {...dialogProps("move")}>
         <DialogContent>

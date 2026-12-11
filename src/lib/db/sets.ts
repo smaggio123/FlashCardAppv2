@@ -4,6 +4,7 @@ import { db } from "./client";
 import { NotFoundError, ownedWrite } from "./errors";
 import { assertFolderOwner } from "./folders";
 import { savePairs, type PairInput, type SavedPairInput } from "./pairs";
+import { DEFAULT_FOLDER_NAME } from "@/lib/library/schemas";
 
 /** Every set the user owns, across all folders, last opened first. */
 export function listSets(userId: string) {
@@ -15,6 +16,7 @@ export function listSets(userId: string) {
       title: true,
       updatedAt: true,
       lastOpenedAt: true,
+      isPublic: true,
       folder: { select: { id: true, name: true } },
       _count: { select: { pairs: true } },
     },
@@ -154,5 +156,93 @@ export async function updateSet(
       data: { title: data.title, folderId: data.folderId },
       select: { id: true, title: true, folderId: true },
     });
+  });
+}
+
+/**
+ * A set as someone looking at it sees it: their own, or anyone's public one.
+ * Null otherwise, whether or not it exists. `viewerId` is null for a
+ * visitor who isn't signed in. The folder is only given to the owner.
+ */
+export const getViewableSet = cache(
+  async (viewerId: string | null, setId: string) => {
+    const set = await db.set.findFirst({
+      where: {
+        id: setId,
+        OR: [
+          { isPublic: true },
+          ...(viewerId ? [{ folder: { userId: viewerId } }] : []),
+        ],
+      },
+      select: {
+        id: true,
+        title: true,
+        updatedAt: true,
+        isPublic: true,
+        folder: { select: { id: true, name: true, userId: true } },
+        pairs: {
+          orderBy: { position: "asc" },
+          select: {
+            id: true,
+            term: true,
+            definition: true,
+            matchCase: true,
+            matchAccents: true,
+          },
+        },
+      },
+    });
+    if (!set) return null;
+    const { folder, ...rest } = set;
+    const isOwner = folder.userId === viewerId;
+    return {
+      ...rest,
+      isOwner,
+      folder: isOwner ? { id: folder.id, name: folder.name } : null,
+    };
+  },
+);
+
+/**
+ * Makes one of the user's sets public or private. Plain SQL so that
+ * `updatedAt` stays put (the content hasn't changed).
+ */
+export async function setVisibility(
+  userId: string,
+  setId: string,
+  isPublic: boolean,
+) {
+  const changed = await db.$executeRaw`
+    UPDATE sets SET "isPublic" = ${isPublic}
+    FROM folders
+    WHERE sets.id = ${setId}
+      AND folders.id = sets."folderId"
+      AND folders."userId" = ${userId}`;
+  if (changed === 0) throw new NotFoundError("Set");
+}
+
+/**
+ * Saves the user their own, private copy of a set they can view. It goes in
+ * their default folder, or their first one; with no folder at all, a new
+ * "My sets" is made.
+ */
+export async function copySet(userId: string, setId: string) {
+  const source = await getViewableSet(userId, setId);
+  if (!source) throw new NotFoundError("Set");
+
+  const folder =
+    (await db.folder.findFirst({
+      where: { userId },
+      orderBy: [{ isDefault: "desc" }, { name: "asc" }],
+      select: { id: true },
+    })) ??
+    (await db.folder.create({
+      data: { userId, name: DEFAULT_FOLDER_NAME, isDefault: true },
+      select: { id: true },
+    }));
+
+  return createSet(userId, folder.id, {
+    title: source.title,
+    pairs: source.pairs,
   });
 }
