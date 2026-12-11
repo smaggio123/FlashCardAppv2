@@ -230,7 +230,12 @@ and deletes the removed ones (`savePairs` in `src/lib/db/pairs.ts`).
 
 Next keeps recently visited pages mounted but hidden, with their state. The
 editor starts fresh after a successful save, and reloads when the saved set
-has changed since; an unsaved draft is kept if you navigate away.
+has changed since.
+
+With unsaved changes, closing or refreshing the page, following a link, or
+going Back or Forward asks first (`use-leave-warning.ts`, with `src/instrumentation-client.ts` so that Back is
+seen before the router acts on it); leaving discards
+the changes. Back and Forward need a browser with the Navigation API.
 
 ## Deleting sets
 

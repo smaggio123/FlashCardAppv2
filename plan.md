@@ -148,7 +148,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 - [x] **11.1 Case and accent checks per pair**, both off by default, with a "set all" switch, plus a way to type accented letters in answer boxes. Used by Learn, Written, Copy Area and Test.
   - _Done when:_ unit tests cover each combination.
-- [ ] **11.2 Unsaved changes warning.**
+- [x] **11.2 Unsaved changes warning.**
   - _Done when:_ leaving or refreshing with changes asks first.
 - [ ] **11.3 Drag to reorder** (the up and down buttons stay for keyboards).
   - _Done when:_ a dragged order persists.

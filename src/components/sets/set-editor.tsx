@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { SET_TITLE_MAX_LENGTH } from "@/lib/library/schemas";
 import { ANSWER_CHECKS, type AnswerCheckField } from "./answer-check-labels";
+import { useLeaveWarning } from "./use-leave-warning";
 import {
   createSetAction,
   updateSetAction,
@@ -83,8 +84,8 @@ function startingRows(set?: EditableSet): Row[] {
  */
 export function SetEditor(props: EditorProps) {
   // Next keeps visited pages mounted but hidden (React Activity), with their
-  // state. After a successful save, start fresh next time: remount the form
-  // when the page is hidden. Unsaved drafts are kept. Keying by the set's
+  // state. After a successful save, or leaving without saving, start fresh next
+  // time: remount the form when the page is hidden. Keying by the set's
   // version also reloads the form when the saved set changed elsewhere.
   const [resets, setResets] = useState(0);
   const resetOnHide = useRef(false);
@@ -102,8 +103,8 @@ export function SetEditor(props: EditorProps) {
     <SetEditorForm
       key={`${props.set?.version ?? "new"}:${resets}`}
       {...props}
-      onSaving={(saving) => {
-        resetOnHide.current = saving;
+      onReset={(reset) => {
+        resetOnHide.current = reset;
       }}
     />
   );
@@ -114,10 +115,13 @@ function SetEditorForm({
   defaultFolderId,
   set,
   cancelHref,
-  onSaving,
+  onReset,
 }: EditorProps & {
-  /** True when a save starts, false if it comes back with errors. */
-  onSaving: (saving: boolean) => void;
+  /**
+   * Whether to start over once the page is hidden: true when a save starts or
+   * the changes are discarded, false if a save comes back with errors.
+   */
+  onReset: (reset: boolean) => void;
 }) {
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -130,11 +134,11 @@ function SetEditorForm({
       formData: FormData,
     ) => {
       // A successful save redirects, so only a failed one returns here.
-      onSaving(true);
+      onReset(true);
       const result = set
         ? await updateSetAction(set.id, previous, formData)
         : await createSetAction(previous, formData);
-      onSaving(false);
+      onReset(false);
       const keys = formData.getAll("rowKey").map(Number);
       return result ? { ...result, keys } : undefined;
     },
@@ -235,6 +239,26 @@ function SetEditorForm({
       return { ...editor, rows };
     });
   }
+
+  // Typed work that leaving would lose. Blank rows don't count, nor does the
+  // folder of a set that has nothing in it yet.
+  const filled = (list: Omit<Row, "key">[]) =>
+    JSON.stringify(
+      list
+        .filter((row) => row.term || row.definition)
+        .map((row) => [
+          row.id,
+          row.term,
+          row.definition,
+          row.matchCase,
+          row.matchAccents,
+        ]),
+    );
+  const dirty =
+    title !== (set?.title ?? "") ||
+    filled(rows) !== filled(set?.pairs ?? []) ||
+    (set !== undefined && folderId !== set.folderId);
+  useLeaveWarning(dirty, () => onReset(true));
 
   const hasErrors = errors !== undefined;
 

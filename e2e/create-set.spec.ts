@@ -213,13 +213,14 @@ test("Create set preselects the folder open at the time, each time", async ({
   await create.click();
   await expect(chosen).toHaveText("Languages");
   await field(page, "Title").fill("Draft");
+  page.once("dialog", (dialog) => dialog.accept());
   await backToLibrary();
 
   await openFolder("Science");
   await create.click();
   await expect(chosen).toHaveText("Science");
-  // Only the folder follows; what was typed is still there.
-  await expect(field(page, "Title")).toHaveValue("Draft");
+  // The draft was discarded on leaving.
+  await expect(field(page, "Title")).toHaveValue("");
 
   // A folder picked by hand doesn't carry over to the next visit either.
   await field(page, "Folder").selectOption(ids.Languages);
