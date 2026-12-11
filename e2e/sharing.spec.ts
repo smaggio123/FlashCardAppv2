@@ -85,6 +85,16 @@ test("a shared set can be viewed and studied by a visitor, and copied by another
   await page.goto(`${path}/edit`);
   await expect(page).toHaveURL(/\/login\?callbackUrl=/);
 
+  // A visitor's Copy Area length stays in their browser.
+  await page.goto(`${path}/study/copy-area`);
+  const timer = page.getByRole("button", { name: /^Countdown:/ });
+  await timer.click();
+  await page.keyboard.type("9");
+  await page.keyboard.press("Enter");
+  await expect(timer).toHaveText("9");
+  await page.reload();
+  await expect(timer).toHaveText("9");
+
   // A visitor signs up from the set, comes back to it, and saves a copy.
   await page.goto(link);
   await page.getByRole("link", { name: "Log in to save a copy" }).click();

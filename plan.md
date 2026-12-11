@@ -229,11 +229,11 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 ## Phase 20: Accounts and study modes
 
-- [ ] **20.1 No duplicate "+" addresses.** Sign-up is refused if an account has the same address once any "+..." part is removed, including the plain address.
+- [x] **20.1 No duplicate "+" addresses.** Sign-up is refused if an account has the same address once any "+..." part is removed, including the plain address.
   - _Done when:_ tests cover `a@x.com`, `a+one@x.com` and `a+two@x.com`; existing accounts can still log in.
-- [ ] **20.2 Written "Start over?" warning** when switching "Answer with" part way through.
+- [x] **20.2 Written "Start over?" warning** when switching "Answer with" part way through.
   - _Done when:_ it behaves like Learn's.
-- [ ] **20.3 Copy Area length in the browser too.** Visitors keep theirs in local storage, and an account with none saved picks up the browser's value.
+- [x] **20.3 Copy Area length in the browser too.** Visitors keep theirs in local storage, and an account with none saved picks up the browser's value.
   - _Done when:_ the length survives a refresh when signed out.
 
 ## Phase 8: Deploy to Coolify

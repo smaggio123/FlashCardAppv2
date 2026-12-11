@@ -149,3 +149,30 @@ test("answering with the definition shows the term instead", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByText("You got 1 of 2 right.")).toBeVisible();
 });
+
+test("switching sides part way through asks first", async ({
+  page,
+  newUser,
+}) => {
+  await openWritten(page, newUser(), 2);
+  await expect(page.getByLabel("Type the term")).toBeFocused();
+  await page.keyboard.type("term 1");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Type the term")).toBeFocused();
+
+  const pick = page
+    .getByRole("group", { name: "Answer with" })
+    .getByText("Definition");
+  const dialog = page.getByRole("dialog", { name: "Start over?" });
+  await pick.click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByLabel("Type the term")).toBeVisible();
+
+  await pick.click();
+  await dialog.getByRole("button", { name: "Start over" }).click();
+  await expect(page.getByLabel("Type the definition")).toBeVisible();
+  await expect(
+    page.getByText("Card 1 of 2").filter({ visible: true }),
+  ).toBeVisible();
+});

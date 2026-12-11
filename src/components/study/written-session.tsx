@@ -5,7 +5,7 @@ import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isCorrectAnswer, specialLetters } from "@/lib/study/answers";
-import { currentCard } from "@/lib/study/learn";
+import { atRoundStart, currentCard } from "@/lib/study/learn";
 import {
   type AnswerSide,
   hintText,
@@ -25,6 +25,7 @@ import {
   nextLabel,
 } from "./answer-parts";
 import { AccentKeys } from "./accent-keys";
+import { StartOverDialog } from "./start-over-dialog";
 import type { Flashcard } from "./flashcard-deck";
 
 /**
@@ -35,26 +36,24 @@ import type { Flashcard } from "./flashcard-deck";
  */
 export function WrittenSession({ cards }: { cards: Flashcard[] }) {
   const [side, setSide] = useState<AnswerSide>("definition");
-  return (
-    <div className="grid grid-cols-1 gap-4">
-      <AnswerWithPicker value={side} onPick={setSide} />
-      <WrittenRound key={side} cards={cards} side={side} />
-    </div>
-  );
+  return <WrittenRound key={side} cards={cards} side={side} onSide={setSide} />;
 }
 
 function WrittenRound({
   cards,
   side,
+  onSide,
 }: {
   cards: Flashcard[];
   side: AnswerSide;
+  onSide: (side: AnswerSide) => void;
 }) {
   const [state, dispatch] = useReducer(
     writtenReducer,
     cards.length,
     startWritten,
   );
+  const [switchTo, setSwitchTo] = useState<AnswerSide | null>(null);
   const [typed, setTyped] = useState("");
   const inputId = useId();
   const hintId = useId();
@@ -70,14 +69,36 @@ function WrittenRound({
     if (answering) inputRef.current?.focus();
   }, [state, answering]);
 
+  const settings = (
+    <>
+      <AnswerWithPicker
+        value={side}
+        onPick={(picked) => {
+          // Free before any progress; otherwise ask first.
+          if (atRoundStart(state)) onSide(picked);
+          else setSwitchTo(picked);
+        }}
+      />
+      <StartOverDialog
+        open={switchTo !== null}
+        onOpenChange={(open) => !open && setSwitchTo(null)}
+        switchingTo={switchTo ?? side}
+        onConfirm={() => switchTo && onSide(switchTo)}
+      />
+    </>
+  );
+
   if (!card) {
     return (
-      <RoundResults
-        state={state}
-        cards={cards}
-        onPracticeMissed={() => dispatch({ type: "practiceMissed" })}
-        onRestart={() => dispatch({ type: "restart" })}
-      />
+      <div className="grid grid-cols-1 gap-4">
+        {settings}
+        <RoundResults
+          state={state}
+          cards={cards}
+          onPracticeMissed={() => dispatch({ type: "practiceMissed" })}
+          onRestart={() => dispatch({ type: "restart" })}
+        />
+      </div>
     );
   }
 
@@ -96,6 +117,7 @@ function WrittenRound({
 
   return (
     <div className="grid grid-cols-1 gap-4">
+      {settings}
       <RoundProgress state={state} />
 
       <section

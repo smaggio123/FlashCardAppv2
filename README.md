@@ -327,7 +327,8 @@ steps through it with a fake clock.
 Click the countdown (it shows a pencil, and its border darkens on hover)
 to change its length, from 1 to 60 seconds: **Enter** or clicking away
 saves, **Escape** cancels. A change stops a countdown that's running and
-applies from the next keystroke. The length is saved to your account.
+applies from the next keystroke. The length is saved to your account and in
+this browser, which visitors (and accounts with none saved) use.
 
 ## Matching mode
 
@@ -460,6 +461,10 @@ screen reader or by keyboard. This has not been tried with a real screen
 reader.
 
 ## Accounts and security
+
+Sign-up allows one account per mailbox: anything from a "+" up to the "@" is
+ignored when checking, so `a+one@x.com` is refused if `a@x.com` or
+`a+two@x.com` exists. Logging in uses the exact address.
 
 **Rate limits** (`src/lib/auth/rate-limit.ts`) count failed attempts over 15
 minutes: 5 logins for one email from one address, 20 for one email from

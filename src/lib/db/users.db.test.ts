@@ -63,3 +63,49 @@ describe("createUser", () => {
     );
   });
 });
+
+describe("one account per mailbox", () => {
+  const create = (email: string) =>
+    createUser({ email, name: null, passwordHash: "not-a-real-hash" });
+
+  it('refuses another "+" form of an address, either way round', async () => {
+    const id = randomUUID();
+    await create(`${id}+one@test.local`);
+    for (const email of [
+      `${id}@test.local`,
+      `${id}+two@test.local`,
+      `${id.toUpperCase()}+one@TEST.local`,
+    ]) {
+      await expect(create(email)).rejects.toThrow(EmailTakenError);
+    }
+  });
+
+  it("allows other names and other domains", async () => {
+    const id = randomUUID();
+    await create(`${id}@test.local`);
+    for (const email of [
+      `${id}x@test.local`,
+      `${id}y+tag@test.local`,
+      `${id}@other.local`,
+      `${id}+tag@sub.test.local`,
+    ]) {
+      await expect(create(email)).resolves.toBeTruthy();
+    }
+  });
+
+  it("lets only one of two racing sign-ups through", async () => {
+    const id = randomUUID();
+    const results = await Promise.allSettled([
+      create(`${id}+a@test.local`),
+      create(`${id}+b@test.local`),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  });
+
+  it("leaves signing in to the exact address", async () => {
+    const id = randomUUID();
+    await create(`${id}+one@test.local`);
+    expect(await findUserForSignIn(`${id}+one@test.local`)).not.toBeNull();
+    expect(await findUserForSignIn(`${id}@test.local`)).toBeNull();
+  });
+});

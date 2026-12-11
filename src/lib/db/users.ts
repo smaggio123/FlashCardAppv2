@@ -16,6 +16,19 @@ export function normalizeEmail(email: string) {
 }
 
 /**
+ * The mailbox an address delivers to, taken as the part before any "+" and the
+ * domain. Only one account is allowed for each.
+ */
+export function mailbox(email: string) {
+  const normalized = normalizeEmail(email);
+  const at = normalized.lastIndexOf("@");
+  return {
+    local: normalized.slice(0, at).split("+")[0],
+    domain: normalized.slice(at),
+  };
+}
+
+/**
  * Looks up a user for sign-in, including the password hash. Only the
  * sign-in code should call this; everything else gets the user's ID from the
  * session.
@@ -29,23 +42,43 @@ export function findUserForSignIn(email: string) {
 
 /**
  * Creates a user from an already-hashed password, with their default folder.
- * Throws EmailTakenError if
- * the email is in use. The unique index decides, so two sign-ups racing for
- * the same email can't both succeed.
+ * Throws EmailTakenError if the mailbox is in use, under this address or
+ * another "+" form of it. A lock on the mailbox makes two sign-ups racing for
+ * it take turns.
  */
 export async function createUser(data: {
   email: string;
   name: string | null;
   passwordHash: string;
 }) {
+  const email = normalizeEmail(data.email);
+  const { local, domain } = mailbox(email);
   try {
-    return await db.user.create({
-      data: {
-        ...data,
-        email: normalizeEmail(data.email),
-        folders: { create: { name: DEFAULT_FOLDER_NAME, isDefault: true } },
-      },
-      select: { id: true, email: true, name: true },
+    return await db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${local + domain}))`;
+      const taken = await tx.user.findFirst({
+        where: {
+          OR: [
+            { email: local + domain },
+            {
+              AND: [
+                { email: { startsWith: `${local}+` } },
+                { email: { endsWith: domain } },
+              ],
+            },
+          ],
+        },
+        select: { id: true },
+      });
+      if (taken) throw new EmailTakenError();
+      return tx.user.create({
+        data: {
+          ...data,
+          email,
+          folders: { create: { name: DEFAULT_FOLDER_NAME, isDefault: true } },
+        },
+        select: { id: true, email: true, name: true },
+      });
     });
   } catch (error) {
     if (

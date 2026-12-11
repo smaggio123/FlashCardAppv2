@@ -1,7 +1,14 @@
 "use client";
 
 import { Eye, Pencil, RotateCcw } from "lucide-react";
-import { useEffect, useId, useReducer, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isCorrectAnswer, specialLetters } from "@/lib/study/answers";
@@ -22,6 +29,9 @@ import { AnswerWithPicker, SIDE_NAMES, answerInputProps } from "./answer-parts";
 import { StartOverDialog } from "./start-over-dialog";
 import { AccentKeys } from "./accent-keys";
 import type { Flashcard } from "./flashcard-deck";
+
+/** Where this browser keeps the countdown length. */
+const SECONDS_KEY = "flashcards:copy-area-seconds";
 
 /**
  * Copy Area mode: the card's other side, and below it the one to type out
@@ -53,6 +63,18 @@ export function CopyAreaSession({
 
   const card = cards[state.position];
   const shown = isDefinitionShown(state);
+
+  // With none saved on the account (or no account), use this browser's.
+  useLayoutEffect(() => {
+    if (savedSeconds !== null) return;
+    let stored = null;
+    try {
+      stored = parseSeconds(localStorage.getItem(SECONDS_KEY));
+    } catch {
+      // Storage blocked: the default length it is.
+    }
+    if (stored !== null) dispatch({ type: "setSeconds", seconds: stored });
+  }, [savedSeconds]);
 
   // While hidden, tick the countdown; the reducer shows the definition
   // once the deadline passes. Each keystroke moves the deadline.
@@ -158,6 +180,11 @@ export function CopyAreaSession({
           running={!shown}
           onChange={(value) => {
             dispatch({ type: "setSeconds", seconds: value });
+            try {
+              localStorage.setItem(SECONDS_KEY, String(value));
+            } catch {
+              // Not kept in this browser.
+            }
             void saveCopyAreaSecondsAction(value);
           }}
           onDone={() => inputRef.current?.focus()}
