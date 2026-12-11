@@ -145,3 +145,33 @@ export async function deletePair(userId: string, pairId: string) {
     db.pair.delete({ where: { id: pairId, set: { folder: { userId } } } }),
   );
 }
+
+/**
+ * Turns a typed-answer check on or off for one pair of a set, or for all of
+ * them when no pair is given. Counts as an edit of the set, so the editor and
+ * study pages pick up the change.
+ */
+export async function setAnswerChecks(
+  userId: string,
+  setId: string,
+  checks: { matchCase?: boolean; matchAccents?: boolean },
+  pairId?: string,
+) {
+  await db.$transaction(async (tx) => {
+    const set = await tx.set.findFirst({
+      where: { id: setId, folder: { userId } },
+      select: { id: true },
+    });
+    if (!set) throw new NotFoundError("Set");
+
+    const { count } = await tx.pair.updateMany({
+      where: { setId, id: pairId },
+      data: checks,
+    });
+    if (pairId !== undefined && count === 0) throw new NotFoundError("Pair");
+    await tx.set.update({
+      where: { id: setId },
+      data: { updatedAt: new Date() },
+    });
+  });
+}

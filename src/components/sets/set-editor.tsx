@@ -16,6 +16,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { SET_TITLE_MAX_LENGTH } from "@/lib/library/schemas";
+import { ANSWER_CHECKS, type AnswerCheckField } from "./answer-check-labels";
 import {
   createSetAction,
   updateSetAction,
@@ -36,14 +37,6 @@ type Row = {
   matchCase: boolean;
   matchAccents: boolean;
 };
-const CHECKS = [
-  { field: "matchCase", row: "Match case", all: "Match case on all terms" },
-  {
-    field: "matchAccents",
-    row: "Match accents",
-    all: "Match accents on all terms",
-  },
-] as const;
 type Folder = { id: string; name: string };
 type Direction = "up" | "down";
 
@@ -219,7 +212,7 @@ function SetEditorForm({
       nextKey: editor.nextKey + 1,
     }));
   }
-  function setAll(field: "matchCase" | "matchAccents", on: boolean) {
+  function setAll(field: AnswerCheckField, on: boolean) {
     setEditor((editor) => ({
       ...editor,
       rows: editor.rows.map((row) => ({ ...row, [field]: on })),
@@ -310,7 +303,7 @@ function SetEditorForm({
 
       <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
         <legend className="sr-only">Typed answers, all terms</legend>
-        {CHECKS.map((check) => {
+        {ANSWER_CHECKS.map((check) => {
           const on = rows.filter((row) => row[check.field]).length;
           return (
             <label key={check.field} className="flex items-center gap-2">
@@ -456,7 +449,7 @@ function SetEditorForm({
                 <legend className="sr-only">
                   Typed answers for row {number}
                 </legend>
-                {CHECKS.map((check) => (
+                {ANSWER_CHECKS.map((check) => (
                   <label key={check.field} className="flex items-center gap-2">
                     <input
                       type="checkbox"

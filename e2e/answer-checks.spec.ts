@@ -1,3 +1,4 @@
+import { addLibrary } from "./db";
 import { expect, test } from "./fixtures";
 import { expectSignedInAs, signUp, text } from "./helpers";
 
@@ -63,4 +64,49 @@ test("accents and capitals only count where a term asks for them", async ({
   await answer.fill("ete");
   await page.getByRole("button", { name: "Check" }).click();
   await expect(text(page, "Correct!")).toBeVisible();
+});
+
+test("the checks can be ticked on the set's page", async ({
+  page,
+  newUser,
+}) => {
+  const user = newUser();
+  await signUp(page, user);
+  await expectSignedInAs(page, user.name);
+  const ids = await addLibrary(user.email, [
+    { name: "Languages", sets: [{ title: "Words", pairs: 2 }] },
+  ]);
+  await page.goto(`/library/folders/${ids.Languages}`);
+  await page.getByRole("link", { name: "Words" }).click();
+  await expect(page.getByRole("heading", { name: "Words" })).toBeVisible();
+  const setUrl = page.url();
+
+  const all = page.getByLabel("Match accents on all terms");
+  const row = (number: number, name: string) =>
+    page
+      .getByRole("group", { name: `Typed answers for term ${number}` })
+      .getByLabel(name);
+  // Each tick is saved by its own request. (Opening the set sends one too, so
+  // look at what was sent.)
+  const saved = (field: string) =>
+    page.waitForResponse(
+      (r) => r.request().postData()?.includes(field) ?? false,
+    );
+
+  let done = saved("matchCase");
+  await row(2, "Match case").check();
+  await done;
+  done = saved("matchAccents");
+  await all.check();
+  await expect(row(1, "Match accents")).toBeChecked();
+  await done;
+
+  await page.reload();
+  await expect(all).toBeChecked();
+  await expect(row(1, "Match case")).not.toBeChecked();
+  await expect(row(2, "Match case")).toBeChecked();
+
+  // The editor shows the same.
+  await page.goto(`${setUrl}/edit`);
+  await expect(page.getByLabel("Match accents on all terms")).toBeChecked();
 });

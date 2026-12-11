@@ -271,7 +271,7 @@ matching copy moves on. Answers are compared by `isCorrectAnswer` in
 `src/lib/study/answers.ts` (unit-tested), which later modes will share: surrounding
 or repeated spaces are ignored and punctuation and spelling count.
 Capitals and accents count only for pairs that ask for them (**Match
-case** and **Match accents** in the set editor, off by default, with a
+case** and **Match accents** in the set editor or on the set's page, off by default, with a
 switch for all terms). Accents are only ignored on Latin and Greek letters.
 Under each answer box, keys type the special letters used anywhere in the
 set (Shift-click for a capital). After the last card you get your score and the missed

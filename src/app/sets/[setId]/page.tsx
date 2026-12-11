@@ -15,6 +15,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteSetButton } from "@/components/sets/delete-set-button";
 import { MarkOpened } from "@/components/sets/mark-opened";
+import { SetTerms } from "@/components/sets/set-terms";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { getSet } from "@/lib/db/sets";
@@ -150,19 +151,18 @@ async function SetOverview({ params }: { params: Params }) {
           .
         </p>
       ) : (
-        <ol aria-label="Terms" className="grid grid-cols-1 gap-2">
-          {set.pairs.map((pair) => (
-            <li
-              key={pair.id}
-              className="grid grid-cols-1 gap-1 rounded-lg border bg-card px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-6"
-            >
-              <span className="font-medium wrap-anywhere">{pair.term}</span>
-              <span className="wrap-anywhere whitespace-pre-line text-muted-foreground">
-                {pair.definition}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <SetTerms
+          setId={set.id}
+          terms={set.pairs.map(
+            ({ id, term, definition, matchCase, matchAccents }) => ({
+              id,
+              term,
+              definition,
+              matchCase,
+              matchAccents,
+            }),
+          )}
+        />
       )}
     </>
   );

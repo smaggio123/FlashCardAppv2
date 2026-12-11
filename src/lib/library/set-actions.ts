@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/db/errors";
+import { setAnswerChecks } from "@/lib/db/pairs";
 import {
   createSet,
   deleteSet,
@@ -138,6 +139,35 @@ export async function moveSetAction(
   } catch (error) {
     if (error instanceof NotFoundError) return { error: GONE };
     logFailure("moveSet", error);
+    return { error: TRY_AGAIN };
+  }
+  refreshLibrary();
+}
+
+/** Ticks or unticks a case / accent check on the set page. */
+export async function setAnswerCheckAction(
+  setId: string,
+  field: "matchCase" | "matchAccents",
+  on: boolean,
+  pairId?: string,
+): Promise<ActionResult> {
+  const user = await requireUser(`/sets/${setId}`);
+  // Arguments come from the browser, so check them like form fields.
+  if (
+    (field !== "matchCase" && field !== "matchAccents") ||
+    typeof on !== "boolean" ||
+    (pairId !== undefined && typeof pairId !== "string")
+  ) {
+    return { error: TRY_AGAIN };
+  }
+
+  try {
+    await setAnswerChecks(user.id, setId, { [field]: on }, pairId);
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      return { error: "This term or set no longer exists." };
+    }
+    logFailure("setAnswerCheck", error);
     return { error: TRY_AGAIN };
   }
   refreshLibrary();
