@@ -1,3 +1,4 @@
+import { ThemeSwitch } from "@/components/theme";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,12 +18,15 @@ export default function NewSetPage({
 }) {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 p-6">
-      <Link
-        href="/library"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden className="size-4" /> Library
-      </Link>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Link
+          href="/library"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden className="size-4" /> Library
+        </Link>
+        <ThemeSwitch className="-my-1.5 ml-auto shrink-0" />
+      </div>
       <h1 className="mb-6 text-2xl font-semibold">Create set</h1>
       <Suspense
         fallback={<div className="h-96 animate-pulse rounded-lg bg-muted" />}

@@ -193,7 +193,7 @@ Deployment (Phase 8) comes last, after another round of follow-ups.
 
 ## Phase 16: Extras
 
-- [ ] **16.1 Dark theme.**
+- [x] **16.1 Dark theme.**
   - _Done when:_ the axe checks pass in both themes.
 
 ## Phase 17: Follow-up review

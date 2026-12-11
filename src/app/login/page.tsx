@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ThemeSwitch } from "@/components/theme";
 import { RedirectIfSignedIn } from "@/components/auth/redirect-if-signed-in";
 import { LoginForm } from "@/components/auth/login-form";
 import { safeCallbackUrl } from "@/lib/auth/schemas";
@@ -16,7 +17,8 @@ export default function LoginPage({
   searchParams: SearchParams;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="relative flex flex-1 items-center justify-center p-6 pt-14">
+      <ThemeSwitch className="absolute top-3 right-3" />
       <Suspense fallback={null}>
         <SendSignedInUsersOn searchParams={searchParams} />
       </Suspense>

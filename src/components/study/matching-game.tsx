@@ -160,7 +160,9 @@ export function MatchingGame({ cards }: { cards: Flashcard[] }) {
         role="status"
         className={cn(
           "min-h-5 text-sm font-medium",
-          wrong && !roundComplete ? "text-destructive" : "text-green-700",
+          wrong && !roundComplete
+            ? "text-destructive"
+            : "text-green-700 dark:text-green-400",
         )}
       >
         {message}

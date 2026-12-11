@@ -468,7 +468,7 @@ function MatchingQuestion({
         role="status"
         className={cn(
           "min-h-5 text-sm font-medium",
-          complete ? "text-green-700" : "text-destructive",
+          complete ? "text-green-700 dark:text-green-400" : "text-destructive",
         )}
       >
         {complete ? "All pairs matched!" : state.wrong ? NOT_A_MATCH : ""}

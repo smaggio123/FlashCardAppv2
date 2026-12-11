@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { CreateSetLink } from "@/components/library/create-set-link";
+import { ThemeSwitch } from "@/components/theme";
 import { NewFolderButton } from "@/components/library/folder-dialogs";
 import { FolderNav } from "@/components/library/folder-nav";
 import {
@@ -37,6 +38,7 @@ export default function LibraryLayout({
           <SidebarToggle />
           <LibrarySearchInput />
           <CreateSetLink className="ml-auto shrink-0" />
+          <ThemeSwitch className="shrink-0" />
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>
       </LibrarySearchProvider>

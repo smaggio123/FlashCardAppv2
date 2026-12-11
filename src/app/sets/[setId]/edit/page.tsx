@@ -1,3 +1,4 @@
+import { ThemeSwitch } from "@/components/theme";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -44,13 +45,16 @@ async function EditSet({ params }: { params: Params }) {
 
   return (
     <>
-      <Link
-        href={folderHref}
-        className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden className="size-4 shrink-0" />
-        <span className="min-w-0 truncate">{set.folder.name}</span>
-      </Link>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Link
+          href={folderHref}
+          className="flex w-fit max-w-full min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 truncate">{set.folder.name}</span>
+        </Link>
+        <ThemeSwitch className="-my-1.5 ml-auto shrink-0" />
+      </div>
       <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Edit set</h1>
         <DeleteSetButton

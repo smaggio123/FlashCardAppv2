@@ -1,3 +1,4 @@
+import { ThemeSwitch } from "@/components/theme";
 import {
   ArrowLeft,
   BookOpen,
@@ -85,17 +86,20 @@ async function SetOverview({ params }: { params: Params }) {
   return (
     <>
       {set.isOwner ? <MarkOpened setId={set.id} /> : null}
-      {user ? null : <VisitorHeader />}
+      {user ? null : <VisitorHeader themeSwitch />}
       {user ? (
-        <Link
-          href={set.folder ? `/library/folders/${set.folder.id}` : "/library"}
-          className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft aria-hidden className="size-4 shrink-0" />
-          <span className="min-w-0 truncate">
-            {set.folder?.name ?? "Your library"}
-          </span>
-        </Link>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <Link
+            href={set.folder ? `/library/folders/${set.folder.id}` : "/library"}
+            className="flex w-fit max-w-full min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft aria-hidden className="size-4 shrink-0" />
+            <span className="min-w-0 truncate">
+              {set.folder?.name ?? "Your library"}
+            </span>
+          </Link>
+          <ThemeSwitch className="-my-1.5 ml-auto shrink-0" />
+        </div>
       ) : null}
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">

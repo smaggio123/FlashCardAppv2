@@ -474,6 +474,13 @@ sets it.
 sidebar): change your name or password (which signs out your other devices),
 or delete the account and everything in it.
 
+## Theme
+
+The app follows the system's light or dark setting. The switch (top of the
+library, set, account, login and sign-up pages) picks **Light**, **Dark** or
+**System**, remembered in this browser. A small script in `<head>` applies it
+before the first paint (`src/lib/theme.ts`, `src/components/theme.tsx`).
+
 ## Sharing
 
 Sets are private by default. **Share** (on a set's page, or in its menu in

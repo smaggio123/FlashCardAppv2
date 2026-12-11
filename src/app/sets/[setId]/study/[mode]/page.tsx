@@ -1,3 +1,4 @@
+import { ThemeSwitch } from "@/components/theme";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -70,13 +71,16 @@ async function StudyMode({ params }: { params: Params }) {
     <>
       {set.isOwner ? <MarkOpened setId={set.id} /> : null}
       {user ? null : <VisitorHeader />}
-      <Link
-        href={`/sets/${set.id}`}
-        className="mb-4 flex w-fit max-w-full items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden className="size-4 shrink-0" />
-        <span className="min-w-0 truncate">{set.title}</span>
-      </Link>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Link
+          href={`/sets/${set.id}`}
+          className="flex w-fit max-w-full min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden className="size-4 shrink-0" />
+          <span className="min-w-0 truncate">{set.title}</span>
+        </Link>
+        <ThemeSwitch className="-my-1.5 ml-auto shrink-0" />
+      </div>
       <h1 className="mb-4 text-2xl font-semibold">{mode.name}</h1>
       {set.pairs.length === 0 ? (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">

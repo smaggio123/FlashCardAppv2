@@ -175,7 +175,7 @@ function ReviewItem({
         <span
           className={cn(
             "inline-flex items-center gap-1 font-medium",
-            correct ? "text-green-700" : "text-destructive",
+            correct ? "text-green-700 dark:text-green-400" : "text-destructive",
           )}
         >
           {correct ? (

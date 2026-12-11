@@ -7,12 +7,12 @@ export const STUDY_MODES = [
   {
     slug: "learn",
     name: "Learn",
-    description: "See the definition, type the term.",
+    description: "Type each answer, with Show if you're stuck.",
   },
   {
     slug: "copy-area",
     name: "Copy Area",
-    description: "Type the definition while it's hidden.",
+    description: "Type the answer while it's hidden.",
   },
   {
     slug: "written",
